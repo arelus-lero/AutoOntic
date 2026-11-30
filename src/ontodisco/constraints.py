@@ -22,7 +22,7 @@ this step (see CLAUDE.md Step 6 for the full writeup):
      *some* common ancestor eventually, and plenty of genuinely directional
      relations have identical domain/range types to begin with) -- it comes
      from the literal surface form via one small LLM call per multi-surface-
-     form relation (see prompts/relation_direction.txt). This does not catch
+     form relation (see prompts/en/relation_direction.txt). This does not catch
      genuinely order-free relations (e.g. "collaborated with") where a
      single surface form gets extracted with subject/object swapped across
      sentences purely by chance -- domain and range are still walked

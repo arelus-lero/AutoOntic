@@ -10,11 +10,7 @@ input_path: "./data/clinrecs_triplets.jsonl"   # JSONL file, one raw triplet dic
                                                 # scripts/clinrecs/extract_triplets.py, NOT the raw
                                                 # data/clinrecs_chunked.jsonl (that's pre-extraction text
                                                 # chunks; see scripts/clinrecs/convert_ids.py + extract_triplets.py)
-language: "ru"                                 # clinrecs is Russian-language clinical guidance --
-                                                # this selects each step's Russian prompt variant
-                                                # (e.g. hierarchy_pairwise_action_ru.txt) so newly
-                                                # synthesized labels/definitions come out in Russian
-                                                # too, matching the already-Russian extracted triplets.
+language: "ru"                                 # Use Russian prompts for extraction and the pipeline.
 output_dir: "./output"
 
 

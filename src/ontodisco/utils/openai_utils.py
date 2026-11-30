@@ -32,12 +32,6 @@ MAX_ATTEMPTS = 1
 
 PROMPT_FOLDER = Path(__file__).parent / "prompts"
 
-# The set of prompt keys the five orchestrated pipeline.py steps actually
-# call (relation dedup, type dedup, hierarchy induction, entity dedup,
-# constraints' relation-direction classification). Kept as a module-level
-# constant, rather than only living inline in __init__'s default, so
-# resolve_system_prompt_paths_for_language() below can build a localized
-# variant of it without duplicating the mapping.
 DEFAULT_SYSTEM_PROMPT_PATHS = {
     "triplet_extraction": "prompt_1_with_types_and_qualifiers.txt",
     "cluster_entity_types": "cluster_entity_types.txt",
@@ -58,31 +52,15 @@ DEFAULT_SYSTEM_PROMPT_PATHS = {
 }
 
 
-def resolve_system_prompt_paths_for_language(language: str) -> Optional[Dict[str, str]]:
-    """Build a system_prompt_paths override for LLMTripletExtractor that
-    prefers each prompt's `<name>_{language}.txt` variant over the English
-    default, for whichever prompt keys actually have one on disk under
-    PROMPT_FOLDER.
-
-    Returns None for language="en" (LLMTripletExtractor's own built-in
-    default applies unchanged) so English runs -- the common case -- see no
-    behavior change at all.
-
-    A prompt key with no localized variant (e.g. an eval-only prompt this
-    language was never authored for) silently keeps the English default and
-    logs a warning, rather than raising -- localization coverage growing
-    over time shouldn't require every caller of run_pipeline() to also
-    track which prompts have which variants.
-    """
-    if language == "en":
-        return None
-    paths = dict(DEFAULT_SYSTEM_PROMPT_PATHS)
+def resolve_system_prompt_paths_for_language(language: str) -> Dict[str, str]:
+    """Resolve bundled prompts relative to PROMPT_FOLDER, with English fallback."""
+    paths = {}
     for key, filename in DEFAULT_SYSTEM_PROMPT_PATHS.items():
-        stem, suffix = filename.rsplit(".", 1)
-        localized = f"{stem}_{language}.{suffix}"
+        localized = Path(language) / filename
         if (PROMPT_FOLDER / localized).is_file():
-            paths[key] = localized
+            paths[key] = localized.as_posix()
         else:
+            paths[key] = f"en/{filename}"
             logger.warning(
                 "No %s prompt variant for language=%r (looked for %s) -- "
                 "falling back to the English default for this prompt",
@@ -114,21 +92,24 @@ class LLMTripletExtractor:
     def __init__(
         self,
         api_key: str,
-        prompt_folder_path: str = str(PROMPT_FOLDER),
+        prompt_folder_path: Optional[str] = None,
         system_prompt_paths: Optional[Dict[str, str]] = None,
         model: str = "gpt-4o",
         max_attempts=MAX_ATTEMPTS,
         proxy: str = None,
         base_url: str = "https://api.openai.com/v1",
         save_messages: bool = False,
+        *,
+        language: str = "en",
     ):
         """
         Initialize the LLMTripletExtractor.
 
         Args:
-            prompt_folder_path: Path to folder containing prompt files
+            prompt_folder_path: Custom folder containing prompt files
             system_prompt_paths: Dictionary mapping prompt types to file paths
             model: Name of the OpenAI model to use
+            language: Preferred language for bundled prompts
         """
         if proxy:
             http_client = httpx.Client(proxy=proxy)
@@ -139,10 +120,14 @@ class LLMTripletExtractor:
             self.client = openai.OpenAI(api_key=api_key, base_url=base_url)
 
         if system_prompt_paths is None:
-            system_prompt_paths = dict(DEFAULT_SYSTEM_PROMPT_PATHS)
+            system_prompt_paths = (
+                resolve_system_prompt_paths_for_language(language)
+                if prompt_folder_path is None
+                else DEFAULT_SYSTEM_PROMPT_PATHS
+            )
 
         # Load all prompts (paths may include subfolders, e.g. triplet_extraction/foo.txt)
-        prompt_folder = Path(prompt_folder_path)
+        prompt_folder = PROMPT_FOLDER if prompt_folder_path is None else Path(prompt_folder_path)
         self.prompts = {}
         for prompt_type, filename in system_prompt_paths.items():
             prompt_path = prompt_folder / filename
@@ -337,7 +322,7 @@ class LLMTripletExtractor:
     def link_entity_type(self, entity_name: str, sentence: str, candidate_labels: list[str]) -> dict:
         """Pick which of an existing type vocabulary's candidate labels a
         freshly-extracted entity mention IS-A, or None if none genuinely
-        fit (see prompts/link_entity_type.txt). Used by ontology-linked,
+        fit (see prompts/en/link_entity_type.txt). Used by ontology-linked,
         per-sample extraction (scripts/mine_benchmark/ontology_linked_extraction.py)
         to resolve a raw extracted type onto a PRE-BUILT ontology instead of
         letting it free-float as a new, never-canonicalized label.
@@ -366,7 +351,7 @@ class LLMTripletExtractor:
     ) -> dict:
         """Pick which of an existing relation vocabulary's candidate labels
         a freshly-extracted relation means, in the same direction, or None
-        if none genuinely match (see prompts/link_relation.txt). Same
+        if none genuinely match (see prompts/en/link_relation.txt). Same
         provenance/use as link_entity_type, for the relation side.
 
         Returns {"relation": <label> or None}. None on any unparseable

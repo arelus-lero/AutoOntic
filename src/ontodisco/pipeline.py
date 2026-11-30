@@ -86,9 +86,7 @@ from src.ontodisco.relation_dedup import (
 from src.ontodisco.type_dedup import CanonicalType, TypeDeduplicationResult, deduplicate_types
 from src.ontodisco.quality_metrics import compute_metrics
 from src.ontodisco.utils.dedup_base import normalize_label
-from src.ontodisco.utils.openai_utils import (
-    LLMTripletExtractor, resolve_system_prompt_paths_for_language,
-)
+from src.ontodisco.utils.openai_utils import LLMTripletExtractor
 
 logger = logging.getLogger(__name__)
 
@@ -156,13 +154,7 @@ class PipelineConfig:
                                                # pairs enter the entity vocabulary. Requires the
                                                # extraction prompt's qualifier naming rules (which keep
                                                # qualifier values atomic)
-    language: str = "en"                     # selects which localized prompt variant (e.g.
-                                              # "hierarchy_pairwise_action_ru.txt") each orchestrated
-                                              # step's LLMTripletExtractor loads -- see
-                                              # openai_utils.resolve_system_prompt_paths_for_language().
-                                              # Does NOT affect extraction (Step 0 isn't part of
-                                              # run_pipeline() -- see scripts/clinrecs/extract_triplets.py's
-                                              # own --ru flag for that).
+    language: str = "en"  # Preferred language for bundled prompts.
 
     llm: LLMConfig = field(default_factory=LLMConfig)
     embedding: EmbeddingConfig = field(default_factory=EmbeddingConfig)
@@ -381,7 +373,7 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
         )
     llm_extractor = LLMTripletExtractor(
         api_key=api_key, model=config.llm.model, base_url=config.llm.base_url, proxy=proxy,
-        system_prompt_paths=resolve_system_prompt_paths_for_language(config.language),
+        language=config.language,
     )
 
     triplets = load_triplets(config.input_path)

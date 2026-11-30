@@ -14,7 +14,7 @@ Text2KGBench's own test/ground_truth format provides) can recover a fact
 whose subject it was never shown.
 
 This script asks an LLM judge (see LLMTripletExtractor.
-check_triple_groundedness_with_llm(), prompts/gold_triple_groundedness.txt)
+check_triple_groundedness_with_llm(), prompts/en/gold_triple_groundedness.txt)
 a more precise question than a literal substring check can answer: does
 THIS sentence, taken in isolation, actually support this gold triple at
 all -- allowing for name-form variation (e.g. "Charles Spurgeon Johnson"

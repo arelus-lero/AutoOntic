@@ -137,10 +137,7 @@ def main():
                          help="Only process the first N chunks (pilot run) -- the full corpus "
                               "is ~28k chunks, worth sanity-checking on a small slice first.")
     parser.add_argument("--ru", action="store_true",
-                         help="Use the Russian extraction prompt "
-                              "(prompts/prompt_1_with_types_and_qualifiers_ru.txt) instead of the "
-                              "English default -- clinrecs text is Russian-language clinical "
-                              "guidance, so this is normally what you want.")
+                         help="Use Russian prompts regardless of the config language.")
     args = parser.parse_args()
 
     config = load_config(args.config)
@@ -154,15 +151,7 @@ def main():
             "proceeding without a proxy", config.llm.proxy_key_env,
         )
 
-    # LLMTripletExtractor's default system_prompt_paths always maps
-    # "triplet_extraction" to the English prompt -- this is the only prompt
-    # this script ever uses (it never calls cluster verification or any
-    # other LLMTripletExtractor method), so a single-key override is enough
-    # rather than needing to restate the full default mapping.
-    system_prompt_paths = None
-    if args.ru:
-        system_prompt_paths = {"triplet_extraction": "prompt_1_with_types_and_qualifiers_ru.txt"}
-        logger.info("Using the Russian extraction prompt (--ru)")
+    language = "ru" if args.ru else config.language
 
     thread_local = threading.local()
     all_extractors: list[LLMTripletExtractor] = []
@@ -173,7 +162,7 @@ def main():
         if ext is None:
             ext = LLMTripletExtractor(api_key=api_key, model=config.llm.model,
                                        base_url=config.llm.base_url, proxy=proxy,
-                                       system_prompt_paths=system_prompt_paths)
+                                       language=language)
             thread_local.extractor = ext
             with extractors_lock:
                 all_extractors.append(ext)

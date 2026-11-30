@@ -129,7 +129,7 @@ def test_hyponymy_guard_present_in_prompt():
     silently regress the fix without a test failure."""
     prompt_path = (
         Path(__file__).resolve().parents[2]
-        / "src" / "ontodisco" / "utils" / "prompts" / "cluster_entity_types.txt"
+        / "src" / "ontodisco" / "utils" / "prompts" / "en" / "cluster_entity_types.txt"
     )
     text = prompt_path.read_text(encoding="utf-8").lower()
 

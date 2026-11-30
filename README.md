@@ -91,7 +91,7 @@ The HTML files go directly in `output/example/`. The exporter writes `refined_tr
 - **Embeddings.** Set `embedding.device` to `cpu`, `cuda`, or `null` for automatic selection. Reduce `embedding.embed_batch_size` if embedding batches exceed available memory.
 - **Canonicalization.** Each canonicalization section controls clustering, merge rounds, and verifier concurrency. Reduce `max_parallel_workers` if the provider throttles requests.
 - **Hierarchy.** The default starts from the types in the corpus. Supply `hierarchy.seed_roots` as a list of labels or nested `label` and `children` entries. To reuse a seed file, set `hierarchy.seed_roots_path`, which takes precedence over inline seeds. See [configs/seeds/](configs/seeds/) for DOLCE, Wikidata, and BIE/UMLS examples. Set `hierarchy.max_depth` to cap depth or `hierarchy.skip: true` for a flat-hierarchy ablation.
-- **Language.** Set `language: ru` to use Russian prompts where localized versions are available. Extraction adapters select their prompts separately.
+- **Language.** Set `language: ru` to load prompts from `src/ontodisco/utils/prompts/ru/`. Missing translations fall back to `prompts/en/`, the default language folder. 
 - **Constraints.** The `hard_threshold`, `soft_threshold`, and `hint_threshold` settings control how inferred domain and range pairs are classified.
 
 ## Extraction and evaluation
