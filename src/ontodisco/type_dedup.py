@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from src.ontodisco.utils.dedup_base import (
     CanonicalItem,
@@ -86,14 +86,19 @@ def deduplicate_types(
     llm_extractor,
     *,
     contriever_model: str = "facebook/contriever",
+    embedding_pooling: Optional[str] = None,
+    embedding_prefix: Optional[str] = None,
     hac_threshold: float = 0.85,
     embed_batch_size: int = 64,
     device: str = None,
     relation_result: "RelationDeduplicationResult | None" = None,
     relation_context_top_k: int = 5,
     max_merge_rounds: int = 5,
+    min_round_reduction: float = 0.0,
     max_parallel_workers: int = 8,
     max_cluster_size: int = 40,
+    language: str | None = None,
+    probe_pairs: list[tuple[str, str]] | None = None,
 ) -> TypeDeduplicationResult:
     """
     Full type deduplication pipeline: normalise → embed → HDBSCAN → LLM verify.
@@ -147,7 +152,10 @@ def deduplicate_types(
     """
     logger.info("Starting type deduplication with %d raw labels", len(raw_type_labels))
 
-    embedder = ContrieverEmbedder(model_name=contriever_model, device=device)
+    embedder = ContrieverEmbedder(
+        model_name=contriever_model, device=device,
+        pooling=embedding_pooling, prefix=embedding_prefix,
+    )
 
     def _build_type(item_id, canonical_label, surface_forms, count_per_normalized,
                     surface_form_counts):
@@ -183,8 +191,11 @@ def deduplicate_types(
         build_item=_build_type,
         member_context=member_context,
         max_rounds=max_merge_rounds,
+        min_round_reduction=min_round_reduction,
         max_workers=max_parallel_workers,
         max_cluster_size=max_cluster_size,
+        language=language,
+        probe_pairs=probe_pairs,
     )
 
     return TypeDeduplicationResult(

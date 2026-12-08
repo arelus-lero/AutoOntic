@@ -1,0 +1,122 @@
+{
+ "prodist_modulo_1": {
+  "arquivo": "prodist_modulo_1.pdf",
+  "paginas_total": 34,
+  "paginas_sem_texto": []
+ },
+ "prodist_modulo_8": {
+  "arquivo": "prodist_modulo_8.pdf",
+  "paginas_total": 77,
+  "paginas_sem_texto": []
+ },
+ "prodist_modulo_8_v13": {
+  "arquivo": "prodist_modulo_8_v13.pdf",
+  "paginas_total": 69,
+  "paginas_sem_texto": []
+ },
+ "prodist_modulo_8_v14": {
+  "arquivo": "prodist_modulo_8_v14.pdf",
+  "paginas_total": 83,
+  "paginas_sem_texto": [
+   11
+  ]
+ },
+ "ren_1000_2021_consolidada": {
+  "arquivo": "ren_1000_2021_consolidada.pdf",
+  "paginas_total": 187,
+  "paginas_sem_texto": []
+ },
+ "ren_1095_2024": {
+  "arquivo": "ren_1095_2024.pdf",
+  "paginas_total": 6,
+  "paginas_sem_texto": []
+ },
+ "ren_1137_2025": {
+  "arquivo": "ren_1137_2025.pdf",
+  "paginas_total": 43,
+  "paginas_sem_texto": [
+   16,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42
+  ]
+ },
+ "ren_1162_2026": {
+  "arquivo": "ren_1162_2026.pdf",
+  "paginas_total": 67,
+  "paginas_sem_texto": [
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42,
+   43,
+   44,
+   45,
+   46,
+   47,
+   48,
+   49,
+   50,
+   51,
+   52,
+   53,
+   54,
+   55,
+   56,
+   57,
+   58,
+   59,
+   60,
+   61,
+   62,
+   63,
+   64,
+   65,
+   66
+  ]
+ }
+}

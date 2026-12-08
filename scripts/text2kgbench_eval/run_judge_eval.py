@@ -352,10 +352,14 @@ def _judge_sentence(
             else:
                 subj_for_constraint = matched_entry["subject_type_id"]
                 obj_for_constraint = matched_entry["object_type_id"]
-            constraint, containment_ok = _select_constraint(
-                matched_entry["relation_id"], subj_for_constraint,
-                obj_for_constraint, constraint_index, hierarchy,
-            )
+            # An explicitly unclassified surface form has no canonical roles
+            # to compare. It can still receive the instance-level type judgment.
+            constraint, containment_ok = (None, False)
+            if surface_direction in ("forward", "inverted"):
+                constraint, containment_ok = _select_constraint(
+                    matched_entry["relation_id"], subj_for_constraint,
+                    obj_for_constraint, constraint_index, hierarchy,
+                )
             if constraint is not None:
                 if direction == "inverse":
                     gold_domain_for_c, gold_range_for_c = gold_range, gold_domain

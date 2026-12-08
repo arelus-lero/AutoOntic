@@ -8,7 +8,7 @@ The core pipeline lives in `src/ontodisco/`. It uses local transformer embedding
 
 ### 1. Set up the environment
 
-Set the API key for your chat endpoint in the environment or a local `.env` file. The example below uses `OPENAI_API_KEY`. The first run also needs access to the embedding model files unless they are already cached locally. The default model is `facebook/contriever`. 
+Use a Python environment with PyTorch, Transformers, scikit-learn (with HDBSCAN), NumPy, OpenAI, HTTPX, PyYAML, python-dotenv, tenacity and tqdm. Set the API key for your chat endpoint in the environment or a local `.env` file. The example below uses `OPENAI_API_KEY`. The first run also needs access to the embedding model files unless they are already cached locally. The default model is `facebook/contriever`.
 
 ### 2. Create a typed triplet file
 
@@ -64,15 +64,20 @@ For the first run in the example, the files below are written to `output/example
 | Type canonicalization | `type_dedup.pkl` | Canonical types and their surface forms. Relation context can help distinguish types that have similar names. |
 | Hierarchy induction | `hierarchy_induction.pkl` | Subclass edges, roots, and any new parent types introduced during induction. |
 | Entity deduplication and class assignment | `entity_dedup.pkl` | Canonical entities, mention mappings, and assigned types. Type and hierarchy information constrain candidate merges. |
-| Domain and range induction | `constraints.pkl` | Inferred subject and object type pairs for canonical predicates, with confidence and strength labels. |
+| Domain and range induction | `constraints.pkl`, `relation_directions.pkl` | Joint type pairs with confidence and strength, and the orientations used to compute them. `run_uuid.pkl` identifies the run across exports. |
 
 On completion, `run_metadata.json` records the resolved configuration, counts, stage runtimes, LLM usage, and structural quality metrics. Checkpoints are Python pickle files. Load them only from trusted runs.
 
 ### View or export a run
 
-Select a run to browse its hierarchy, relation constraints, and entity graph. The viewer discovers checkpoints under the repository's `output/` tree. The Graph page uses the original triplet file recorded in the run metadata. The Ontology Lab lets you edit a working copy of the ontology and save it as a new run.
+Open the interactive viewer (Statistics, Hierarchy, Constraints, Graph, Ontology Lab):
 
-For standalone HTML views or canonicalized JSONL, run:
+```shell
+python -m pip install streamlit pandas pyvis networkx
+streamlit run scripts/webapp/app.py
+```
+
+Pick a run under any `output/*/checkpoints/run_N/`. Lab edits write a **new** run with its own UUID; the source run is left unchanged. For standalone HTML views or canonicalized JSONL without Streamlit, run:
 
 ```bash
 python -m scripts.visualize_hierarchy --output-dir output/example --run 1
@@ -91,7 +96,7 @@ The HTML files go directly in `output/example/`. The exporter writes `refined_tr
 - **Embeddings.** Set `embedding.device` to `cpu`, `cuda`, or `null` for automatic selection. Reduce `embedding.embed_batch_size` if embedding batches exceed available memory.
 - **Canonicalization.** Each canonicalization section controls clustering, merge rounds, and verifier concurrency. Reduce `max_parallel_workers` if the provider throttles requests.
 - **Hierarchy.** The default starts from the types in the corpus. Supply `hierarchy.seed_roots` as a list of labels or nested `label` and `children` entries. To reuse a seed file, set `hierarchy.seed_roots_path`, which takes precedence over inline seeds. See [configs/seeds/](configs/seeds/) for DOLCE, Wikidata, and BIE/UMLS examples. Set `hierarchy.max_depth` to cap depth or `hierarchy.skip: true` for a flat-hierarchy ablation.
-- **Language.** Set `language: ru` to load prompts from `src/ontodisco/utils/prompts/ru/`. Missing translations fall back to `prompts/en/`, the default language folder. 
+- **Language.** Set `language: ru` or `language: pt` to load prompts from `src/ontodisco/utils/prompts/ru/` or `prompts/pt/`. Missing translations fall back to `prompts/en/`, the default language folder. See [Portuguese](#portuguese) for the Portuguese preset.
 - **Constraints.** The `hard_threshold`, `soft_threshold`, and `hint_threshold` settings control how inferred domain and range pairs are classified.
 
 ## Extraction and evaluation
@@ -116,12 +121,63 @@ Set `input_path: data/document_triplets.jsonl` in your pipeline config before ru
 
 | Workflow | Entry point |
 | --- | --- |
-| Extract from your own documents | [MINE extractor](scripts/mine_benchmark/extract_triplets.py). Pass `--essays` pointing to a JSON array of records with unique `id`, `topic`, and `content` fields, plus `--output` and `--config`. It resumes by source ID, so use a fresh output path when changing the source text or extraction model. |
+| Extract from your own documents | [MINE extractor](scripts/mine_benchmark/extract_triplets.py). Pass `--essays` pointing to a JSON array of `{id, topic, content}` records with unique IDs, plus `--output` and `--config`. Keep the `.state.sqlite3` sidecar for resume. The JSONL alone cannot prove a chunk finished; see the Portuguese walkthrough for legacy imports. |
 | MINE | [MINE runner](scripts/mine_benchmark/run_all.sh). Downloads essays and queries, extracts triplets, induces the ontology, builds a graph, and evaluates graph retrieval with an LLM judge. Use `--limit N` for a pilot. The wrapper expects a separate Conda environment named `mine_eval` with Python 3.10 or newer and `kg-gen`, `openai`, `httpx`, and `python-dotenv`. |
 | Text2KGBench | [Text2KGBench runner](scripts/text2kgbench_eval/run_all.sh). Selects a source and ontology, runs extraction and induction, then matches predictions against benchmark triples with an LLM judge. |
 | BIE-Bench | [BIE extractor](scripts/bie_benchmark/extract_triplets.py). Takes the prepared BIE input JSON. Use [the UMLS-seeded preset](configs/bie_gptoss_umls_seeded.yaml) to induce a hierarchy from the resulting triplets. |
 
 Use `python -m scripts.<module> --help` for the Python entry points. The shell wrappers list their arguments in their opening comments.
+
+## Portuguese
+
+O [preset português](configs/pt.yaml) seleciona os prompts `pt`, o encoder `facebook/mcontriever` e a [semente DOLCE](configs/seeds/dolce_pt.yaml). Para dados reais, configure `OPENAI_API_KEY` para o modelo de chat ou altere `llm` para outro endpoint compatível.
+
+**Do documento ao grafo.** Prepare `data/documents.json` como uma lista de `{id, topic, content}` com IDs únicos. Na raiz do projeto, execute cada comando **após o anterior terminar com sucesso**:
+
+```shell
+python -m scripts.mine_benchmark.extract_triplets --essays data/documents.json --output data/pt_triplets.jsonl --config configs/pt.yaml
+python -m src.ontodisco.pipeline --config configs/pt.yaml
+python -m scripts.export_kg_formats --triplets data/pt_triplets.jsonl --output-dir output/pt
+```
+
+O limite de 6.000 caracteres inclui o contexto anterior (até 400 caracteres), mas não as instruções do prompt. `source_char_start` e `source_char_end` delimitam o texto novo; a sobreposição serve para resolver referências, não para repetir fatos. A efetividade dessa instrução depende do extrator. MINE e BIE guardam o resultado completo de cada fatia, mesmo vazia, em `<output>.state.sqlite3` e publicam o JSONL por substituição atômica. Se restarem falhas, o CLI termina com código diferente de zero; repita o mesmo comando para concluir. Não apague a base de retomada. Use outro destino para outro corpus. Para JSONL antigo sem base, `--trust-legacy` só é apropriado se **todos** os documentos já representados estiverem completos; se a execução foi interrompida, use um destino novo.
+
+**Como ler as saídas.** `ontology.ttl` e `graph.cypher` ficam em `output/pt/checkpoints/run_N/`. Cada fato tem orientação canônica; cada `Occurrence` mantém a fonte, os papéis originais e os qualificadores. Duas menções com datas diferentes podem sustentar o mesmo fato sem perder as datas. Em runs antigos sem mapa de direção, uma forma ambígua é exportada como evidência `unknown`, sem afirmar uma aresta. `Signature` conserva o par domínio/imagem, força, suporte, total e confiança; as uniões OWL são inferências sobre cada ponta, não regras de validação do par. O exportador lista os pais inventados separadamente das sementes. Para inspeção local, use os HTMLs de hierarquia e restrições descritos acima. Os IDs são específicos de cada run: mover um run novo mantém seu UUID; mover um run legado sem UUID altera seu escopo.
+
+**O que foi medido.** A sonda escolhe limiares na calibração e só mede na partição reservada. Com o mContriever, relações e tipos ficam em **0,90** / **0,80** (F1 reservado 0,681 e 0,538) e entidades em **0,63** (**8/8** pares, **110** candidatos). O MPNet multilíngue melhorou o F1 de relações (0,811) e tipos (0,560), mas manteve 110 candidatos de entidades. O Serafim 335M (`PORTULAN/serafim-335m-portuguese-pt-sentence-encoder`, média sem prefixo) subiu relações para 0,850 e, no recuo para 0,59, recuperou 8/8 entidades com 80 candidatos, porém o F1 de tipos caiu para 0,483. Nenhum substituiu o mContriever. Isso conta candidatos antes do verificador, não a precisão das fusões finais. Para reproduzir: `python -m scripts.calibrate_embedding_thresholds --config configs/pt.yaml --model NOME` com scikit-learn 1.9.1 e NumPy 2.3.5. Sem Hugging Face, `--model CAMINHO` aceita uma pasta local com configuração, tokenizador e pesos; um cache só com tokenizador na revisão principal não basta.
+
+O [avaliador](scripts/pt_eval/score_gold.py) mede **igualdade de rótulos normalizados** das triplas de cada fonte. Uma previsão não pode cobrir dois fatos; fontes desconhecidas e duplicatas não ganham crédito. A comparação de tipos considera sujeito e objeto separadamente nos fatos correspondentes. Divergência lexical não é sinônimo de erro semântico. A amostra de quatro fatos testa o fluxo: o nascimento de Marie Curie e o Nobel de Física também aparecem no exemplo do prompt. Para estimar qualidade linguística, use textos anotados independentes. Para testar o avaliador com a amostra, extraia os textos dela, preservando seus IDs:
+
+```shell
+python -m scripts.pt_eval.score_gold --export-essays data/pt_gold_docs.json
+python -m scripts.mine_benchmark.extract_triplets --essays data/pt_gold_docs.json --output data/pt_gold_predictions.jsonl --config configs/pt.yaml
+python -m scripts.pt_eval.score_gold --predictions data/pt_gold_predictions.jsonl
+```
+
+**Normas da ANEEL em PDF.** O [preset ANEEL](configs/pt_aneel.yaml) usa a [semente de domínio](configs/seeds/aneel_pt.yaml), que estende a DOLCE com `extends`/`attach` (distribuidora, unidade consumidora, indicadores, prazo, tarifa etc.). O conversor usa o `pdftotext` do poppler, remove cabeçalhos e rodapés repetidos e abre parágrafos antes de artigos, §, seções e itens numerados, para o fatiamento não cortar dispositivos ao meio. Arquivos `<família>_vN.pdf` são versões; `--versions latest` mantém só a maior (um arquivo sem sufixo conta como versão 0), e `all` mantém todas com `family`/`version` no registro. O filtro de suporte relê cada janela de origem e descarta, com o motivo, as triplas que o próprio trecho não sustenta (uma chamada ao juiz por janela, com cache para retomada):
+
+```shell
+python -m scripts.pdf_to_corpus --input nos-fontes --output data/pt_aneel_docs.json --versions latest
+python -m scripts.mine_benchmark.extract_triplets --essays data/pt_aneel_docs.json --output data/pt_aneel_triplets.raw.jsonl --config configs/pt_aneel.yaml
+python -m scripts.filter_grounded_triplets --triplets data/pt_aneel_triplets.raw.jsonl --documents data/pt_aneel_docs.json --output data/pt_aneel_triplets.jsonl --config configs/pt_aneel.yaml
+python -m src.ontodisco.pipeline --config configs/pt_aneel.yaml
+python -m scripts.export_kg_formats --triplets data/pt_aneel_triplets.jsonl --output-dir output/pt_aneel --typed-literals
+```
+
+Com `language: pt`, a deduplicação de tipos e relações também agrupa candidatos que só diferem em plural e acentos ("unidades consumidoras" e "unidade consumidora"); o LLM ainda confirma cada fusão, e os rótulos exibidos não perdem acentos. A mesma chave deixa uma semente no singular adotar um tipo do corpus no plural, desde que haja um único candidato. `--typed-literals` exporta objetos que são valores (datas, prazos, percentuais, R$) como `owl:DatatypeProperty` com tipo XSD no Turtle e como propriedades `val:<relação>` no Cypher, em vez de indivíduos. A unidade vai em `autoontic:unit`.
+
+**Acervo completo e piloto antes da execução completa.** O [preset RAG](configs/pt_aneel_rag.yaml) usa os chunks estruturais do acervo Markdown e, por padrão, só a última revisão de cada documento (`to_corpus --vigentes-only --latest-revision-only`: 55 documentos e 718 janelas, contra 153 e 2.922 com todas as revisões; os comandos estão no cabeçalho da config). Antes de liberar o acervo, rode o pipeline num piloto de ~10 documentos que exponha os riscos (a REN 1000, um PRODIST com o dicionário da BDGD, como o Módulo 10, e um PRODIST com títulos repetidos, como o Módulo 6; use `--doc-ids`) e confira:
+
+```shell
+python -m scripts.pilot_checklist --run output/pt_aneel_rag_vigente/checkpoints/run_1 --seed configs/seeds/aneel_rag_pt.yaml --log <log do pipeline>
+python -m scripts.diagnose_hierarchy --run output/pt_aneel_rag_vigente/checkpoints/run_1 --seed configs/seeds/aneel_rag_pt.yaml
+```
+
+O checklist verifica se as raízes da semente continuam no topo, se a maior raiz concentra no máximo metade dos tipos e das entidades (é o tamanho do maior componente do estágio C), se houve clusters cortados sem stitching e quantas menções são enumerações ou só número. Termina com código 1 se algum item falhar. O [laudo da execução de dez/2026](docs/LAUDO_EXECUCAO_PT_ANEEL_RAG.md) explica cada item.
+
+**Gold do domínio.** `python -m scripts.pt_eval.sample_gold_passages --documents data/pt_aneel_docs.json --n 80 --output data/pt_aneel_gold.json` sorteia trechos de forma equilibrada entre documentos e grava o modelo de anotação no formato do avaliador, com `triples` vazias. Depois de anotar, `score_gold --semantic --config configs/pt_aneel.yaml` acrescenta uma passada com o prompt `triple_match`, que aceita paráfrases e papéis invertidos; falhas do juiz são contadas à parte.
+
+**Teste sem API.** No ambiente Python do projeto, instale as dependências de teste (`python -m pip install -r tests/requirements-pt.txt`) e execute `python -m pytest tests/integration/test_pt_document_to_graph.py`. O teste simula as respostas do chat e os embeddings, usa os estágios reais de indução e checkpoints e analisa os arquivos exportados com parsers de RDF e Cypher. Não mede qualidade linguística e não requer um servidor Neo4j. Os resultados do artigo continuam sendo referentes ao inglês.
 
 ## Repository layout
 

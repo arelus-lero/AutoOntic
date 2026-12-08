@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Optional
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -103,12 +104,16 @@ def deduplicate_relations(
     llm_extractor,
     *,
     contriever_model: str = "facebook/contriever",
+    embedding_pooling: Optional[str] = None,
+    embedding_prefix: Optional[str] = None,
     similarity_threshold: float = 0.85,
     embed_batch_size: int = 64,
     device: str = None,
     max_merge_rounds: int = 5,
+    min_round_reduction: float = 0.0,
     max_parallel_workers: int = 8,
     max_cluster_size: int = 40,
+    language: str | None = None,
     include_qualifiers: bool = True,
 ) -> RelationDeduplicationResult:
     """
@@ -172,7 +177,10 @@ def deduplicate_relations(
     )
 
 
-    embedder = ContrieverEmbedder(model_name=contriever_model, device=device)
+    embedder = ContrieverEmbedder(
+        model_name=contriever_model, device=device,
+        pooling=embedding_pooling, prefix=embedding_prefix,
+    )
 
     def _build_relation(item_id, canonical_label, surface_forms, count_per_normalized,
                       surface_form_counts):
@@ -208,8 +216,10 @@ def deduplicate_relations(
         id_width=5,
         build_item=_build_relation,
         max_rounds=max_merge_rounds,
+        min_round_reduction=min_round_reduction,
         max_workers=max_parallel_workers,
         max_cluster_size=max_cluster_size,
+        language=language,
     )
 
     logger.info(

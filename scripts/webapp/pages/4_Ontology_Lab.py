@@ -30,7 +30,6 @@ from scripts.webapp.lib.sandbox import (  # noqa: E402
     diff_delete_impact, diff_merge_candidates, run_sandbox_remerge, save_sandbox_as_run,
 )
 from scripts.webapp.components.reparent_tree import reparent_tree  # noqa: E402
-from src.ontodisco.constraints import ConstraintConfig  # noqa: E402
 from src.ontodisco.utils.dedup_base import ContrieverEmbedder  # noqa: E402
 from src.ontodisco.utils.openai_utils import LLMTripletExtractor  # noqa: E402
 
@@ -261,8 +260,8 @@ else:
         triplets = load_triplets_cached(str(bundle.triplets_path))
         constraint_rows = diff_affected_constraints(
             old_hierarchy, hierarchy, bundle.constraints, triplets,
-            type_vocab, bundle.relation_vocab, ConstraintConfig(), affected_ids,
-            synthesized_labels=synthesized_labels,
+            type_vocab, bundle.relation_vocab, bundle.constraint_config, affected_ids,
+            synthesized_labels=synthesized_labels, seed_roots=bundle.seed_roots,
         )
         if constraint_rows:
             st.dataframe(pd.DataFrame(constraint_rows), use_container_width=True, hide_index=True)
@@ -295,7 +294,8 @@ else:
         else:
             with st.spinner(f"Re-merging with {llm_cfg.get('model')} (the model this run was built with)..."):
                 llm_extractor = LLMTripletExtractor(
-                    api_key=api_key, model=llm_cfg.get("model"), base_url=llm_cfg.get("base_url"), proxy=proxy)
+                    api_key=api_key, model=llm_cfg.get("model"), base_url=llm_cfg.get("base_url"), proxy=proxy,
+                    language=run_config.get("language", "en"))
                 merged = run_sandbox_remerge(
                     bundle.entity_vocab, type_vocab, hierarchy, affected_ids,
                     llm_extractor, embedder,

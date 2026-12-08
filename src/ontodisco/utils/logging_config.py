@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Optional
+import sys
+from typing import Iterable, Iterator, Optional, TypeVar
 
 ENV_VAR = "ONTODISCO_LOG_LEVEL"
 LIB_ENV_VAR = "ONTODISCO_LIB_LOG_LEVEL"
@@ -59,7 +60,7 @@ def _resolve_lib_log_level() -> int:
 
 
 def configure_logging(level_name: Optional[str] = None, *, force: bool = False) -> None:
-    """Apply process-wide logging once (idempotent unless force=True)."""
+    """Provide CLI defaults if needed; force reapplies logger levels, not handlers."""
     global _configured
     if _configured and not force:
         return
@@ -71,7 +72,6 @@ def configure_logging(level_name: Optional[str] = None, *, force: bool = False) 
         level=app_level,
         format="%(asctime)s %(levelname)-8s %(name)s — %(message)s",
         datefmt="%H:%M:%S",
-        force=True,
     )
 
     logging.getLogger(APP_LOGGER_ROOT).setLevel(app_level)
@@ -88,3 +88,46 @@ def get_logger(name: str) -> logging.Logger:
     if name.startswith(f"{APP_LOGGER_ROOT}.") or name == APP_LOGGER_ROOT:
         return logging.getLogger(name)
     return logging.getLogger(f"{APP_LOGGER_ROOT}.{name}")
+
+
+T = TypeVar("T")
+
+
+def progress_enabled() -> bool:
+    """Whether a tqdm bar should be drawn: on a terminal, unless
+    ONTODISCO_PROGRESS=0; ONTODISCO_PROGRESS=1 forces it."""
+    flag = os.getenv("ONTODISCO_PROGRESS", "").strip()
+    if flag in ("0", "1"):
+        return flag == "1"
+    return hasattr(sys.stderr, "isatty") and sys.stderr.isatty()
+
+
+def progress(iterable: Iterable[T], *, desc: str = "", total: Optional[int] = None,
+             disable: bool = False, logger: Optional[logging.Logger] = None) -> Iterator[T]:
+    """tqdm on a terminal; elsewhere an INFO line every 10% instead.
+
+    A tqdm bar redirected to a file is one line of carriage returns: the
+    pt_aneel_rag pipeline log had lines of 112.979 characters (laudo,
+    crítica 12). ``ONTODISCO_PROGRESS=0`` turns both forms off, ``=1``
+    forces the bar."""
+    if disable or os.getenv("ONTODISCO_PROGRESS", "").strip() == "0":
+        yield from iterable
+        return
+    if progress_enabled():
+        from tqdm import tqdm
+
+        yield from tqdm(iterable, desc=desc, total=total)
+        return
+    if total is None:
+        try:
+            total = len(iterable)  # type: ignore[arg-type]
+        except TypeError:
+            total = None
+    log = logger or get_logger("progress")
+    step = max(1, (total or 0) // 10) if total else 0
+    done = 0
+    for item in iterable:
+        yield item
+        done += 1
+        if step and (done % step == 0 or done == total):
+            log.info("%s: %d/%d (%.0f%%)", desc or "progress", done, total, 100 * done / total)

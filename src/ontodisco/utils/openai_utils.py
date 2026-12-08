@@ -6,22 +6,34 @@ import openai
 # from dotenv import load_dotenv, find_dotenv
 from tenacity import (
     retry,
+    retry_if_not_exception_type,
     wait_random_exponential,
     before_sleep_log,
     stop_after_attempt,
     stop_never
 )
 import logging
+import os
+import shutil
+import subprocess
 import sys
 import json
 import re
 import threading
+import unicodedata
 from pathlib import Path
 from typing import Dict, List, Union, Optional
+import time
 import tenacity
 import httpx
 
 from src.ontodisco.utils.logging_config import get_logger
+from src.ontodisco.utils.usage_gate import (
+    USAGE_GATE,
+    UsageLimitError,
+    is_usage_limit_message,
+    record_latency,
+)
 
 # Configure logging
 logger = get_logger("OpenAIUtils")
@@ -29,6 +41,93 @@ logger = get_logger("OpenAIUtils")
 # _ = load_dotenv(find_dotenv())
 # OpenAI
 MAX_ATTEMPTS = 1
+
+# Model prices are logged once per process, not once per worker/extractor.
+_PRICE_LOGGED: set[str] = set()
+_PRICE_LOCK = threading.Lock()
+
+def normalize_cluster_groups(response) -> list | None:
+    """The groups list of a cluster-verification answer, whatever its shape:
+    {"groups": [...]}, the {"merged"/"split"} variant, or a bare list
+    (which used to raise AttributeError: 'list' object has no attribute
+    'get' -- laudo pt_aneel_rag, crítica 13). None when the answer is not
+    JSON at all."""
+    if isinstance(response, list):
+        return response
+    if isinstance(response, dict):
+        groups = response.get("groups")
+        if not groups:
+            groups = response.get("merged") or response.get("split") or []
+        return groups if isinstance(groups, list) else [groups]
+    return None
+
+
+def _well_formed_groups(groups) -> bool:
+    return bool(groups) and isinstance(groups, list) and all(
+        isinstance(g, dict) and isinstance(g.get("members"), list)
+        and isinstance(g.get("canonical_label"), str) and g.get("canonical_label")
+        and all(isinstance(m, str) for m in g["members"]) for g in groups)
+
+
+def _member_group_counts(groups: list) -> dict[str, int]:
+    """Normalised candidate -> number of groups holding it. A candidate
+    repeated inside one group counts once: that is not "in two groups"."""
+    seen: dict[str, int] = {}
+    for g in groups:
+        for key in {m.lower().strip() for m in g["members"]}:
+            seen[key] = seen.get(key, 0) + 1
+    return seen
+
+
+def cluster_group_damage(groups: list | None, members: list[str]) -> int:
+    """How many candidates an answer gets visibly wrong: all of them when it
+    is not usable at all (not JSON, empty, malformed), else the candidates in
+    two groups plus those left out plus any surplus groups. Used to decide
+    whether a re-ask improved the answer; counting error lines instead let a
+    malformed re-ask (one error line) replace a usable first answer with two."""
+    if not _well_formed_groups(groups):
+        return len(members)
+    wanted = {m.lower().strip() for m in members}
+    seen = _member_group_counts(groups)
+    twice = sum(1 for k, n in seen.items() if n > 1)
+    missing = sum(1 for k in wanted if k not in seen)
+    return twice + missing + max(0, len(groups) - len(members))
+
+
+def cluster_group_errors(groups: list | None, members: list[str]) -> list[str]:
+    """Problems in a cluster-verification answer that are clearly errors,
+    worth one corrected re-ask: not JSON, malformed groups, a candidate in
+    two groups, a candidate left out, more groups than candidates. A member
+    spelled differently from every candidate is NOT an error here (it may be
+    a better name); it is only counted downstream."""
+    if groups is None:
+        return ["the answer was not the JSON object described in the instructions"]
+    if not groups:
+        return ["the answer had no groups"]
+    errors: list[str] = []
+    if not _well_formed_groups(groups):
+        return ['every group must be {"canonical_label": "<text>", "members": ["<candidate>", ...]}']
+    wanted = {m.lower().strip(): m for m in members}
+    seen = _member_group_counts(groups)
+    twice = [wanted.get(k, k) for k, n in seen.items() if n > 1]
+    if twice:
+        errors.append(f"these candidates appear in more than one group: {twice}")
+    missing = [m for k, m in wanted.items() if k not in seen]
+    if missing:
+        errors.append(f"these candidates are missing from every group: {missing}")
+    if len(groups) > len(members):
+        errors.append(f"{len(groups)} groups for {len(members)} candidates")
+    return errors
+
+
+# Retries skip the usage limit: it is waited out at the shared gate
+# (utils/usage_gate.py), and quick retries only burn the window.
+_RETRY = dict(
+    retry=retry_if_not_exception_type(UsageLimitError),
+    wait=wait_random_exponential(multiplier=1, max=60),
+    before_sleep=before_sleep_log(logger, logging.WARNING),
+    stop=stop_after_attempt(5),
+)
 
 PROMPT_FOLDER = Path(__file__).parent / "prompts"
 
@@ -44,6 +143,7 @@ DEFAULT_SYSTEM_PROMPT_PATHS = {
     "triple_match": "triple_match.txt",
     "type_compare": "type_compare.txt",
     "gold_triple_groundedness": "gold_triple_groundedness.txt",
+    "extraction_groundedness": "extraction_groundedness.txt",
     "question_entity_extractor": "question_entity_extraction.txt",
     "question_entity_ranker": "question_entity_ranker.txt",
     "qa": "qa_answer.txt",
@@ -69,6 +169,14 @@ def resolve_system_prompt_paths_for_language(language: str) -> Dict[str, str]:
     return paths
 
 
+def _fold_label(text: str) -> str:
+    """Case-, accent- and whitespace-insensitive key for matching a surface
+    form against the (sometimes rewritten) keys an LLM answers with."""
+    decomposed = unicodedata.normalize("NFKD", text)
+    stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return " ".join(stripped.casefold().split())
+
+
 class LLMTripletExtractor:
     """A class for extracting and processing knowledge graph triplets using OpenAI's LLMs."""
 
@@ -87,7 +195,13 @@ class LLMTripletExtractor:
         "openai/gpt-4o-mini": {"input": 0.15, "output": 0.6},  # OpenRouter slug; same rate as "gpt-4o-mini". Without
                                                                 # this entry the price lookup falls back to 0 and every
                                                                 # cost/token report for the run silently reads $0.000.
+        "claude-opus-5-5": {"input": 4.0, "output": 20.0},
+        "claude-sonnet-5-5": {"input": 2.0, "output": 10.0},
+        "claude-haiku-5-5": {"input": 0.10, "output": 0.50},
     }
+    ANTHROPIC_MAX_TOKENS = 16000
+    ANTHROPIC_BETAS = ["server-side-fallback-2026-07-01"]
+    CLI_TIMEOUT = 600  # seconds per `claude -p` call (provider: claude_cli)
 
     def __init__(
         self,
@@ -101,6 +215,12 @@ class LLMTripletExtractor:
         save_messages: bool = False,
         *,
         language: str = "en",
+        provider: str = "openai",
+        effort: Optional[str] = None,
+        cli_path: Optional[str] = None,
+        cli_timeout: Optional[float] = None,
+        usage_limit_probe_seconds: Optional[float] = None,
+        usage_limit_max_wait_hours: Optional[float] = None,
     ):
         """
         Initialize the LLMTripletExtractor.
@@ -111,7 +231,34 @@ class LLMTripletExtractor:
             model: Name of the OpenAI model to use
             language: Preferred language for bundled prompts
         """
-        if proxy:
+        self.provider = provider
+        self.effort = effort
+        # Per-call `claude -p` timeout. Keep the 600 s default until the
+        # p95 latency logged by usage_gate.latency_summary() says otherwise.
+        self.cli_timeout = float(cli_timeout) if cli_timeout else self.CLI_TIMEOUT
+        USAGE_GATE.configure(
+            probe_seconds=usage_limit_probe_seconds,
+            max_wait_seconds=usage_limit_max_wait_hours * 3600 if usage_limit_max_wait_hours else None,
+        )
+        if provider == "anthropic":
+            # Official Anthropic SDK. api_key=None lets the SDK resolve
+            # credentials itself (ANTHROPIC_API_KEY or `ant auth login`).
+            import anthropic
+
+            kwargs = {"api_key": api_key or None}
+            if proxy:
+                kwargs["http_client"] = anthropic.DefaultHttpxClient(proxy=proxy)
+            self.client = anthropic.Anthropic(**kwargs)
+        elif provider == "claude_cli":
+            # Claude CLI in print mode: uses the account logged in with
+            # `claude login`; no API key is read or needed.
+            self.client = None
+            self.cli_path = cli_path or os.environ.get("CLAUDE_CODE_EXECPATH") or shutil.which("claude")
+            if not self.cli_path:
+                raise RuntimeError("Claude CLI not found: put `claude` on PATH or set config.llm.cli_path")
+        elif provider != "openai":
+            raise ValueError(f"Unknown LLM provider {provider!r} (expected 'openai', 'anthropic' or 'claude_cli')")
+        elif proxy:
             http_client = httpx.Client(proxy=proxy)
             self.client = openai.OpenAI(
                 api_key=api_key, http_client=http_client, base_url=base_url
@@ -148,6 +295,11 @@ class LLMTripletExtractor:
         # three attributes and isn't atomic under the GIL, so concurrent
         # callers can lose updates without this lock.
         self._token_lock = threading.Lock()
+        self._last_call = threading.local()  # tokens of this thread's last get_completion
+        # Corrected re-asks of cluster verification (laudo pt_aneel_rag, item 8).
+        self.cluster_reasks = 0
+        self.cluster_reasks_fixed = 0
+        self.cluster_reask_tokens = 0
         self.save_messages = save_messages
         self._refine_attempt = 0
         self._prev_error = None  # store previous exception
@@ -161,7 +313,68 @@ class LLMTripletExtractor:
         else:
             self.input_price = self.MODEL_PRICES[model]["input"]
             self.output_price = self.MODEL_PRICES[model]["output"]
-            logger.info(f"Model: {model}. Input price: {self.input_price}. Output price: {self.output_price}.")
+            with _PRICE_LOCK:
+                first = model not in _PRICE_LOGGED
+                _PRICE_LOGGED.add(model)
+            if first:
+                logger.info(f"Model: {model}. Input price: {self.input_price}. Output price: {self.output_price}.")
+
+    def _anthropic_completion(self, messages: list) -> tuple[str, int, int]:
+        """One Messages API call. Current Claude models reject `temperature`
+        and think adaptively on their own; depth is set by `effort`. Refusals
+        are retried server-side on a fallback model before surfacing here."""
+        system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
+        turns = [{"role": m["role"], "content": m["content"]} for m in messages if m["role"] != "system"]
+        kwargs = {
+            "model": self.model,
+            "max_tokens": self.ANTHROPIC_MAX_TOKENS,
+            "messages": turns,
+            "betas": self.ANTHROPIC_BETAS,
+            "fallbacks": "default",
+        }
+        if system:
+            kwargs["system"] = system
+        if self.effort:
+            kwargs["output_config"] = {"effort": self.effort}
+        response = self.client.beta.messages.create(**kwargs)
+        if response.stop_reason == "refusal":
+            raise RuntimeError(f"Claude refused the request (model {self.model})")
+        content = "".join(block.text for block in response.content if block.type == "text").strip()
+        return content, response.usage.input_tokens, response.usage.output_tokens
+
+    def _claude_cli_completion(self, messages: list) -> tuple[str, int, int]:
+        """One `claude -p` call: no tools, no session persistence, prompt on stdin."""
+        system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
+        prompt = "\n\n".join(m["content"] for m in messages if m["role"] != "system")
+        cmd = [self.cli_path, "-p", "--output-format", "json", "--model", self.model,
+               "--tools", "", "--no-session-persistence", "--disable-slash-commands",
+               # No MCP servers, user/project settings, hooks or CLAUDE.md: each
+               # call is a fresh process, and those add startup time (an MCP
+               # connect can block ~30 s) and input tokens to every call.
+               "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+               "--setting-sources", ""]
+        if system:
+            cmd += ["--system-prompt", system]
+        # Drop the parent Claude Code session markers so a nested call runs standalone.
+        env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_CODE_") and k != "CLAUDECODE"}
+        proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8",
+                              env=env, timeout=getattr(self, "cli_timeout", self.CLI_TIMEOUT))
+        try:
+            data = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            detail = (proc.stderr or proc.stdout or "")[:300]
+            if is_usage_limit_message(detail):
+                raise UsageLimitError(f"claude CLI usage limit: {detail}")
+            raise RuntimeError(f"claude CLI failed (exit {proc.returncode}): {detail}")
+        if proc.returncode != 0 or data.get("is_error"):
+            detail = str(data.get("result"))[:300]
+            if is_usage_limit_message(detail) or is_usage_limit_message(proc.stderr or ""):
+                raise UsageLimitError(f"claude CLI usage limit: {detail}")
+            raise RuntimeError(f"claude CLI error: {detail}")
+        usage = data.get("usage") or {}
+        tokens_in = (usage.get("input_tokens", 0) + usage.get("cache_creation_input_tokens", 0)
+                     + usage.get("cache_read_input_tokens", 0))
+        return (data.get("result") or "").strip(), tokens_in, usage.get("output_tokens", 0)
 
     def extract_json(self, text: str) -> Union[dict, list, str]:
         """Extract JSON from text, handling both code blocks and inline JSON."""
@@ -200,12 +413,41 @@ class LLMTripletExtractor:
 
         return text
 
-    @retry(
-        wait=wait_random_exponential(multiplier=1, max=60),
-        before_sleep=before_sleep_log(logger, logging.ERROR),
-        stop=stop_after_attempt(5),
-    )
-    # @tenacity.retry(stop=stop_after_attempt(5), reraise=True)
+    def _usage_probe(self) -> None:
+        """Smallest possible call, used by the usage gate to see whether the
+        account limit has reset."""
+        self._claude_cli_completion([{"role": "user", "content": "Responda só: ok"}])
+
+    def _call_provider(self, messages: list) -> tuple[str, int, int]:
+        """One provider call behind the shared usage gate: wait while the
+        limit is being waited out, and on a limit error hand over to the gate
+        (which probes until it resets) and then repeat the call."""
+        while True:
+            USAGE_GATE.wait_open()
+            started = time.monotonic()
+            try:
+                if self.provider == "anthropic":
+                    result = self._anthropic_completion(messages)
+                elif self.provider == "claude_cli":
+                    result = self._claude_cli_completion(messages)
+                else:
+                    response = self.client.chat.completions.create(
+                        model=self.model, messages=messages, temperature=0
+                    )
+                    result = (response.choices[0].message.content.strip(),
+                              response.usage.prompt_tokens, response.usage.completion_tokens)
+            except UsageLimitError as error:
+                USAGE_GATE.on_limit(self._usage_probe, error)
+                continue
+            except subprocess.TimeoutExpired:
+                logger.warning("claude CLI call timed out after %.0f s (model %s)",
+                               time.monotonic() - started, self.model)
+                raise
+            record_latency(self.model, time.monotonic() - started)
+            USAGE_GATE.note_success()
+            return result
+
+    @retry(**_RETRY)
     def get_completion(
         self, system_prompt: str, user_prompt: str, transform_to_json: bool = True
     ) -> Union[dict, list, str]:
@@ -221,18 +463,15 @@ class LLMTripletExtractor:
             self.messages.extend(messages)
             messages = self.messages
 
-        response = self.client.chat.completions.create(
-            model=self.model, messages=messages, temperature=0
-        )
+        content, prompt_tokens, completion_tokens = self._call_provider(messages)
+        last = getattr(self, "_last_call", None)
+        if last is not None:
+            last.tokens = prompt_tokens + completion_tokens
         with self._token_lock:
-            self.completion_tokens_num += response.usage.completion_tokens
-            self.prompt_tokens_num += response.usage.prompt_tokens
-            self.current_cost += (
-                response.usage.completion_tokens * self.output_price
-                + response.usage.prompt_tokens * self.input_price
-            )
+            self.completion_tokens_num += completion_tokens
+            self.prompt_tokens_num += prompt_tokens
+            self.current_cost += completion_tokens * self.output_price + prompt_tokens * self.input_price
 
-        content = response.choices[0].message.content.strip()
         logger.debug("Output content: %s\n%s", str(content), "-" * 100)
         output = self.extract_json(content) if transform_to_json else content
                 
@@ -241,11 +480,13 @@ class LLMTripletExtractor:
 
         return output
 
-    # @tenacity.retry(stop=tenacity.stop_after_attempt(MAX_ATTEMPTS), reraise=True)
+    # Outer attempts re-ask with the previous error in the prompt (format
+    # repair); transport errors are already retried inside get_completion.
     @retry(
+        retry=retry_if_not_exception_type(UsageLimitError),
         wait=wait_random_exponential(multiplier=1, max=60),
-        before_sleep=before_sleep_log(logger, logging.ERROR),
-        stop=stop_after_attempt(5),
+        before_sleep=before_sleep_log(logger, logging.WARNING),
+        stop=stop_after_attempt(3),
     )
     def extract_triplets_from_text(self, text: str) -> dict:
         """Extract knowledge graph triplets from text."""
@@ -261,16 +502,18 @@ class LLMTripletExtractor:
         if attempt > 1:
             prev_error = self._prev_error
             system_prompt += f"\n(Previous attempt #{attempt-1} failed with error: {prev_error}. Please adjust your answer!)"
-            logger.log(logging.ERROR, "System prompt: %s", system_prompt)
+            logger.debug("System prompt: %s", system_prompt)
 
         try:
             return self.get_completion(
                 system_prompt=system_prompt, user_prompt=f'Text: "{text}"'
             )
+        except UsageLimitError:
+            raise  # never turn an exhausted usage limit into an empty answer
         except Exception as e:
             self._prev_error = e
             # if json from output is broken after 3 attempts  - raise an exception
-            logger.log(logging.ERROR, str(e))
+            logger.warning("extract_triplets_from_text attempt %d failed: %s", attempt, e)
             if attempt > self.MAX_ATTEMPTS:
                 raise e
         
@@ -302,8 +545,17 @@ class LLMTripletExtractor:
         else:
             candidates_str = ", ".join(members)
 
-        response = self.get_completion(
-            system_prompt=system_prompt, user_prompt=f'Candidates: {candidates_str}')
+        user_prompt = f'Candidates: {candidates_str}'
+        response = self.get_completion(system_prompt=system_prompt, user_prompt=user_prompt)
+        if isinstance(response, str):
+            # The model sometimes answers in prose (e.g. reading "[tipo]" as an
+            # unfilled placeholder). One retry that restates the contract
+            # recovers most of these instead of silently keeping all apart.
+            response = self.get_completion(
+                system_prompt=system_prompt,
+                user_prompt=(f"{user_prompt}\n\nEach candidate above is a complete "
+                             "label (the bracketed part is its type, not a placeholder). "
+                             "Reply ONLY with the JSON object described in the instructions."))
 
         logger.log(logging.DEBUG, f"Input: {members}")
         logger.log(logging.DEBUG, f"Response: {response}")
@@ -312,12 +564,46 @@ class LLMTripletExtractor:
             logger.warning("verify_cluster_with_llm: LLM returned unparseable string")
             return []
 
-        groups = response.get("groups", [])
-        if not groups:
-            # Fallback: maybe the LLM used "merged"/"split" keys (variant format)
-            groups = response.get("merged", []) or response.get("split", [])
-
+        groups = normalize_cluster_groups(response)
+        errors = cluster_group_errors(groups, members)
+        if errors:
+            groups = self._reask_cluster(system_prompt, user_prompt, members, groups, errors)
         return groups
+
+    def _reask_cluster(self, system_prompt: str, user_prompt: str, members: list[str],
+                       groups: list, errors: list[str]) -> list:
+        """One re-ask with the problems spelled out. The new answer replaces
+        the first only when it gets fewer candidates wrong
+        (cluster_group_damage); the parser downstream handles what is left."""
+        problems = "; ".join(errors)
+        logger.info("verify_cluster_with_llm: re-asking a %d-member cluster (%s)", len(members), problems[:200])
+        try:
+            response = self.get_completion(
+                system_prompt=system_prompt,
+                user_prompt=(f"{user_prompt}\n\nYour previous answer had these problems: {problems}. "
+                             "Answer again: put EVERY candidate in exactly one group, copy each candidate "
+                             "exactly as written, and reply ONLY with the JSON object."))
+        except UsageLimitError:
+            raise
+        except Exception as error:
+            logger.warning("verify_cluster_with_llm: re-ask failed (%s); using the first answer", error)
+            response = None
+        tokens = getattr(getattr(self, "_last_call", None), "tokens", 0) if response is not None else 0
+        new_groups = normalize_cluster_groups(response) if response is not None else None
+        new_errors = cluster_group_errors(new_groups, members)
+        fixed = not new_errors
+        with self._token_lock:
+            self.cluster_reasks += 1
+            self.cluster_reasks_fixed += int(fixed)
+            self.cluster_reask_tokens += tokens
+        if fixed or cluster_group_damage(new_groups, members) < cluster_group_damage(groups, members):
+            return new_groups
+        return groups if groups is not None else []
+
+    def get_reask_stats(self) -> Dict[str, int]:
+        with self._token_lock:
+            return {"cluster_reasks": self.cluster_reasks, "cluster_reasks_fixed": self.cluster_reasks_fixed,
+                    "cluster_reask_tokens": self.cluster_reask_tokens}
 
     def link_entity_type(self, entity_name: str, sentence: str, candidate_labels: list[str]) -> dict:
         """Pick which of an existing type vocabulary's candidate labels a
@@ -336,6 +622,8 @@ class LLMTripletExtractor:
         )
         try:
             response = self.get_completion(system_prompt=system_prompt, user_prompt=user_prompt)
+        except UsageLimitError:
+            raise  # an exhausted usage limit is not "no answer"
         except Exception:
             logger.exception("link_entity_type: LLM call failed")
             return {"type": None}
@@ -363,6 +651,8 @@ class LLMTripletExtractor:
         )
         try:
             response = self.get_completion(system_prompt=system_prompt, user_prompt=user_prompt)
+        except UsageLimitError:
+            raise  # an exhausted usage limit is not "no answer"
         except Exception:
             logger.exception("link_relation: LLM call failed")
             return {"relation": None}
@@ -404,6 +694,8 @@ class LLMTripletExtractor:
         user_prompt = self._render_hierarchy_prompt(focal_label, focal_context, candidate_labels, candidate_context)
         try:
             response = self.get_completion(system_prompt=system_prompt, user_prompt=user_prompt)
+        except UsageLimitError:
+            raise  # an exhausted usage limit is not "no answer"
         except Exception:
             logger.exception("check_hierarchy_parent: LLM call failed")
             return {"parent": None}
@@ -441,6 +733,8 @@ class LLMTripletExtractor:
         user_prompt = self._render_hierarchy_prompt(focal_label, focal_context, candidate_labels, candidate_context)
         try:
             response = self.get_completion(system_prompt=system_prompt, user_prompt=user_prompt)
+        except UsageLimitError:
+            raise  # an exhausted usage limit is not "no answer"
         except Exception:
             logger.exception("check_hierarchy_children: LLM call failed")
             return {"children": []}
@@ -476,6 +770,8 @@ class LLMTripletExtractor:
         user_prompt = "Types: " + ", ".join(candidate_labels)
         try:
             response = self.get_completion(system_prompt=system_prompt, user_prompt=user_prompt)
+        except UsageLimitError:
+            raise  # an exhausted usage limit is not "no answer"
         except Exception:
             logger.exception("regroup_hierarchy_siblings: LLM call failed")
             return []
@@ -514,25 +810,72 @@ class LLMTripletExtractor:
         system_prompt = self.prompts["relation_direction"]
         user_prompt = (
             f'Canonical relation: "{canonical_label}"\n'
-            f"Surface forms: {json.dumps(surface_forms)}"
+            f"Surface forms: {json.dumps(surface_forms, ensure_ascii=False)}"
         )
 
+        def _usable(resp) -> bool:
+            return isinstance(resp, dict) and isinstance(resp.get("labels"), dict)
+
         response = self.get_completion(system_prompt=system_prompt, user_prompt=user_prompt)
+        if not _usable(response):
+            # One corrective retry: an unusable answer would otherwise turn every
+            # surface form into "unknown" and drop all of this relation's triplets.
+            logger.info(
+                "classify_relation_direction: unusable response for %r, retrying once",
+                canonical_label,
+            )
+            response = self.get_completion(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt + (
+                    '\n\nYour previous answer was not valid. Reply with ONLY a JSON object '
+                    'of the form {"labels": {"<surface form>": "forward" | "inverted"}}.'
+                ),
+            )
 
         logger.log(logging.DEBUG, f"Input: {canonical_label} / {surface_forms}")
         logger.log(logging.DEBUG, f"Response: {response}")
 
-        if isinstance(response, str) or not isinstance(response, dict):
+        if not _usable(response):
             logger.warning(
                 "classify_relation_direction: LLM returned unparseable response for %r",
                 canonical_label,
             )
-            return {sf: "forward" for sf in surface_forms}
+        canonical_key = _fold_label(canonical_label)
 
-        labels = response.get("labels", {})
-        # Defensively default any surface form the LLM omitted to "forward"
-        # (no swap applied) rather than dropping it.
-        return {sf: labels.get(sf, "forward") for sf in surface_forms}
+        def _labels_by_key(resp) -> Dict[str, str]:
+            # The model sometimes rewrites a form in its JSON keys (e.g.
+            # "freqüência" -> "frequência"), so match on a case/accent-folded key.
+            raw = resp.get("labels") if isinstance(resp, dict) else None
+            if not isinstance(raw, dict):
+                return {}
+            return {_fold_label(k): v for k, v in raw.items()
+                    if isinstance(k, str) and v in ("forward", "inverted")}
+
+        by_key = _labels_by_key(response)
+        missing = [sf for sf in surface_forms
+                   if _fold_label(sf) != canonical_key and _fold_label(sf) not in by_key]
+        if missing and by_key:
+            # The answer was usable but skipped some forms: ask once more, for
+            # those forms only, instead of dropping their triplets as "unknown".
+            logger.info(
+                "classify_relation_direction: %d form(s) of %r left unlabeled, asking again for them",
+                len(missing), canonical_label,
+            )
+            retry = self.get_completion(
+                system_prompt=system_prompt,
+                user_prompt=(f'Canonical relation: "{canonical_label}"\n'
+                             f"Surface forms: {json.dumps(missing, ensure_ascii=False)}"),
+            )
+            for key, value in _labels_by_key(retry).items():
+                by_key.setdefault(key, value)
+
+        # A missing answer is not evidence that the grammatical subject is
+        # the canonical subject. Preserve the mention, not a guessed fact.
+        return {
+            sf: "forward" if _fold_label(sf) == canonical_key
+            else by_key.get(_fold_label(sf), "unknown")
+            for sf in surface_forms
+        }
 
     def match_triple_with_llm(
         self, gold_subject: str, gold_relation: str, gold_object: str,
@@ -718,6 +1061,51 @@ class LLMTripletExtractor:
         if missing not in ("subject", "object", "relation", "multiple"):
             missing = "unspecified"
         return {"grounded": False, "missing": missing}
+
+    def check_extraction_groundedness_with_llm(
+        self, context: str, text: str, facts: List[Dict],
+    ) -> List[Optional[Dict]]:
+        """
+        Judge, in one call per source window, whether each extracted fact is
+        supported by `text` (the window that owns the evidence), with
+        `context` (the read-only left overlap) usable only to resolve
+        references. `facts` are dicts with subject/relation/object.
+
+        Returns one entry per fact, in order: {"grounded": True},
+        {"grounded": False, "missing": ...}, or None when the reply has no
+        usable verdict for that fact. Callers decide what None means (the
+        filter script keeps such facts as "unchecked" rather than silently
+        dropping them). API exceptions propagate.
+        """
+        payload = {
+            "Context": context,
+            "Text": text,
+            "Facts": [{"i": i, "subject": f.get("subject", ""), "relation": f.get("relation", ""),
+                       "object": f.get("object", "")} for i, f in enumerate(facts)],
+        }
+        response = self.get_completion(
+            system_prompt=self.prompts["extraction_groundedness"],
+            user_prompt=json.dumps(payload, ensure_ascii=False),
+        )
+        verdicts: List[Optional[Dict]] = [None] * len(facts)
+        results = response.get("results") if isinstance(response, dict) else response
+        if not isinstance(results, list):
+            logger.warning("check_extraction_groundedness_with_llm: unparseable response")
+            return verdicts
+        for position, item in enumerate(results):
+            if not isinstance(item, dict) or not isinstance(item.get("grounded"), bool):
+                continue
+            index = item.get("i", position)
+            if not isinstance(index, int) or not 0 <= index < len(facts) or verdicts[index] is not None:
+                continue
+            if item["grounded"]:
+                verdicts[index] = {"grounded": True}
+            else:
+                missing = item.get("missing")
+                if missing not in ("subject", "object", "relation", "multiple"):
+                    missing = "unspecified"
+                verdicts[index] = {"grounded": False, "missing": missing}
+        return verdicts
 
     def calculate_cost(self) -> float:
         """Calculate the total cost of API usage."""

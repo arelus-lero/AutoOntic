@@ -47,10 +47,11 @@ tunables anywhere in this module.
 from __future__ import annotations
 
 import logging
-from collections import defaultdict
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from enum import Enum
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Callable, Optional
 
 from src.ontodisco.utils.dedup_base import normalize_label
 from src.ontodisco.hierarchy_induction import ancestor_path, lowest_common_ancestor
@@ -105,6 +106,37 @@ class ConstraintConfig:
                                      # SOFT rather than discarded -- the observation is real, just not
                                      # strong enough to bear a hard constraint. Set to 1 to restore
                                      # the pre-min-support behaviour.
+    max_workers: int = 8            # concurrent relation-direction LLM calls. Each call is independent
+                                     # (one canonical relation); 1 restores the old sequential loop.
+    max_signature_descendants: Optional[int] = None
+                                     # a signature (LCA) type with more descendants than this is too
+                                     # generic to be a useful domain/range (e.g. a super-root that
+                                     # swallowed most of the hierarchy): the observed types are then
+                                     # split by which child of that node they descend from, and each
+                                     # part is generalized on its own. An observed type is never
+                                     # split further. None (default) disables the cap: pure exact-LCA
+                                     # behaviour, so existing configs and benchmarks are unchanged.
+    signature_mode: str = "exact_lca"
+                                     # "exact_lca": domain/range = lowest common ancestor of EVERY
+                                     # observed type (one rare type can lift it to a super-root).
+                                     # "coverage": domain/range = deepest ancestor covering at least
+                                     # signature_coverage of the relation's triplets; the triplets
+                                     # left out are generalized again as secondary constraints (up to
+                                     # max_signatures_per_relation) while they still make up at least
+                                     # hint_threshold of the relation, otherwise they only count in total.
+    signature_coverage: float = 0.8
+    signature_ceiling: str = "none"
+                                     # "seed_roots": never use as domain/range a node strictly ABOVE a
+                                     # top-level seed root (e.g. a synthetic parent the regroup put over
+                                     # Endurante/Perdurante/Abstrato), unless that node is itself an
+                                     # observed type. The caller passes the seed roots' type ids to
+                                     # induce_constraints(ceiling_type_ids=...). "none": no ceiling.
+    max_signatures_per_relation: int = 3
+    min_secondary_support: int = 3  # coverage mode: a SECONDARY (residual) signature needs at least this
+                                     # many triplets; below it the residual only counts in the total.
+                                     # Run 6 with the seed-root ceiling: 436 HINT constraints rested on 1-2
+                                     # triplets of small relations split across seed roots -- noise.
+                                     # The first signature of a relation is always emitted.
 
 
 @dataclass
@@ -134,9 +166,9 @@ def _resolve_triplets(
     n_dropped = 0
 
     for triplet in triplets:
-        raw_relation = triplet.get("relation", "").strip()
-        raw_subject_type = triplet.get("subject_type", "").strip()
-        raw_object_type = triplet.get("object_type", "").strip()
+        raw_relation = (triplet.get("relation") or "").strip()
+        raw_subject_type = (triplet.get("subject_type") or "").strip()
+        raw_object_type = (triplet.get("object_type") or "").strip()
         if not raw_relation or not raw_subject_type or not raw_object_type:
             n_dropped += 1
             continue
@@ -171,36 +203,133 @@ def _resolve_triplets(
 #  Stage 1 — Relation-direction resolution
 # ═══════════════════════════════════════════════════════════════════════════════
 
+def _forms_to_classify(
+    relation,
+    observed_forms: Optional[set[str]],
+) -> list[str]:
+    """Surface forms of `relation` worth sending to the LLM: only those that
+    occur in resolved triplets (when known), one per normalized label."""
+    by_norm: dict[str, str] = {}
+    # The canonical label resolves to the relation too (relation_dedup maps it)
+    # but is not always listed among surface_forms; without it, triplets that
+    # use the canonical wording verbatim would be left with no direction.
+    for sf in [relation.canonical_label, *relation.surface_forms]:
+        norm = normalize_label(sf)
+        if observed_forms is not None and norm not in observed_forms:
+            continue
+        by_norm.setdefault(norm, sf)
+    return list(by_norm.values())
+
+
 def _classify_relation_directions(
     relation_vocab: "RelationDeduplicationResult",
     llm_extractor,
     relation_ids: set[str],
+    observed_forms_by_relation: Optional[dict[str, set[str]]] = None,
+    max_workers: int = 1,
+    known_directions: Optional[dict[str, dict[str, str]]] = None,
+    on_progress: Optional[Callable[[dict[str, dict[str, str]]], None]] = None,
+    progress_every: int = 50,
 ) -> dict[str, dict[str, str]]:
     """
-    relation_id -> {normalized_surface_form: "forward" | "inverted"}
+    relation_id -> {normalized_surface_form: "forward" | "inverted" | "unknown"}
 
     Only classifies relations in `relation_ids` (the ones that actually have
-    resolved triplets) to avoid wasted LLM calls. Relations with a single
-    surface form skip the LLM call entirely -- nothing to disambiguate, and
-    that surface form is trivially "forward".
+    resolved triplets) to avoid wasted LLM calls. When
+    `observed_forms_by_relation` is given, only the surface forms that occur
+    in those triplets are considered. A relation left with a single distinct
+    (normalized) form, or whose forms all equal its canonical label, skips
+    the LLM entirely -- nothing to disambiguate, it is trivially "forward".
+
+    The remaining relations are independent, so they are classified on a
+    thread pool of `max_workers`. An entry of `known_directions` (a partial
+    or complete result saved by an earlier run) is reused only while it
+    still fits the relation: all its forms are current surface forms of that
+    relation, and it labels every form that needs a label now. Otherwise the
+    relation is classified again (relation ids can point elsewhere after
+    relation_dedup is redone, and a missing form would silently become
+    "unknown" and drop its triplets). `on_progress` receives the
+    accumulated result every `progress_every` LLM-classified relations so a
+    caller can persist it.
     """
     direction_by_relation: dict[str, dict[str, str]] = {}
+    pending: list[tuple[str, str, list[str]]] = []
+    known_directions = known_directions or {}
+    n_reused = n_stale = 0
 
-    for relation_id in relation_ids:
+    for relation_id in sorted(relation_ids):
         relation = relation_vocab.relations[relation_id]
-        surface_forms = relation.surface_forms
+        observed = (observed_forms_by_relation or {}).get(relation_id) \
+            if observed_forms_by_relation is not None else None
+        forms = _forms_to_classify(relation, observed)
+        canonical_norm = normalize_label(relation.canonical_label)
 
-        if len(surface_forms) <= 1:
-            labels = {sf: "forward" for sf in surface_forms}
+        known = known_directions.get(relation_id)
+        if known is not None:
+            vocab_norms = {normalize_label(sf) for sf in [relation.canonical_label, *relation.surface_forms]}
+            needed = {normalize_label(sf) for sf in forms}
+            # An "unknown" left by an earlier run is retried: the classifier
+            # now matches rewritten keys and re-asks for skipped forms.
+            if (set(known) <= vocab_norms and needed <= set(known)
+                    and all(known[f] != "unknown" for f in needed)):
+                direction_by_relation[relation_id] = known
+                n_reused += 1
+                continue
+            n_stale += 1
+
+        # Skip the LLM only when no inversion is possible: the relation has a
+        # single distinct form in the whole vocabulary, or every form left to
+        # label IS the canonical wording (forward by definition). A lone
+        # observed form that differs from the canonical label may be its
+        # inverse, so it still goes to the LLM.
+        n_vocab_forms = len({normalize_label(sf) for sf in relation.surface_forms})
+        if n_vocab_forms <= 1 or all(normalize_label(sf) == canonical_norm for sf in forms):
+            direction_by_relation[relation_id] = {normalize_label(sf): "forward" for sf in forms}
         else:
-            labels = llm_extractor.classify_relation_direction(
-                canonical_label=relation.canonical_label,
-                surface_forms=surface_forms,
-            )
+            pending.append((relation_id, relation.canonical_label, forms))
 
-        direction_by_relation[relation_id] = {
-            normalize_label(sf): direction for sf, direction in labels.items()
-        }
+    logger.info(
+        "Direction classification: %d relations, %d reused from a previous run, "
+        "%d stale entries reclassified, %d need an LLM call (%d workers)",
+        len(relation_ids), n_reused, n_stale, len(pending), max_workers,
+    )
+
+    def _classify(item: tuple[str, str, list[str]]) -> tuple[str, dict[str, str]]:
+        relation_id, canonical_label, forms = item
+        labels = llm_extractor.classify_relation_direction(
+            canonical_label=canonical_label, surface_forms=forms,
+        )
+        return relation_id, {normalize_label(sf): d for sf, d in labels.items()}
+
+    done = 0
+
+    def _record(relation_id: str, labels: dict[str, str]) -> None:
+        nonlocal done
+        direction_by_relation[relation_id] = labels
+        done += 1
+        if done % progress_every == 0 or done == len(pending):
+            logger.info("Direction classification: %d/%d LLM calls done", done, len(pending))
+            if on_progress is not None:
+                on_progress(dict(direction_by_relation))
+
+    try:
+        if max_workers <= 1:
+            for item in pending:
+                _record(*_classify(item))
+        else:
+            with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                futures = [executor.submit(_classify, item) for item in pending]
+                for future in as_completed(futures):
+                    _record(*future.result())
+    except BaseException:
+        # A failed call aborts the step; persist everything that did finish
+        # first, so a resume does not repeat it. The failure is re-raised, not
+        # turned into "unknown" (which would silently drop triplets).
+        if on_progress is not None and done % progress_every != 0:
+            on_progress(dict(direction_by_relation))
+        raise
+
+    direction_by_relation = {rid: direction_by_relation[rid] for rid in sorted(direction_by_relation)}
 
     n_with_inversion = sum(
         1 for labels in direction_by_relation.values()
@@ -226,7 +355,7 @@ def _apply_direction(
 
     for rt in resolved:
         direction = direction_by_relation.get(rt.relation_id, {}).get(
-            normalize_label(rt.surface_relation), "forward"
+            normalize_label(rt.surface_relation), "unknown"
         )
         if direction == "inverted":
             corrected.append(_ResolvedTriplet(
@@ -235,9 +364,20 @@ def _apply_direction(
                 object_type_id=rt.subject_type_id,
                 surface_relation=rt.surface_relation,
             ))
-        else:
+        elif direction == "forward":
             corrected.append(rt)
 
+    if len(corrected) != len(resolved):
+        corrected_ids = Counter(rt.relation_id for rt in corrected)
+        resolved_ids = Counter(rt.relation_id for rt in resolved)
+        n_lost_relations = sum(1 for rid in resolved_ids if rid not in corrected_ids)
+        logger.warning(
+            "Excluded %d occurrence(s) of unknown direction from signature induction "
+            "(%d relation(s) affected, %d left with no usable triplet)",
+            len(resolved) - len(corrected),
+            sum(1 for rid, n in resolved_ids.items() if corrected_ids.get(rid, 0) < n),
+            n_lost_relations,
+        )
     return corrected
 
 
@@ -255,9 +395,41 @@ def _root_of(type_id: str, hierarchy: "TypeHierarchy") -> str:
     return ancestor_path(type_id, hierarchy)[-1]
 
 
+def _descendant_count(type_id: str, hierarchy: "TypeHierarchy", memo: dict[str, int]) -> int:
+    """Number of strict descendants of type_id (iterative, memoized)."""
+    if type_id in memo:
+        return memo[type_id]
+    stack = [(type_id, False)]
+    on_stack = {type_id}
+    while stack:
+        node, expanded = stack.pop()
+        if node in memo:
+            continue
+        children = hierarchy.children.get(node, [])
+        if expanded:
+            memo[node] = sum(1 + memo.get(c, 0) for c in children)
+            continue
+        stack.append((node, True))
+        for child in children:
+            if child not in memo and child not in on_stack:
+                on_stack.add(child)
+                stack.append((child, False))
+    return memo[type_id]
+
+
+def _child_on_path(type_id: str, ancestor: str, hierarchy: "TypeHierarchy") -> str:
+    """The child of `ancestor` that lies on type_id's ancestor path."""
+    path = ancestor_path(type_id, hierarchy)
+    idx = path.index(ancestor)
+    return path[idx - 1]
+
+
 def _generalize_to_signature_map(
     observed_types: set[str],
     hierarchy: "TypeHierarchy",
+    max_descendants: Optional[int] = None,
+    _memo: Optional[dict[str, int]] = None,
+    above_ceiling: frozenset = frozenset(),
 ) -> dict[str, str]:
     """
     Map every type in observed_types to its signature type (the most
@@ -266,24 +438,163 @@ def _generalize_to_signature_map(
     each partition gets its own signature -- one relation's domain (or
     range) can end up with more than one signature type. No thresholding:
     every observed type, however rare, is included in some partition.
+
+    With `max_descendants` set, a common ancestor that has more descendants
+    than that (and is not itself one of the observed types) is treated as
+    too generic: the types are split by which of its children they descend
+    from, and each part is generalized again. None keeps the exact-LCA rule.
     """
     if not observed_types:
         return {}
+    memo = _memo if _memo is not None else {}
 
     lca = lowest_common_ancestor(observed_types, hierarchy)
-    if lca is not None:
+    if lca is None:
+        by_root: dict[str, set[str]] = defaultdict(set)
+        for type_id in observed_types:
+            by_root[_root_of(type_id, hierarchy)].add(type_id)
+        signature_map: dict[str, str] = {}
+        for members in by_root.values():
+            # members share their root, so the recursive call always finds an LCA
+            signature_map.update(_generalize_to_signature_map(
+                members, hierarchy, max_descendants, memo, above_ceiling))
+        return signature_map
+
+    too_generic = (
+        len(observed_types) > 1
+        and lca not in observed_types
+        and (lca in above_ceiling
+             or (max_descendants is not None and _descendant_count(lca, hierarchy, memo) > max_descendants))
+    )
+    if not too_generic:
         return {t: lca for t in observed_types}
 
-    by_root: dict[str, set[str]] = defaultdict(set)
+    by_child: dict[str, set[str]] = defaultdict(set)
     for type_id in observed_types:
-        by_root[_root_of(type_id, hierarchy)].add(type_id)
-
-    signature_map: dict[str, str] = {}
-    for members in by_root.values():
-        partition_lca = lowest_common_ancestor(members, hierarchy)  # always resolves: members share their root
-        for t in members:
-            signature_map[t] = partition_lca
+        by_child[_child_on_path(type_id, lca, hierarchy)].add(type_id)
+    signature_map = {}
+    for members in by_child.values():
+        signature_map.update(_generalize_to_signature_map(
+            members, hierarchy, max_descendants, memo, above_ceiling))
     return signature_map
+
+
+def _cached_path(type_id: str, hierarchy: "TypeHierarchy", path_memo: dict[str, list[str]]) -> list[str]:
+    path = path_memo.get(type_id)
+    if path is None:
+        path = path_memo[type_id] = ancestor_path(type_id, hierarchy)
+    return path
+
+
+def _coverage_signature(
+    type_ids: list[str],
+    hierarchy: "TypeHierarchy",
+    coverage: float,
+    max_descendants: Optional[int],
+    memo: dict[str, int],
+    path_memo: dict[str, list[str]],
+    above_ceiling: frozenset = frozenset(),
+) -> str:
+    """
+    Deepest type whose subtree (itself + descendants) holds at least
+    `coverage` of the occurrences in `type_ids` (one entry per triplet, so
+    frequent types weigh more). Ties on depth go to the higher count. With
+    `max_descendants`, candidates above the cap are skipped unless they were
+    observed directly; so are candidates in `above_ceiling`. If no allowed
+    candidate reaches `coverage` (types spread over several trees or seed
+    roots), the allowed type covering the most occurrences is returned and
+    the caller handles the rest as a residual.
+    """
+    counts: Counter = Counter()
+    for t in type_ids:
+        counts.update(_cached_path(t, hierarchy, path_memo))
+    observed = set(type_ids)
+    needed = coverage * len(type_ids)
+
+    def depth(node: str) -> int:
+        return len(_cached_path(node, hierarchy, path_memo))
+
+    def allowed(node: str) -> bool:
+        if node in observed:
+            return True
+        if node in above_ceiling:
+            return False
+        return max_descendants is None or _descendant_count(node, hierarchy, memo) <= max_descendants
+
+    pool = [n for n in counts if allowed(n)]   # never empty: observed types are always allowed
+    candidates = [n for n in pool if counts[n] >= needed]
+    if candidates:
+        return max(candidates, key=lambda n: (depth(n), counts[n], n))
+    return max(pool, key=lambda n: (counts[n], depth(n), n))
+
+
+def _signatures_for_relation(
+    rts: list[_ResolvedTriplet],
+    hierarchy: "TypeHierarchy",
+    config: ConstraintConfig,
+    memo: dict[str, int],
+    path_memo: Optional[dict[str, list[str]]] = None,
+    above_ceiling: frozenset = frozenset(),
+) -> dict[tuple[str, str], int]:
+    """
+    (domain_signature, range_signature) -> joint support for one relation's
+    direction-corrected triplets. Supports never add up to more than
+    len(rts); in coverage mode, triplets left in the final residual count
+    only in the relation's total. Shared by the pipeline and the webapp
+    sandbox so both generalize the same way.
+    """
+    if path_memo is None:
+        path_memo = {}
+    joint_support: dict[tuple[str, str], int] = defaultdict(int)
+
+    if config.signature_mode == "exact_lca":
+        domain_map = _generalize_to_signature_map(
+            {rt.subject_type_id for rt in rts}, hierarchy, config.max_signature_descendants, memo,
+            above_ceiling,
+        )
+        range_map = _generalize_to_signature_map(
+            {rt.object_type_id for rt in rts}, hierarchy, config.max_signature_descendants, memo,
+            above_ceiling,
+        )
+        # Regroup by resolved (domain_signature, range_signature) using the
+        # per-triplet mapping -- NOT a cross-product of the marginal
+        # signature sets, which would fabricate (domain, range) pairs that
+        # never actually co-occurred.
+        for rt in rts:
+            joint_support[(domain_map[rt.subject_type_id], range_map[rt.object_type_id])] += 1
+        return dict(joint_support)
+
+    if config.signature_mode != "coverage":
+        raise ValueError(f"unknown signature_mode {config.signature_mode!r}")
+
+    total = len(rts)
+    remaining = list(rts)
+    for _ in range(max(1, config.max_signatures_per_relation)):
+        if not remaining or (joint_support and len(remaining) < config.hint_threshold * total):
+            break
+        domain = _coverage_signature([rt.subject_type_id for rt in remaining], hierarchy,
+                                     config.signature_coverage, config.max_signature_descendants,
+                                     memo, path_memo, above_ceiling)
+        range_ = _coverage_signature([rt.object_type_id for rt in remaining], hierarchy,
+                                     config.signature_coverage, config.max_signature_descendants,
+                                     memo, path_memo, above_ceiling)
+        covered, rest = [], []
+        for rt in remaining:
+            inside = (domain in _cached_path(rt.subject_type_id, hierarchy, path_memo)
+                      and range_ in _cached_path(rt.object_type_id, hierarchy, path_memo))
+            (covered if inside else rest).append(rt)
+        if not covered:
+            # domain and range each cover a share, but never together: anchor
+            # on the most frequent concrete pair so the loop always progresses
+            pair = Counter((rt.subject_type_id, rt.object_type_id) for rt in remaining).most_common(1)[0][0]
+            domain, range_ = pair
+            covered = [rt for rt in remaining if (rt.subject_type_id, rt.object_type_id) == pair]
+            rest = [rt for rt in remaining if (rt.subject_type_id, rt.object_type_id) != pair]
+        if joint_support and len(covered) < config.min_secondary_support:
+            break   # too few triplets to back a secondary constraint: residual stays in total only
+        joint_support[(domain, range_)] += len(covered)
+        remaining = rest
+    return dict(joint_support)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -316,6 +627,9 @@ def induce_constraints(
     llm_extractor,
     config: Optional[ConstraintConfig] = None,
     include_below_threshold: bool = False,
+    known_directions: Optional[dict[str, dict[str, str]]] = None,
+    on_direction_progress: Optional[Callable[[dict[str, dict[str, str]]], None]] = None,
+    ceiling_type_ids: Optional[set[str]] = None,
 ) -> tuple[list[RelationConstraint], dict[str, dict[str, str]]]:
     """
     Mine domain/range constraints for every canonical relation with at least
@@ -348,13 +662,14 @@ def induce_constraints(
         one per (relation_id, domain, range) triple that cleared
         hint_threshold (or every candidate, if include_below_threshold=True);
         multiple constraints per relation are allowed. direction_by_relation:
-        relation_id -> {normalized_surface_form: "forward"|"inverted"}, the
+        relation_id -> {normalized_surface_form: "forward"|"inverted"|"unknown"}, the
         SAME per-surface-form correction already baked into every returned
         constraint's own (domain,range) -- callers that need to compare a
         SPECIFIC triple's own (uncorrected) types against a constraint, e.g.
         Text2KGBench's Constraint Plausibility eval, must apply this same
         correction to that triple first or containment will spuriously fail
         for every triple extracted via a relation's inverted surface form.
+        Unknown directions are excluded from signature support and total.
     """
     if config is None:
         config = ConstraintConfig()
@@ -362,11 +677,18 @@ def induce_constraints(
     resolved = _resolve_triplets(triplets, type_vocab, relation_vocab)
     if not resolved:
         logger.warning("induce_constraints: no triplets resolved, returning no constraints")
-        return []
+        return [], {}
 
     relevant_relation_ids = {rt.relation_id for rt in resolved}
+    observed_forms: dict[str, set[str]] = defaultdict(set)
+    for rt in resolved:
+        observed_forms[rt.relation_id].add(normalize_label(rt.surface_relation))
     direction_by_relation = _classify_relation_directions(
         relation_vocab, llm_extractor, relevant_relation_ids,
+        observed_forms_by_relation=observed_forms,
+        max_workers=config.max_workers,
+        known_directions=known_directions,
+        on_progress=on_direction_progress,
     )
     corrected = _apply_direction(resolved, direction_by_relation)
 
@@ -376,24 +698,14 @@ def induce_constraints(
 
     constraints: list[RelationConstraint] = []
     n_discarded = 0
+    descendant_memo: dict[str, int] = {}
+    path_memo: dict[str, list[str]] = {}
+    above_ceiling = ceiling_ancestors(ceiling_type_ids, hierarchy, config)
 
     for relation_id, rts in by_relation.items():
         total = len(rts)
-
-        subject_types = {rt.subject_type_id for rt in rts}
-        object_types = {rt.object_type_id for rt in rts}
-        domain_map = _generalize_to_signature_map(subject_types, hierarchy)
-        range_map = _generalize_to_signature_map(object_types, hierarchy)
-
-        # Regroup by resolved (domain_signature, range_signature) using the
-        # per-triplet mapping -- NOT a cross-product of the marginal
-        # signature sets, which would fabricate (domain, range) pairs that
-        # never actually co-occurred.
-        joint_support: dict[tuple[str, str], int] = defaultdict(int)
-        for rt in rts:
-            domain_sig = domain_map[rt.subject_type_id]
-            range_sig = range_map[rt.object_type_id]
-            joint_support[(domain_sig, range_sig)] += 1
+        joint_support = _signatures_for_relation(rts, hierarchy, config, descendant_memo, path_memo,
+                                                 above_ceiling)
 
         for (domain_type_id, range_type_id), support in joint_support.items():
             pca_confidence = support / total
@@ -424,4 +736,82 @@ def induce_constraints(
         "(%d discarded below hint_threshold)",
         len(constraints), len(by_relation), n_discarded,
     )
+    _log_constraint_summary(constraints, hierarchy, descendant_memo, config)
     return constraints, direction_by_relation
+
+
+def seed_ceiling_type_ids(seed_roots: list, type_labels: dict[str, str]) -> set[str]:
+    """Type ids of the TOP-LEVEL seed roots (a seed_roots list as in
+    HierarchyConfig: plain labels or {"label", "children"} dicts), matched by
+    normalized label against `type_labels` (type_id -> label, synthesized
+    types included). Labels with no matching type are skipped."""
+    by_label: dict[str, str] = {}
+    for type_id, label in type_labels.items():
+        by_label.setdefault(normalize_label(label), type_id)
+    ids: set[str] = set()
+    for entry in seed_roots or []:
+        label = entry if isinstance(entry, str) else (entry or {}).get("label")
+        if label and normalize_label(label) in by_label:
+            ids.add(by_label[normalize_label(label)])
+    return ids
+
+
+def ceiling_ancestors(
+    ceiling_type_ids: Optional[set[str]],
+    hierarchy: "TypeHierarchy",
+    config: ConstraintConfig,
+) -> frozenset:
+    """Nodes strictly above any ceiling type (empty unless
+    config.signature_ceiling == "seed_roots" and ids were given)."""
+    if config.signature_ceiling == "none":
+        return frozenset()
+    if not ceiling_type_ids:
+        logger.warning("signature_ceiling=%r but no seed root type found; ceiling disabled",
+                       config.signature_ceiling)
+        return frozenset()
+    if config.signature_ceiling != "seed_roots":
+        raise ValueError(f"unknown signature_ceiling {config.signature_ceiling!r}")
+    above: set[str] = set()
+    for type_id in ceiling_type_ids:
+        above.update(ancestor_path(type_id, hierarchy)[1:])
+    return frozenset(above - set(ceiling_type_ids))
+
+
+def _log_constraint_summary(
+    constraints: list[RelationConstraint],
+    hierarchy: "TypeHierarchy",
+    memo: dict[str, int],
+    config: ConstraintConfig,
+) -> None:
+    """One INFO line with the strength mix and how many constraints rest on a
+    generic signature (a hierarchy root, or a node above the descendant cap)."""
+    if not constraints:
+        return
+    by_strength = Counter(c.strength.value for c in constraints)
+    roots = set(hierarchy.roots)
+    # Fixed reporting threshold (independent of the cap) so runs with
+    # different settings stay comparable.
+    cap = config.max_signature_descendants or _GENERIC_REPORT_DESCENDANTS
+
+    def _generic(type_id: str) -> bool:
+        if type_id in roots and hierarchy.children.get(type_id):
+            return True
+        return _descendant_count(type_id, hierarchy, memo) > cap
+
+    def _depth(type_id: str) -> int:
+        return len(ancestor_path(type_id, hierarchy)) - 1
+
+    n_generic = sum(1 for c in constraints if _generic(c.domain_type_id) or _generic(c.range_type_id))
+    n = len(constraints)
+    logger.info(
+        "Constraint summary (%s): %s; %d/%d (%.1f%%) with a generic domain or range "
+        "(non-leaf root or >%d descendants); mean depth domain %.1f, range %.1f",
+        config.signature_mode,
+        ", ".join(f"{k}={v}" for k, v in sorted(by_strength.items())),
+        n_generic, n, 100.0 * n_generic / n, cap,
+        sum(_depth(c.domain_type_id) for c in constraints) / n,
+        sum(_depth(c.range_type_id) for c in constraints) / n,
+    )
+
+
+_GENERIC_REPORT_DESCENDANTS = 200

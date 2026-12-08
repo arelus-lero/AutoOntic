@@ -62,15 +62,22 @@ import logging
 import os
 import pickle
 import re
+import tempfile
 import time
 from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
+from uuid import uuid4
 
 import yaml
 
-from src.ontodisco.constraints import ConstraintConfig, RelationConstraint, induce_constraints
+from src.ontodisco.constraints import (
+    ConstraintConfig,
+    RelationConstraint,
+    induce_constraints,
+    seed_ceiling_type_ids,
+)
 from src.ontodisco.entity_dedup import EntityDeduplicationResult, deduplicate_entities
 from src.ontodisco.hierarchy_induction import (
     HierarchyConfig,
@@ -86,6 +93,7 @@ from src.ontodisco.relation_dedup import (
 from src.ontodisco.type_dedup import CanonicalType, TypeDeduplicationResult, deduplicate_types
 from src.ontodisco.quality_metrics import compute_metrics
 from src.ontodisco.utils.dedup_base import normalize_label
+from src.ontodisco.utils.llm_client import llm_client_kwargs  # noqa: F401  (re-export)
 from src.ontodisco.utils.openai_utils import LLMTripletExtractor
 
 logger = logging.getLogger(__name__)
@@ -102,6 +110,13 @@ STEP_NAMES = (
 @dataclass
 class LLMConfig:
     model: str = "gpt-4o-mini"
+    provider: str = "openai"                 # "openai" (OpenAI-compatible API) or "anthropic" (Claude)
+    effort: Optional[str] = None             # anthropic only: low | medium | high | xhigh | max
+    cli_path: Optional[str] = None           # claude_cli only: path to claude(.exe); default PATH / CLAUDE_CODE_EXECPATH
+    cli_timeout: float = 600                 # claude_cli only: seconds per call; set from the p95 in run_metadata
+                                              # (llm_latency_seconds), not by guess -- extraction answers are long
+    usage_limit_probe_seconds: float = 600   # on an account usage limit, pause all calls and probe this often
+    usage_limit_max_wait_hours: float = 6    # then give up (UsageLimitExhausted); the run resumes later
     api_key_env: str = "OPENAI_API_KEY"      # env var to read the key from -- never put keys in YAML
     base_url: str = "https://api.openai.com/v1"
     proxy_key_env: Optional[str] = None      # optional: env var holding an HTTP(S) proxy URL, routed
@@ -114,6 +129,19 @@ class EmbeddingConfig:
     contriever_model: str = "facebook/contriever"
     device: Optional[str] = None
     embed_batch_size: int = 64
+    pooling: Optional[str] = None            # mean | cls | last_token; None = per-model default
+    prefix: Optional[str] = None             # text prefix; None = per-model default, "" = none
+
+
+@dataclass
+class ExtractionConfig:
+    """Document splitting for the text extractor. The orchestrated pipeline
+    reads triplets that have already been extracted; these fields are read by
+    scripts.mine_benchmark.extract_triplets. max_chars <= 0 leaves each
+    document as a single LLM call, which is what the English benchmarks use."""
+    max_chars: int = 0
+    overlap_chars: int = 400
+    max_parallel_workers: int = 1  # concurrent LLM calls over windows; 1 = sequential
 
 
 @dataclass
@@ -125,6 +153,10 @@ class TypeCanonicalizationConfig:
     max_parallel_workers: int = 8      # thread pool size for concurrent LLM cluster verification
     max_cluster_size: int = 40         # clusters over this size are split into sub-batches + stitched
                                         # back together, instead of one oversized LLM call (dedup_base.verify_clusters_with_llm)
+    min_round_reduction: float = 0.0   # stop rounds once one merges less than this fraction of the pool
+    # Label pairs traced through every dedup round at INFO (cosine, cluster,
+    # verdict), to explain a missed merge -- e.g. [[norma, ato normativo]].
+    probe_pairs: list = field(default_factory=list)
 
 
 @dataclass
@@ -133,6 +165,7 @@ class RelationCanonicalizationConfig:
     max_merge_rounds: int = 5
     max_parallel_workers: int = 8
     max_cluster_size: int = 40
+    min_round_reduction: float = 0.0
 
 
 @dataclass
@@ -141,6 +174,16 @@ class EntityCanonicalizationConfig:
     max_merge_rounds: int = 5
     max_parallel_workers: int = 8      # thread pool size for concurrent LLM cluster verification
     max_cluster_size: int = 40
+    min_round_reduction: float = 0.0   # stop a partition's rounds once one merges less than this fraction
+    # Stage C (cross-type reconciliation): buckets run concurrently; rounds and
+    # LLM workers can differ from Stage A/B (None = same as above).
+    stage_c_bucket_workers: int = 4
+    stage_c_max_merge_rounds: Optional[int] = 2
+    stage_c_max_workers: Optional[int] = None
+    # Text embedded per entity: label_type | label | label_bracket
+    # (entity_dedup.entity_embedding_text). Calibrate before changing.
+    embedding_text: str = "label_type"
+    literals_bypass: bool = True       # typed values skip entity dedup (literals.is_literal_entity)
 
 
 @dataclass
@@ -158,6 +201,7 @@ class PipelineConfig:
 
     llm: LLMConfig = field(default_factory=LLMConfig)
     embedding: EmbeddingConfig = field(default_factory=EmbeddingConfig)
+    extraction: ExtractionConfig = field(default_factory=ExtractionConfig)
     type_canonicalization: TypeCanonicalizationConfig = field(default_factory=TypeCanonicalizationConfig)
     relation_canonicalization: RelationCanonicalizationConfig = field(default_factory=RelationCanonicalizationConfig)
     hierarchy: HierarchyConfig = field(default_factory=HierarchyConfig)
@@ -187,6 +231,7 @@ def load_config(path: str | Path) -> PipelineConfig:
         language=raw.get("language", PipelineConfig.language),
         llm=_from_dict(LLMConfig, raw.get("llm", {})),
         embedding=_from_dict(EmbeddingConfig, raw.get("embedding", {})),
+        extraction=_from_dict(ExtractionConfig, raw.get("extraction", {})),
         type_canonicalization=_from_dict(TypeCanonicalizationConfig, raw.get("type_canonicalization", {})),
         relation_canonicalization=_from_dict(RelationCanonicalizationConfig, raw.get("relation_canonicalization", {})),
         hierarchy=_from_dict(HierarchyConfig, raw.get("hierarchy", {})),
@@ -212,7 +257,7 @@ def load_triplets(path: str | Path) -> list[dict]:
     return triplets
 
 
-def load_seed_roots(path: str | Path) -> list:
+def load_seed_roots(path: str | Path, _chain: tuple = ()) -> list:
     """Load a seed hierarchy (hierarchy_induction.HierarchyConfig.seed_roots'
     shape -- a flat list of labels, or nested {"label", "children"} dicts)
     from a standalone YAML file, so a reusable seed ontology like DOLCE
@@ -221,14 +266,50 @@ def load_seed_roots(path: str | Path) -> list:
     content IS the list, or one that wraps it under a `seed_roots:` key
     (matching how the same structure is written inline under `hierarchy:`
     in a pipeline config) -- the latter is the documented/recommended form,
-    since it self-labels the file's contents."""
+    since it self-labels the file's contents.
+
+    A domain seed can build on another one instead of copying it:
+    ``extends: dolce_pt.yaml`` (relative to this file) loads that tree first,
+    and each ``attach: [{under: <label>, children: [...]}]`` entry appends
+    children below the node with that label (matched by normalized label);
+    an ``aliases: [...]`` key on the entry adds aliases to that node (see
+    hierarchy_induction._apply_seed_roots for what an alias does).
+    Any ``seed_roots`` in the same file are appended as extra roots."""
+    path = Path(path)
+    resolved = path.resolve()
+    if resolved in _chain:
+        cycle = " -> ".join(str(p) for p in (*_chain, resolved))
+        raise ValueError(f"Seed 'extends' cycle: {cycle}")
     with open(path, "r", encoding="utf-8") as f:
         raw = yaml.safe_load(f)
     if isinstance(raw, list):
         return raw
-    if isinstance(raw, dict):
-        return raw.get("seed_roots", [])
-    raise ValueError(f"Seed roots file {path!r} must contain a list or a 'seed_roots:' mapping")
+    if not isinstance(raw, dict):
+        raise ValueError(f"Seed roots file {str(path)!r} must contain a list or a 'seed_roots:' mapping")
+    roots = load_seed_roots(path.parent / raw["extends"], (*_chain, resolved)) if raw.get("extends") else []
+    for attachment in raw.get("attach") or []:
+        target = normalize_label(str(attachment.get("under", "")))
+        node = _find_seed_node(roots, target)
+        if node is None:
+            raise ValueError(f"{path}: attach target {attachment.get('under')!r} not found in the seed tree")
+        node.setdefault("children", []).extend(attachment.get("children") or [])
+        if attachment.get("aliases"):
+            extra = attachment["aliases"]
+            current = node.get("aliases") or []
+            node["aliases"] = ([current] if isinstance(current, str) else list(current)) + (
+                [extra] if isinstance(extra, str) else list(extra))
+    return roots + list(raw.get("seed_roots") or [])
+
+
+def _find_seed_node(items: list, norm_label: str) -> dict | None:
+    for item in items:
+        if isinstance(item, dict):
+            if normalize_label(str(item.get("label", ""))) == norm_label:
+                return item
+            found = _find_seed_node(item.get("children") or [], norm_label)
+            if found is not None:
+                return found
+    return None
 
 
 def flatten_seed_labels(seed_roots: list) -> set[str]:
@@ -249,6 +330,11 @@ def flatten_seed_labels(seed_roots: list) -> set[str]:
                 label = item.get("label")
                 if label:
                     labels.add(normalize_label(label))
+                # An alias adopts a corpus type, whose own label is what the
+                # hierarchy carries for that seed node.
+                raw_aliases = item.get("aliases") or []
+                for alias in [raw_aliases] if isinstance(raw_aliases, str) else raw_aliases:
+                    labels.add(normalize_label(str(alias)))
                 _walk(item.get("children") or [])
 
     _walk(seed_roots or [])
@@ -311,8 +397,17 @@ def _resolve_run_dir(output_dir: Path, *, resume: bool) -> Path:
     else:
         run_number = (existing[-1] + 1) if existing else 1
 
-    run_dir = checkpoints_root / f"run_{run_number}"
-    run_dir.mkdir(parents=True, exist_ok=True)
+    while True:
+        run_dir = checkpoints_root / f"run_{run_number}"
+        try:
+            run_dir.mkdir(parents=True, exist_ok=resume)
+            break
+        except FileExistsError:
+            if resume or not run_dir.is_dir():
+                raise
+            # Another fresh invocation claimed this number after our directory
+            # listing. Never mix their checkpoints or give both the same UUID.
+            run_number += 1
     logger.info("Using run directory: %s (resume=%s)", run_dir, resume)
     return run_dir
 
@@ -324,8 +419,15 @@ def _checkpoint_path(run_dir: Path, step_name: str) -> Path:
 def _save_checkpoint(run_dir: Path, step_name: str, obj) -> None:
     path = _checkpoint_path(run_dir, step_name)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "wb") as f:
-        pickle.dump(obj, f)
+    # Resume treats existence as completion. Never publish a partial pickle.
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent)
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            pickle.dump(obj, f)
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
     logger.info("Checkpoint saved: %s", path)
 
 
@@ -352,28 +454,24 @@ class OntoDiscoResult:
     hierarchy_result: HierarchyInductionResult
     entity_vocab: EntityDeduplicationResult
     constraints: list[RelationConstraint]
+    # None denotes a pre-direction-checkpoint run; {} denotes a classified
+    # run with no resolvable triplets.
+    direction_by_relation: Optional[dict[str, dict[str, str]]] = None
 
 
 def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoResult:
     output_dir = Path(config.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     run_dir = _resolve_run_dir(output_dir, resume=resume)
+    if resume:
+        warn_if_llm_changed(run_dir, config)
+    _write_llm_stamp(run_dir, config)
+    from src.ontodisco.utils.usage_gate import USAGE_GATE
+    USAGE_GATE.reset()  # a previous run in this process may have exhausted it
     start_time = datetime.now(timezone.utc)
 
-    api_key = os.environ.get(config.llm.api_key_env)
-    if not api_key:
-        raise RuntimeError(
-            f"Environment variable {config.llm.api_key_env!r} (config.llm.api_key_env) is not set"
-        )
-    proxy = os.environ.get(config.llm.proxy_key_env) if config.llm.proxy_key_env else None
-    if config.llm.proxy_key_env and not proxy:
-        logger.warning(
-            "config.llm.proxy_key_env=%r is set but that environment variable is empty -- "
-            "proceeding without a proxy", config.llm.proxy_key_env,
-        )
     llm_extractor = LLMTripletExtractor(
-        api_key=api_key, model=config.llm.model, base_url=config.llm.base_url, proxy=proxy,
-        language=config.language,
+        **llm_client_kwargs(config),
     )
 
     triplets = load_triplets(config.input_path)
@@ -407,12 +505,16 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
             triplets=triplets,
             llm_extractor=llm_extractor,
             contriever_model=config.embedding.contriever_model,
+            embedding_pooling=config.embedding.pooling,
+            embedding_prefix=config.embedding.prefix,
             similarity_threshold=config.relation_canonicalization.similarity_threshold,
             embed_batch_size=config.embedding.embed_batch_size,
             device=config.embedding.device,
             max_merge_rounds=config.relation_canonicalization.max_merge_rounds,
+            min_round_reduction=config.relation_canonicalization.min_round_reduction,
             max_parallel_workers=config.relation_canonicalization.max_parallel_workers,
             max_cluster_size=config.relation_canonicalization.max_cluster_size,
+            language=config.language,
             include_qualifiers=config.include_qualifiers,
         )
         _save_checkpoint(run_dir, "relation_dedup", relation_vocab)
@@ -435,14 +537,19 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
             raw_type_labels=raw_type_labels,
             llm_extractor=llm_extractor,
             contriever_model=config.embedding.contriever_model,
+            embedding_pooling=config.embedding.pooling,
+            embedding_prefix=config.embedding.prefix,
             hac_threshold=config.type_canonicalization.hac_threshold,
             embed_batch_size=config.embedding.embed_batch_size,
             device=config.embedding.device,
             relation_result=relation_vocab,
             relation_context_top_k=config.type_canonicalization.relation_context_top_k,
             max_merge_rounds=config.type_canonicalization.max_merge_rounds,
+            min_round_reduction=config.type_canonicalization.min_round_reduction,
             max_parallel_workers=config.type_canonicalization.max_parallel_workers,
             max_cluster_size=config.type_canonicalization.max_cluster_size,
+            language=config.language,
+            probe_pairs=[tuple(p) for p in config.type_canonicalization.probe_pairs if len(p) == 2],
         )
         _save_checkpoint(run_dir, "type_dedup", type_vocab)
     step_durations["type_dedup"] = time.monotonic() - t0
@@ -472,10 +579,15 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
         hierarchy_result = induce_hierarchy(
             type_vocab, relation_vocab, llm_extractor, triplets,
             contriever_model=config.embedding.contriever_model,
+            embedding_pooling=config.embedding.pooling,
+            embedding_prefix=config.embedding.prefix,
             device=config.embedding.device,
             config=config.hierarchy,
+            language=config.language,
+            progress_path=run_dir / "hierarchy_induction.progress.pkl",
         )
         _save_checkpoint(run_dir, "hierarchy_induction", hierarchy_result)
+        (run_dir / "hierarchy_induction.progress.pkl").unlink(missing_ok=True)
     step_durations["hierarchy_induction"] = time.monotonic() - t0
     token_usage_by_step["hierarchy_induction"] = _diff_usage(usage0, llm_extractor.get_usage_snapshot())
 
@@ -504,6 +616,8 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
             hierarchy=hierarchy_result.hierarchy,
             llm_extractor=llm_extractor,
             contriever_model=config.embedding.contriever_model,
+            embedding_pooling=config.embedding.pooling,
+            embedding_prefix=config.embedding.prefix,
             similarity_threshold=config.entity_canonicalization.similarity_threshold,
             embed_batch_size=config.embedding.embed_batch_size,
             device=config.embedding.device,
@@ -511,8 +625,16 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
             max_parallel_workers=config.entity_canonicalization.max_parallel_workers,
             max_cluster_size=config.entity_canonicalization.max_cluster_size,
             include_qualifiers=config.include_qualifiers,
+            min_round_reduction=config.entity_canonicalization.min_round_reduction,
+            progress_path=run_dir / "entity_dedup.progress.pkl",
+            stage_c_bucket_workers=config.entity_canonicalization.stage_c_bucket_workers,
+            stage_c_max_merge_rounds=config.entity_canonicalization.stage_c_max_merge_rounds,
+            stage_c_max_workers=config.entity_canonicalization.stage_c_max_workers,
+            embedding_text=config.entity_canonicalization.embedding_text,
+            literals_bypass=config.entity_canonicalization.literals_bypass,
         )
         _save_checkpoint(run_dir, "entity_dedup", entity_vocab)
+        (run_dir / "entity_dedup.progress.pkl").unlink(missing_ok=True)
     step_durations["entity_dedup"] = time.monotonic() - t0
     token_usage_by_step["entity_dedup"] = _diff_usage(usage0, llm_extractor.get_usage_snapshot())
 
@@ -527,28 +649,64 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
     usage0 = llm_extractor.get_usage_snapshot()
     if resume and _has_checkpoint(run_dir, "constraints"):
         constraints_result = _load_checkpoint(run_dir, "constraints")
+        direction_by_relation = (
+            _load_checkpoint(run_dir, "relation_directions")
+            if _has_checkpoint(run_dir, "relation_directions") else None
+        )
     else:
         logger.info("=== Step: Constraint Induction ===")
-        constraints_result, _direction_by_relation = induce_constraints(
+        # Direction classification is the only slow part (one LLM call per
+        # multi-form relation): persist it periodically so a crash or a
+        # usage-limit stop resumes from the relations already classified.
+        # A complete relation_directions.pkl (constraints.pkl removed to
+        # recompute signatures) is reused too: zero LLM calls in that case.
+        known_directions = None
+        if resume:
+            for name in ("relation_directions_progress", "relation_directions"):
+                if _has_checkpoint(run_dir, name):
+                    known_directions = _load_checkpoint(run_dir, name)
+                    break
+        constraints_result, direction_by_relation = induce_constraints(
             triplets=triplets,
             type_vocab=type_vocab,
             relation_vocab=relation_vocab,
             hierarchy=hierarchy_result.hierarchy,
             llm_extractor=llm_extractor,
             config=config.constraints,
+            known_directions=known_directions,
+            on_direction_progress=lambda partial: _save_checkpoint(
+                run_dir, "relation_directions_progress", partial,
+            ),
+            ceiling_type_ids=(
+                seed_ceiling_type_ids(
+                    config.hierarchy.seed_roots,
+                    {tid: item.canonical_label for tid, item in type_vocab.items.items()},
+                )
+                if config.constraints.signature_ceiling == "seed_roots" else None
+            ),
         )
+        # constraints.pkl remains the original list (and completion marker),
+        # so a crash between writes cannot look like a completed legacy run.
+        # A UUID identifies this run even if copied/moved or its original
+        # directory is later reused for an unrelated run_1.
+        if not _has_checkpoint(run_dir, "run_uuid"):
+            _save_checkpoint(run_dir, "run_uuid", uuid4().hex)
+        _save_checkpoint(run_dir, "relation_directions", direction_by_relation)
         _save_checkpoint(run_dir, "constraints", constraints_result)
+        _checkpoint_path(run_dir, "relation_directions_progress").unlink(missing_ok=True)
     step_durations["constraints"] = time.monotonic() - t0
     token_usage_by_step["constraints"] = _diff_usage(usage0, llm_extractor.get_usage_snapshot())
 
     _write_run_metadata(
         run_dir, config, triplets, relation_vocab, type_vocab, hierarchy_result, entity_vocab,
         constraints_result, step_durations, token_usage_by_step, start_time,
+        llm_extractor=llm_extractor,
     )
 
     return OntoDiscoResult(
         relation_vocab=relation_vocab, type_vocab=type_vocab, hierarchy_result=hierarchy_result,
         entity_vocab=entity_vocab, constraints=constraints_result,
+        direction_by_relation=direction_by_relation,
     )
 
 
@@ -632,6 +790,73 @@ def _diff_usage(before: dict, after: dict) -> dict:
     return {key: after[key] - before[key] for key in before}
 
 
+def _git_state() -> dict | None:
+    """Commit, branch and dirty state of the checkout running the pipeline.
+    None outside a git checkout; never raises."""
+    import subprocess
+
+    repo = Path(__file__).resolve().parents[2]
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
+                              timeout=20, check=True).stdout.strip()
+    try:
+        changed = [line for line in git("status", "--porcelain").splitlines() if line.strip()]
+        return {"commit": git("rev-parse", "HEAD"), "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
+                "dirty": bool(changed), "changed_files": len(changed)}
+    except Exception:
+        return None
+
+
+def _reask_stats(llm_extractor) -> dict | None:
+    stats = getattr(llm_extractor, "get_reask_stats", None)
+    value = stats() if callable(stats) else None
+    return value if isinstance(value, dict) else None
+
+
+_LLM_STAMP = "llm_stamp.json"
+
+
+def _write_llm_stamp(run_dir: Path, config: "PipelineConfig") -> None:
+    """Record the LLM when a run (or a resume) starts. run_metadata.json is
+    only written at the end, so after a crash or a usage-limit stop -- the
+    usual reason to resume -- it does not exist to compare against."""
+    try:
+        (run_dir / _LLM_STAMP).write_text(json.dumps(
+            {"provider": config.llm.provider, "model": config.llm.model, "effort": config.llm.effort,
+             "started": datetime.now(timezone.utc).isoformat()}, ensure_ascii=False), encoding="utf-8")
+    except OSError as error:
+        logger.warning("Could not write %s: %s", run_dir / _LLM_STAMP, error)
+
+
+def warn_if_llm_changed(run_dir: Path, config: "PipelineConfig") -> str | None:
+    """On --resume, compare the LLM with the one stamped when this run dir
+    last started (else the one in its run_metadata.json). Changing it mid-run
+    silently mixes models (and invalidates model-keyed caches) -- laudo
+    pt_aneel_rag, crítica 9. A side that was not recorded is not compared."""
+    llm: dict = {}
+    for name in (_LLM_STAMP, "run_metadata.json"):
+        path = run_dir / name
+        if not path.exists():
+            continue
+        try:
+            previous = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        llm = previous if name == _LLM_STAMP else (
+            previous.get("llm") or (previous.get("config") or {}).get("llm") or {})
+        break
+    before = (llm.get("provider"), llm.get("model"))
+    now = (config.llm.provider, config.llm.model)
+    changed = any(b is not None and b != n for b, n in zip(before, now))
+    if changed:
+        message = (f"LLM changed since the last run in {run_dir}: {before[0]}/{before[1]} -> "
+                   f"{now[0]}/{now[1]}; resumed steps will mix models")
+        logger.warning(message)
+        return message
+    return None
+
+
 def _write_run_metadata(
     run_dir: Path,
     config: PipelineConfig,
@@ -644,13 +869,21 @@ def _write_run_metadata(
     step_durations: dict[str, float],
     token_usage_by_step: dict[str, dict],
     start_time: datetime,
+    llm_extractor=None,
 ) -> None:
     end_time = datetime.now(timezone.utc)
+    from src.ontodisco.utils.usage_gate import USAGE_GATE, latency_summary
     metadata = {
         "run_id": run_dir.name,
         "start_time": start_time.isoformat(),
         "end_time": end_time.isoformat(),
         "corpus_id": config.corpus_id,
+        # Code and model that produced this run (laudo pt_aneel_rag, críticas 9 e 10).
+        "git": _git_state(),
+        "llm": {"provider": config.llm.provider, "model": config.llm.model, "effort": config.llm.effort},
+        "llm_latency_seconds": latency_summary(),
+        "usage_limit": {"pauses": USAGE_GATE.pauses, "paused_seconds": round(USAGE_GATE.paused_seconds, 1)},
+        "cluster_reasks": _reask_stats(llm_extractor),
         "num_triplets": len(triplets),
         "num_canonical_relations": relation_vocab.num_canonical_relations,
         "num_canonical_types": type_vocab.num_canonical_types,
@@ -667,17 +900,9 @@ def _write_run_metadata(
         # Per-step {prompt_tokens, completion_tokens, total_tokens, cost_usd},
         # computed as a before/after snapshot diff around each step
         "token_usage_by_step": token_usage_by_step,
-        # Full resolved config (LLM model/base_url, embedding model/device/
-        # batch size, every step's hyperparameters) so this specific run is
-        # reproducible from the metadata file alone. api_key_env only records
-        # which env var was read, never the key value itself.
-        
-        # Zero-LLM structural quality metrics (see quality_metrics.py). Computed
-        # from the in-memory step outputs, so an ablation can be judged from the
-        # metadata file alone without re-running an expensive downstream eval.
-        
-        # Graph metrics need an exported kg-gen graph and are therefore absent
-        # here -- run quality_metrics.py --graph for those.
+        # Zero-LLM structural quality metrics (see quality_metrics.py), from the
+        # in-memory step outputs. Graph metrics need an exported kg-gen graph
+        # and are absent here -- run quality_metrics.py --graph for those.
         "quality_metrics": compute_metrics(
             type_vocab=type_vocab,
             relation_vocab=relation_vocab,
@@ -685,6 +910,8 @@ def _write_run_metadata(
             hierarchy_result=hierarchy_result,
             constraints=constraints_result,
         ),
+        # Full resolved config, so the run is reproducible from this file.
+        # api_key_env only records which env var was read, never the key.
         "config": asdict(config),
     }
     path = run_dir / "run_metadata.json"

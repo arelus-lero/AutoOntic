@@ -1,0 +1,10 @@
+# Add to the runtime environment (requirements.txt). Parsers run locally, without Neo4j.
+-r ../requirements.txt
+pytest>=8
+rdflib>=7,<8
+antlr4-cypher==0.1.2
+# Streamlit viewer / Ontology Lab
+streamlit>=1.30
+pandas>=2
+pyvis>=0.3
+networkx>=3

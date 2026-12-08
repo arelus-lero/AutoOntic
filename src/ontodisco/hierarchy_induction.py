@@ -79,6 +79,10 @@ lock drains, instead of workers idling for lack of anything else to start.
 from __future__ import annotations
 
 import math
+import os
+import pickle
+import tempfile
+from pathlib import Path
 import logging
 import threading
 from collections import defaultdict
@@ -88,11 +92,13 @@ from typing import Optional, TYPE_CHECKING
 
 import numpy as np
 from sklearn.metrics.pairwise import cosine_distances
-from tqdm import tqdm
+from src.ontodisco.utils.logging_config import progress as progress_bar
+from src.ontodisco.utils.usage_gate import UsageLimitError
 
 from src.ontodisco.utils.dedup_base import (
     ContrieverEmbedder,
     DeduplicationResult,
+    morph_key,
     normalize_label,
 )
 from src.ontodisco.relation_context import (
@@ -259,6 +265,8 @@ class HierarchyConfig:
                                                   # runs sequentially -- see induce_hierarchy). Keep
                                                   # this within whatever the LLM provider's own rate
                                                   # limit tolerates; nothing here throttles beneath it.
+    progress_slice_size: int = 50                # nodes per band slice; a partial-progress snapshot
+                                                  # is written after each slice (see induce_hierarchy).
 
 
 @dataclass
@@ -295,6 +303,12 @@ class _Node:
     profile: dict[str, float]
     is_leaf: bool
     definition: str = ""
+    # True for every node placed by the seed file (pinned roots and nested
+    # seed children). A seed node's position is authoritative: no regroup,
+    # child claim or same_concept collapse may move it or give it a
+    # non-seed parent (laudo pt_aneel_rag, crítica 1: regroup and child-check
+    # buried the DOLCE roots 11 levels under "entidade bdgd").
+    seed: bool = False
 
     def embed_text(self) -> str:
         if self.definition:
@@ -395,7 +409,15 @@ def _collapse_duplicate_nodes(
     parent edge, the survivor's own edge wins and the loser's is simply
     dropped -- a genuine conflict, logged rather than silently resolved
     either way, and not otherwise handled specially here."""
-    survivor_id = min(cluster_ids)
+    # A seed node always survives: its label and position come from the seed
+    # file, and a corpus type with a lower id must not erase them.
+    seed_ids = [tid for tid in cluster_ids if all_nodes[tid].seed]
+    survivor_id = min(seed_ids) if seed_ids else min(cluster_ids)
+    if len(seed_ids) > 1:
+        logger.warning(
+            "same_concept collapse merges %d seed nodes %r; keeping %s",
+            len(seed_ids), [all_nodes[t].label for t in seed_ids], survivor_id,
+        )
     loser_ids = [tid for tid in cluster_ids if tid != survivor_id]
 
     survivor = all_nodes[survivor_id]
@@ -404,7 +426,9 @@ def _collapse_duplicate_nodes(
     synth_by_id = {s.type_id: s for s in synthesized}
     survivor_synth = synth_by_id.get(survivor_id)
 
-    survivor_has_parent = any(e.child_type_id == survivor_id for e in edges)
+    # A seed survivor never inherits a loser's parent edge (a pinned root
+    # would stop being a root; a nested seed node already has its seed edge).
+    survivor_has_parent = survivor.seed or any(e.child_type_id == survivor_id for e in edges)
 
     for loser_id in loser_ids:
         loser_synth = synth_by_id.get(loser_id)
@@ -426,7 +450,8 @@ def _collapse_duplicate_nodes(
         loser_parent_edges = [e for e in edges if e.child_type_id == loser_id]
         for edge in loser_parent_edges:
             if survivor_has_parent:
-                logger.warning(
+                log = logger.info if survivor.seed else logger.warning
+                log(
                     "same_concept collapse: both %s and %s already had a parent edge; "
                     "keeping %s's and dropping %s's (%s)",
                     survivor_id, loser_id, survivor_id, loser_id, edge.parent_type_id,
@@ -443,7 +468,7 @@ def _collapse_duplicate_nodes(
         # historical lookup, not just currently-live ones. survivor's
         # profile already absorbed loser's, so loser's entry is inert.
 
-    if survivor_has_parent:
+    if any(e.child_type_id == survivor_id for e in edges):
         pool.pop(survivor_id, None)
 
     logger.debug("Duplicate collapse: %r into %s", cluster_ids, survivor_id)
@@ -620,6 +645,7 @@ def _apply_seed_roots(
     known_labels: dict[str, str],
     known_lock: threading.Lock,
     synthesized: list[SynthesizedType],
+    language: Optional[str] = None,
 ) -> set[str]:
     """Promote existing T* types matching a seed label (by normalized label)
     to pinned status, or synthesize a fresh node for seed labels with no
@@ -680,11 +706,57 @@ def _apply_seed_roots(
     pinned_roots: set[str] = set()
     assigned_parent: set[str] = set()
     label_to_id = {normalize_label(n.label): tid for tid, n in pool.items()}
+    # Fallback for inflection/accents (Portuguese only): a seed "distribuidora"
+    # adopts a corpus type "distribuidoras", but only when exactly one corpus
+    # type has that key -- an ambiguous key falls through to a new seed node.
+    key_to_ids: dict[str, set[str]] = defaultdict(set)
+    if (language or "").lower() == "pt":
+        for tid, n in pool.items():
+            key_to_ids[morph_key(n.label, language, strict=True)].add(tid)
 
-    def _resolve_one(label: str, description: str = "") -> str:
+    # Every seed label, so an alias that names another seed node is refused
+    # up front instead of depending on which of the two is walked first.
+    seed_label_keys: set[str] = set()
+
+    def _collect(items: list) -> None:
+        for item in items:
+            label = str(item.get("label", "") if isinstance(item, dict) else item).strip()
+            if label:
+                seed_label_keys.add(normalize_label(label))
+                seed_label_keys.add(morph_key(label, language, strict=True))
+            if isinstance(item, dict):
+                _collect(item.get("children") or [])
+
+    _collect(seed_items)
+
+    def _alias_ok(alias: str, owner: str) -> bool:
+        if normalize_label(alias) in seed_label_keys or morph_key(alias, language, strict=True) in seed_label_keys:
+            logger.warning("Seed alias %r of %r names a seed label; ignored", alias, owner)
+            return False
+        return True
+
+    def _resolve_one(label: str, description: str = "", aliases: tuple[str, ...] = ()) -> str:
         norm = normalize_label(label)
         existing_id = label_to_id.get(norm)
         if existing_id is not None:
+            return existing_id
+        # A seed `aliases:` entry adopts a corpus type under another name
+        # (e.g. "entidade bdgd" for "Entidade do modelo BDGD"), so the corpus
+        # type takes the seed position instead of competing with it.
+        for alias in aliases:
+            alias_id = label_to_id.get(normalize_label(alias))
+            if alias_id is not None and not all_nodes[alias_id].seed and _alias_ok(alias, label):
+                label_to_id[norm] = alias_id
+                with known_lock:
+                    known_labels[norm] = alias_id
+                logger.info("Seed label %r adopts corpus type %r through an alias", label, all_nodes[alias_id].label)
+                return alias_id
+        candidates = key_to_ids.get(morph_key(label, language, strict=True), set()) if key_to_ids else set()
+        if len(candidates) == 1 and not all_nodes[next(iter(candidates))].seed:
+            (existing_id,) = candidates
+            label_to_id[norm] = existing_id
+            with known_lock:
+                known_labels[norm] = existing_id
             return existing_id
         new_id = f"type_seed{synthetic_counter[0]:04d}"
         synthetic_counter[0] += 1
@@ -704,18 +776,45 @@ def _apply_seed_roots(
                 label = str(item.get("label", "")).strip()
                 description = str(item.get("description", "") or "").strip()
                 children = item.get("children") or []
+                raw_aliases = item.get("aliases") or []
+                if isinstance(raw_aliases, str):  # "aliases: norma" (no brackets)
+                    raw_aliases = [raw_aliases]
+                aliases = tuple(str(a).strip() for a in raw_aliases if str(a).strip())
             else:
                 label = str(item).strip()
                 description = ""
                 children = []
+                aliases = ()
             if not label:
                 logger.warning("Skipping seed entry with no label: %r", item)
                 continue
 
-            node_id = _resolve_one(label, description)
+            node_id = _resolve_one(label, description, aliases)
+            all_nodes[node_id].seed = True
+            # Aliases the node did not adopt (its own label already matched a
+            # corpus type) are corpus types naming the same thing: pin them
+            # right below it with a seed edge, so they cannot float free and
+            # grow their own subtree (as "entidade bdgd" did).
+            for alias in aliases:
+                alias_id = label_to_id.get(normalize_label(alias))
+                if alias_id is None or alias_id == node_id or all_nodes[alias_id].seed:
+                    continue
+                if not _alias_ok(alias, label):
+                    continue
+                pool.pop(alias_id, None)
+                all_nodes[alias_id].seed = True
+                edges.append(HierarchyEdge(
+                    child_type_id=alias_id, parent_type_id=node_id,
+                    relation_signature_score=None, llm_score=None,
+                    ensemble_score=1.0, is_direct=True, is_seed=True,
+                ))
+                assigned_parent.add(alias_id)
+                logger.info("Seed alias %r pins corpus type %r under %r", alias, all_nodes[alias_id].label, label)
             if parent_id is None:
                 pool[node_id] = all_nodes[node_id]
                 pinned_roots.add(node_id)
+            elif node_id == parent_id:
+                logger.warning("Seed label %r resolves to its own seed parent; no edge added", label)
             elif node_id in assigned_parent:
                 logger.warning(
                     "Seed label %r already has a seed parent; ignoring duplicate "
@@ -821,13 +920,23 @@ def _is_ancestor_or_self(candidate_id: str, descendant_id: str, edges: list[Hier
 def _reparent(
     child_id: str, new_parent_id: str,
     edges: list[HierarchyEdge], all_nodes: dict[str, _Node], confidence: float,
-) -> None:
+) -> bool:
     """Retroactively insert new_parent_id ABOVE child_id: remove any
     existing parent edge child_id had (none, if child_id was still an
     unattached pool member) and replace it with one pointing at
     new_parent_id. This is the concrete mechanism behind the "parent of an
     existing sibling" outcome -- CLAUDE.md §16.2.2c, the fix for the
-    permanently-too-shallow-attachment gap."""
+    permanently-too-shallow-attachment gap.
+
+    Refuses (returns False, edges untouched) when child_id is a seed node:
+    the seed file fixes its position. Callers filter seed nodes out before
+    asking the LLM; this is the backstop for any path that does not."""
+    if all_nodes[child_id].seed:
+        logger.warning(
+            "Refusing to move seed node %r under %r: seed positions are fixed",
+            all_nodes[child_id].label, all_nodes[new_parent_id].label,
+        )
+        return False
     for i, e in enumerate(edges):
         if e.child_type_id == child_id:
             edges.pop(i)
@@ -836,6 +945,7 @@ def _reparent(
     parent_node = all_nodes[new_parent_id]
     parent_node.profile = _merge_profiles([parent_node.profile, child_node.profile])
     edges.append(_make_edge(child_id, new_parent_id, child_node.profile, parent_node.profile, confidence))
+    return True
 
 
 def _embed_inline(
@@ -973,9 +1083,14 @@ def _regroup_level(
     unbounded same_class mechanism dangerous: CLAUDE.md §6/§14 L2).
 
     Runs under the caller's anchor lock already -- see _place_node."""
-    remaining = list(candidate_ids)
+    # Seed nodes are never offered to the regroup LLM: grouping them would
+    # put an invented parent above a seed root (the "categoria ontológica"
+    # over Endurante/Perdurante/Abstrato of the pt_aneel_rag run). They stay
+    # on this level as they are and still count towards its size.
+    protected = [tid for tid in candidate_ids if all_nodes[tid].seed]
+    remaining = [tid for tid in candidate_ids if not all_nodes[tid].seed]
     for _round in range(config.max_regroup_rounds):
-        if len(remaining) <= config.candidate_batch_size:
+        if len(protected) + len(remaining) <= config.candidate_batch_size or len(remaining) < 2:
             break
         chunk = remaining[: config.max_regroup_input]
         rest = remaining[config.max_regroup_input:]
@@ -983,6 +1098,8 @@ def _regroup_level(
         label_to_id = {label: tid for tid, label in labels_by_id.items()}
         try:
             groups = llm_extractor.regroup_hierarchy_siblings(list(labels_by_id.values()))
+        except UsageLimitError:
+            raise  # exhausted limit: stop the run, do not record "no regroup"
         except Exception:
             logger.exception("regroup_hierarchy_siblings failed; leaving this level unconsolidated")
             groups = []
@@ -1044,7 +1161,8 @@ def _regroup_level(
                 )
 
             for member_id in member_ids:
-                _reparent(member_id, new_id, edges, all_nodes, 0.5)
+                if not _reparent(member_id, new_id, edges, all_nodes, 0.5):
+                    continue
                 pool.pop(member_id, None)
                 roots.discard(member_id)
                 consumed.add(member_id)
@@ -1060,13 +1178,17 @@ def _regroup_level(
         if not consumed:
             logger.warning(
                 "regroup made no progress on an oversized level (%d candidates); "
-                "leaving it over the %d-candidate cap", len(remaining), config.candidate_batch_size,
+                "leaving it over the %d-candidate cap", len(protected) + len(remaining),
+                config.candidate_batch_size,
             )
             break
         survivors = list(dict.fromkeys([tid for tid in chunk if tid not in consumed] + new_ids))
-        remaining = survivors + rest
+        # A regroup label that resolved to an existing seed node keeps that
+        # node protected in later rounds.
+        protected.extend(t for t in survivors if all_nodes[t].seed and t not in protected)
+        remaining = [t for t in survivors if not all_nodes[t].seed] + rest
 
-    return remaining
+    return protected + remaining
 
 
 def _place_node(
@@ -1170,6 +1292,8 @@ def _place_node(
                     focal_label=focal_node.label, focal_context=focal_ctx,
                     candidate_labels=candidate_labels, candidate_context=candidate_ctx,
                 )
+            except UsageLimitError:
+                raise
             except Exception:
                 logger.exception("check_hierarchy_parent failed for %r; treating as no match", focal_node.label)
                 parent_result = {"parent": None}
@@ -1198,6 +1322,8 @@ def _place_node(
                     focal_label=focal_node.label, focal_context=focal_ctx,
                     candidate_labels=candidate_labels, candidate_context=candidate_ctx,
                 )
+            except UsageLimitError:
+                raise
             except Exception:
                 logger.exception("check_hierarchy_children failed for %r; treating as no match", focal_node.label)
                 child_result = {"children": []}
@@ -1211,6 +1337,13 @@ def _place_node(
                     focal_node.label, [all_nodes[m].label for m in cyclic],
                 )
                 matched_ids = [mid for mid in matched_ids if mid not in cyclic]
+            seeded = [mid for mid in matched_ids if all_nodes[mid].seed]
+            if seeded:
+                logger.info(
+                    "Ignoring child claim(s) by %r on seed node(s) %s: seed positions are fixed",
+                    focal_node.label, [all_nodes[m].label for m in seeded],
+                )
+                matched_ids = [mid for mid in matched_ids if mid not in seeded]
             if matched_ids and len(matched_ids) > 3 and len(matched_ids) > config.max_child_claim_share * len(candidate_ids):
                 logger.warning(
                     "Rejecting 'child' claim by %r: claimed %d of %d candidates -- "
@@ -1223,7 +1356,8 @@ def _place_node(
                 except (TypeError, ValueError):
                     child_confidence = 0.8
                 for mid in matched_ids:
-                    _reparent(mid, focal_id, edges, all_nodes, child_confidence)
+                    if not _reparent(mid, focal_id, edges, all_nodes, child_confidence):
+                        continue
                     pool.pop(mid, None)
                     roots.discard(mid)
                 break
@@ -1258,8 +1392,12 @@ def induce_hierarchy(
     triplets: Optional[list[dict]] = None,
     *,
     contriever_model: str = "facebook/contriever",
+    embedding_pooling: Optional[str] = None,
+    embedding_prefix: Optional[str] = None,
     device: str = None,
     config: Optional[HierarchyConfig] = None,
+    language: Optional[str] = None,
+    progress_path: Optional[str | Path] = None,
 ) -> HierarchyInductionResult:
     """
     Induce a subClassOf hierarchy over the flat type vocabulary T* via a
@@ -1277,7 +1415,10 @@ def induce_hierarchy(
     still-functional mode, e.g. for a caller that only has vocabularies).
     """
     config = config or HierarchyConfig()
-    embedder = ContrieverEmbedder(model_name=contriever_model, device=device)
+    embedder = ContrieverEmbedder(
+        model_name=contriever_model, device=device,
+        pooling=embedding_pooling, prefix=embedding_prefix,
+    )
 
     pool, deferred_low_support = _initial_pool(type_vocab, relation_vocab, config)
     all_nodes: dict[str, _Node] = dict(pool)
@@ -1306,7 +1447,8 @@ def induce_hierarchy(
     pinned_roots: set[str] = set()
     if config.seed_roots:
         pinned_roots = _apply_seed_roots(
-            config.seed_roots, pool, all_nodes, edges, synthetic_counter, known_labels, known_lock, synthesized)
+            config.seed_roots, pool, all_nodes, edges, synthetic_counter, known_labels, known_lock, synthesized,
+            language=language)
         num_seed_edges = sum(1 for e in edges if e.is_seed)
         logger.info(
             "Seeded with %d pinned root(s): %s (%d nested seed edge(s) below them)",
@@ -1314,6 +1456,7 @@ def induce_hierarchy(
         )
         roots |= pinned_roots
 
+    seed_ids = {tid for tid, node in all_nodes.items() if node.seed}
     bands = _priority_bands(pool, pinned_roots, config)
     logger.info(
         "Hierarchy induction: %d priority band(s) covering %d node(s) (%d pinned root(s) excluded)",
@@ -1328,7 +1471,53 @@ def induce_hierarchy(
     # decision in an earlier band) ever need a fresh embed() call.
     embedding_cache: dict[str, np.ndarray] = {}
 
+    # Partial progress: a snapshot after every completed slice of a band, so
+    # an interrupted run resumes at the last slice instead of band 1. The
+    # snapshot is only taken between slices (no worker running), so it is
+    # always a consistent state. Its key ties it to this exact band plan.
+    progress = Path(progress_path) if progress_path else None
+    progress_key = [list(b) for b in bands]
+    start_band, start_slice = 1, 0
+    if progress is not None and progress.exists():
+        with open(progress, "rb") as f:
+            snap = pickle.load(f)
+        if snap.get("bands") == progress_key:
+            pool, all_nodes, edges = snap["pool"], snap["all_nodes"], snap["edges"]
+            synthesized, synthetic_counter = snap["synthesized"], snap["synthetic_counter"]
+            unresolved_children = defaultdict(list, snap["unresolved_children"])
+            roots, known_labels = snap["roots"], snap["known_labels"]
+            embedding_cache.update(snap["embedding_cache"])
+            # Snapshots written before _Node.seed existed restore nodes
+            # without the flag; re-mark them from this run's seed pass.
+            for tid in seed_ids:
+                if tid in all_nodes:
+                    all_nodes[tid].seed = True
+            start_band, start_slice = snap["band"], snap["slice"]
+            logger.info("Hierarchy progress restored: band %d, slice %d (%d edge(s) so far)",
+                        start_band, start_slice, len(edges))
+        else:
+            logger.warning("Ignoring hierarchy progress at %s: band plan changed", progress)
+
+    def save_progress(band_no: int, slice_no: int) -> None:
+        if progress is None:
+            return
+        snap = dict(bands=progress_key, band=band_no, slice=slice_no, pool=pool,
+                    all_nodes=all_nodes, edges=edges, synthesized=synthesized,
+                    synthetic_counter=synthetic_counter,
+                    unresolved_children=dict(unresolved_children), roots=roots,
+                    known_labels=known_labels, embedding_cache=embedding_cache)
+        fd, tmp = tempfile.mkstemp(dir=progress.parent)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                pickle.dump(snap, f)
+            os.replace(tmp, progress)
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+
+    slice_size = max(1, config.progress_slice_size)
     for band_idx, band in enumerate(bands, start=1):
+        if band_idx < start_band:
+            continue
         if pool:
             uncached_ids = [tid for tid in pool if tid not in embedding_cache]
             if uncached_ids:
@@ -1344,39 +1533,47 @@ def induce_hierarchy(
         logger.info("Priority band %d/%d: %d node(s) to place, pool=%d", band_idx, len(bands), len(band), len(pool))
         anchor_locks = _AnchorLocks()   # fresh per band -- see _AnchorLocks docstring
 
-        if band_idx == 1:
-            # Root band: every node's FIRST comparison is against the
-            # top-level pool (current_anchor=None), so band 1 is one shared
-            # anchor regardless of how many worker threads we throw at it --
-            # run it as a plain sequential loop and skip the executor
-            # bookkeeping entirely (CLAUDE.md §16.2.4).
-            for focal_id in tqdm(band, desc=f"Priority band {band_idx}/{len(bands)}"):
-                if focal_id not in pool:
-                    continue  # consumed earlier this band (e.g. absorbed as someone's child, or merged away)
-                _place_node(
-                    focal_id, pool, all_nodes, edges, synthesized, synthetic_counter,
-                    llm_extractor, embedding_by_id, config, unresolved_children,
-                    anchor_locks, counter_lock, roots, known_labels, known_lock, examples_by_type,
-                    embedder=embedder, embed_lock=embed_lock,
-                )
-        else:
-            # Bands 2+: nodes may already be anchored under different,
-            # disjoint parents by the time they diverge past their own
-            # first step -- safe to place concurrently, serialized only
-            # where two nodes actually contend for the same anchor's
-            # candidates (CLAUDE.md §16.2.4; see _AnchorLocks).
-            with ThreadPoolExecutor(max_workers=config.max_parallel_workers) as executor:
-                futures = {
-                    executor.submit(
-                        _place_node, focal_id, pool, all_nodes, edges, synthesized, synthetic_counter,
+        slices = [band[i:i + slice_size] for i in range(0, len(band), slice_size)] or [[]]
+        first_slice = start_slice if band_idx == start_band else 0
+        for slice_idx in range(first_slice, len(slices)):
+            part = slices[slice_idx]
+            desc = f"Priority band {band_idx}/{len(bands)}"
+            if len(slices) > 1:
+                desc += f" [{slice_idx + 1}/{len(slices)}]"
+            if band_idx == 1:
+                # Root band: every node's FIRST comparison is against the
+                # top-level pool (current_anchor=None), so band 1 is one shared
+                # anchor regardless of how many worker threads we throw at it --
+                # run it as a plain sequential loop and skip the executor
+                # bookkeeping entirely (CLAUDE.md §16.2.4).
+                for focal_id in progress_bar(part, desc=desc):
+                    if focal_id not in pool:
+                        continue  # consumed earlier this band (e.g. absorbed as someone's child, or merged away)
+                    _place_node(
+                        focal_id, pool, all_nodes, edges, synthesized, synthetic_counter,
                         llm_extractor, embedding_by_id, config, unresolved_children,
                         anchor_locks, counter_lock, roots, known_labels, known_lock, examples_by_type,
                         embedder=embedder, embed_lock=embed_lock,
-                    ): focal_id
-                    for focal_id in band if focal_id in pool
-                }
-                for future in tqdm(as_completed(futures), total=len(futures), desc=f"Priority band {band_idx}/{len(bands)}"):
-                    future.result()  # re-raise any worker exception instead of silently swallowing it
+                    )
+            else:
+                # Bands 2+: nodes may already be anchored under different,
+                # disjoint parents by the time they diverge past their own
+                # first step -- safe to place concurrently, serialized only
+                # where two nodes actually contend for the same anchor's
+                # candidates (CLAUDE.md §16.2.4; see _AnchorLocks).
+                with ThreadPoolExecutor(max_workers=config.max_parallel_workers) as executor:
+                    futures = {
+                        executor.submit(
+                            _place_node, focal_id, pool, all_nodes, edges, synthesized, synthetic_counter,
+                            llm_extractor, embedding_by_id, config, unresolved_children,
+                            anchor_locks, counter_lock, roots, known_labels, known_lock, examples_by_type,
+                            embedder=embedder, embed_lock=embed_lock,
+                        ): focal_id
+                        for focal_id in part if focal_id in pool
+                    }
+                    for future in progress_bar(as_completed(futures), total=len(futures), desc=desc):
+                        future.result()  # re-raise any worker exception instead of silently swallowing it
+            save_progress(band_idx, slice_idx + 1)
 
     # Registered roots, plus two defensive catches: a node that parents
     # something but was never itself given a parent (e.g. a regroup-minted
@@ -1385,6 +1582,9 @@ def induce_hierarchy(
     # sitting in `pool` unrouted. Minus, in all cases, anything that does have a
     # parent edge.
     parented = {e.child_type_id for e in edges}
+    buried = sorted(all_nodes[t].label for t in pinned_roots & parented)
+    if buried:
+        logger.error("Seed root(s) ended up with a parent despite the guards: %s", buried)
     subtree_tops = {e.parent_type_id for e in edges}
     final_roots = (roots | subtree_tops | set(pool)) - parented
     stray = final_roots - roots

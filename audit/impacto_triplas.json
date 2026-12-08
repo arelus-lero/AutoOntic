@@ -1,0 +1,3110 @@
+{
+ "entradas": {
+  "data/pt_aneel_triplets.jsonl": "bd3bce23a0534bc5ed2c772c26ddc34eba01a63ba90310c3783364bdf56f614f",
+  "data/pt_aneel_docs.json": "99512743ca9b1a8e0b06f733d0e0a907ce037c1e5d8a3c209c2c972c2e7ce891",
+  "audit/chunks_depois.jsonl": "14ba9f636acf0ac3b2e09ea6bc1a58f1cb6d247e5d6aa9f52c5373e5cc81ca9a"
+ },
+ "escopo": "triplas aceitas pelo filtro de groundedness; rejeitadas e o probe de 3.500 caracteres ficam fora",
+ "alinhamento": {
+  "prodist_modulo_1": {
+   "chunks_texto": 392,
+   "ancorados": 392,
+   "cauda_exata": 392,
+   "sem_ancora": [],
+   "cauda_divergente": [],
+   "caracteres_normalizados": 75959,
+   "caracteres_em_chunk_exato": 75879,
+   "tabelas_ancoradas": 0,
+   "tabelas_sem_ancora": [],
+   "lacunas_por_tipo": {
+    "outro": 23,
+    "titulo_da_hierarquia": 57
+   },
+   "cobertura_explicada": 0.9997,
+   "maiores_lacunas_outro": [
+    {
+     "caracteres": 14,
+     "inicio": "Aplicabilidade\n\n5. Os procedimentos definidos neste Módulo devem ser observados pelos interessados no PRODIST, inclusive"
+    },
+    {
+     "caracteres": 9,
+     "inicio": "Objetivos\n\n2. Apresentar a lista dos principais termos e expressões contidas nos módulos do PRODIST, com as suas respect"
+    }
+   ],
+   "cobertura_exata": 0.9989
+  },
+  "prodist_modulo_8_v14": {
+   "chunks_texto": 351,
+   "ancorados": 351,
+   "cauda_exata": 350,
+   "sem_ancora": [],
+   "cauda_divergente": [
+    {
+     "chunk_id": "prodist_modulo_8_v14::item-45-parte-1-2::1",
+     "divergencia_em": 185,
+     "de": 625,
+     "chunk": "v1tensãofundamentalmedidadtthh100vequação10cálculodadttsendo",
+     "content": "v1tensãofundamentalmedidajhmav2dtthh100vequação10cálculodadt"
+    }
+   ],
+   "caracteres_normalizados": 131680,
+   "caracteres_em_chunk_exato": 119057,
+   "tabelas_ancoradas": 31,
+   "tabelas_sem_ancora": [],
+   "lacunas_por_tipo": {
+    "anexo": 5540,
+    "outro": 1965,
+    "tabela": 4854,
+    "titulo_da_hierarquia": 264
+   },
+   "cobertura_explicada": 0.9851,
+   "maiores_lacunas_outro": [
+    {
+     "caracteres": 446,
+     "inicio": "j∑hma- V2\n\nDTT% = h= h\n\n× 100 [%]\n\nV\nEquação 10 – Cálculo da DTT%\n\nsendo: h = todas as ordens harmônicas de 2 até hmax.\n"
+    },
+    {
+     "caracteres": 104,
+     "inicio": "Indicadores de continuidade para transmissoras detentoras de DIT e distribuidoras acessadas por outras distribuidoras\n\n2"
+    },
+    {
+     "caracteres": 91,
+     "inicio": "Procedimentos de coleta, armazenamento e envio dos indicadores de continuidade e compensações realizadas\n\n228. A coleta "
+    },
+    {
+     "caracteres": 91,
+     "inicio": "Estudos específicos de qualidade do produto para conexão aos sistemas de distribuição de energia elétrica\n\n134. Os estud"
+    },
+    {
+     "caracteres": 89,
+     "inicio": "Limites dos indicadores de continuidade para DIT e distribuidoras acessadas por outras distribuidoras\n\n251. Os limites d"
+    }
+   ],
+   "cobertura_exata": 0.9041
+  },
+  "ren_1000_2021_consolidada": {
+   "chunks_texto": 1194,
+   "ancorados": 1194,
+   "cauda_exata": 1194,
+   "sem_ancora": [],
+   "cauda_divergente": [],
+   "caracteres_normalizados": 594984,
+   "caracteres_em_chunk_exato": 586136,
+   "tabelas_ancoradas": 0,
+   "tabelas_sem_ancora": [],
+   "lacunas_por_tipo": {
+    "anexo": 269,
+    "outro": 60,
+    "titulo_da_hierarquia": 8519
+   },
+   "cobertura_explicada": 0.9999,
+   "maiores_lacunas_outro": [
+    {
+     "caracteres": 7,
+     "inicio": "Art. 655-U\n\nArt. 655-U Aplica-se o estabelecido nos arts. 353 ou 355 no caso de o consumidor gerar energia elétrica na s"
+    },
+    {
+     "caracteres": 6,
+     "inicio": "Art. 665.\n\nArt. 665. Para a realização da revisão cadastral do art. 207 no período de 2021 a 2023 e de 2024 a 2026, das "
+    },
+    {
+     "caracteres": 6,
+     "inicio": "Art. 647.\n\nArt. 647. Além das penalidades cabíveis, a ANEEL pode suspender total ou parcialmente a execução das atividad"
+    },
+    {
+     "caracteres": 6,
+     "inicio": "Art. 601.\n\nArt. 601. O processo de ressarcimento deve ocorrer sem que o consumidor tenha que se deslocar do município on"
+    },
+    {
+     "caracteres": 6,
+     "inicio": "Art. 507.\n\nArt. 507. A distribuidora é responsável pelo custo das obras para o atendimento temporário dispostas no art. "
+    }
+   ],
+   "cobertura_exata": 0.9851
+  },
+  "ren_1095_2024": {
+   "chunks_texto": 21,
+   "ancorados": 21,
+   "cauda_exata": 21,
+   "sem_ancora": [],
+   "cauda_divergente": [],
+   "caracteres_normalizados": 9402,
+   "caracteres_em_chunk_exato": 8977,
+   "tabelas_ancoradas": 0,
+   "tabelas_sem_ancora": [],
+   "lacunas_por_tipo": {
+    "mobilia_de_pagina": 195,
+    "titulo_da_hierarquia": 230
+   },
+   "cobertura_explicada": 1.0,
+   "maiores_lacunas_outro": [],
+   "cobertura_exata": 0.9548
+  },
+  "ren_1137_2025": {
+   "chunks_texto": 64,
+   "ancorados": 64,
+   "cauda_exata": 63,
+   "sem_ancora": [],
+   "cauda_divergente": [
+    {
+     "chunk_id": "ren_1137_2025::art-4o-item-23-g-da-ren-956-2021-anexo-vi-parte-2-2::1",
+     "divergencia_em": 132,
+     "de": 467,
+     "chunk": "diamóveldosúltimos12mesescomparaçãoentreoindicadorfeceolimit",
+     "content": "diamóveldosúltimos12mesesindicadorcoletivodecomparaçãocontin"
+    }
+   ],
+   "caracteres_normalizados": 47846,
+   "caracteres_em_chunk_exato": 40867,
+   "tabelas_ancoradas": 8,
+   "tabelas_sem_ancora": [
+    "ren_1137_2025::tabela-15-art-4o-texto-citado-de-ren-956-2021-anexo-vi-parte-2-2::1"
+   ],
+   "lacunas_por_tipo": {
+    "mobilia_de_pagina": 195,
+    "outro": 467,
+    "tabela": 6014,
+    "titulo_da_hierarquia": 435
+   },
+   "cobertura_explicada": 0.9902,
+   "maiores_lacunas_outro": [
+    {
+     "caracteres": 467,
+     "inicio": "Disponibilização até o último dia útil do mês subsequente ao período de apuração\n\nA apuração do indicador deve correspon"
+    }
+   ],
+   "cobertura_exata": 0.8541
+  },
+  "ren_1162_2026": {
+   "chunks_texto": 48,
+   "ancorados": 48,
+   "cauda_exata": 48,
+   "sem_ancora": [],
+   "cauda_divergente": [],
+   "caracteres_normalizados": 32152,
+   "caracteres_em_chunk_exato": 31661,
+   "tabelas_ancoradas": 0,
+   "tabelas_sem_ancora": [],
+   "lacunas_por_tipo": {
+    "anexo": 5,
+    "mobilia_de_pagina": 195,
+    "titulo_da_hierarquia": 291
+   },
+   "cobertura_explicada": 1.0,
+   "maiores_lacunas_outro": [],
+   "cobertura_exata": 0.9847
+  }
+ },
+ "total_triplas": 9785,
+ "por_categoria": {
+  "ambigua": 21,
+  "apenas_contexto": 4,
+  "entre_dispositivos": 478,
+  "localizada_homogenea": 1036,
+  "localizada_unica": 7217,
+  "nao_localizada": 40,
+  "parcial": 989
+ },
+ "por_documento": {
+  "prodist_modulo_1": {
+   "entre_dispositivos": 32,
+   "localizada_homogenea": 51,
+   "localizada_unica": 1390,
+   "parcial": 173
+  },
+  "prodist_modulo_8_v14": {
+   "apenas_contexto": 1,
+   "entre_dispositivos": 97,
+   "localizada_homogenea": 328,
+   "localizada_unica": 1046,
+   "nao_localizada": 13,
+   "parcial": 142
+  },
+  "ren_1000_2021_consolidada": {
+   "ambigua": 21,
+   "apenas_contexto": 2,
+   "entre_dispositivos": 250,
+   "localizada_homogenea": 552,
+   "localizada_unica": 4048,
+   "nao_localizada": 23,
+   "parcial": 538
+  },
+  "ren_1095_2024": {
+   "entre_dispositivos": 8,
+   "localizada_homogenea": 21,
+   "localizada_unica": 93,
+   "parcial": 11
+  },
+  "ren_1137_2025": {
+   "apenas_contexto": 1,
+   "entre_dispositivos": 59,
+   "localizada_homogenea": 33,
+   "localizada_unica": 406,
+   "nao_localizada": 4,
+   "parcial": 71
+  },
+  "ren_1162_2026": {
+   "entre_dispositivos": 32,
+   "localizada_homogenea": 51,
+   "localizada_unica": 234,
+   "parcial": 54
+  }
+ },
+ "por_metodo": {
+  "exato": 4319,
+  "tokens": 3934
+ },
+ "vigencia": {
+  "status": {
+   "vigente": 8216,
+   "redacao_alterada": 28,
+   "revogado": 9
+  },
+  "nao_vigente_subcategoria": {
+   "alterado": 25,
+   "inalterado": 3,
+   "revogado": 9
+  },
+  "nao_vigente_suporte": {
+   "ainda_suportado": 9,
+   "obsoleto": 27,
+   "metadado_de_alteracao": 1
+  },
+  "limite_inferior": 36,
+  "localizadas_nao_vigentes": 37,
+  "limite_superior": 1058,
+  "ambiguas": 21
+ },
+ "entre_dispositivos": {
+  "mesmo_pai": 174,
+  "distante": 72,
+  "mesmo_artigo": 232
+ },
+ "atribuicao": {
+  "por_documento": {
+   "prodist_modulo_1": {
+    "proprio": 1441
+   },
+   "prodist_modulo_8_v14": {
+    "proprio": 1374
+   },
+   "ren_1000_2021_consolidada": {
+    "citado": 23,
+    "misto": 11,
+    "proprio": 4566
+   },
+   "ren_1095_2024": {
+    "citado": 63,
+    "misto": 18,
+    "proprio": 33
+   },
+   "ren_1137_2025": {
+    "citado": 388,
+    "misto": 3,
+    "proprio": 48
+   },
+   "ren_1162_2026": {
+    "citado": 249,
+    "misto": 18,
+    "proprio": 18
+   }
+  },
+  "atos_da_norma_citados": {
+   "REN 482/2012": 12,
+   "REN 583/2013": 5,
+   "REN 876/2020": 6,
+   "REN 1.000/2021": 184,
+   "REN 956/2021, Anexo XI": 7,
+   "REN 956/2021, Anexo III": 6,
+   "REN 956/2021, Anexo VI": 146,
+   "REN 956/2021, Anexo VIII": 10,
+   "REN 956/2021, Anexo I": 2,
+   "REN 956/2021, Anexo IV": 222,
+   "REN 846/2019": 11,
+   "REN 875/2020": 5,
+   "REN 921/2021": 50,
+   "REN 1.029/2022": 41,
+   "REN 1.071/2023": 11,
+   "REN 1.031/2022": 3,
+   "REN 1.030/2022": 2
+  },
+  "dispositivos_citados_nao_parseados": [],
+  "dispositivos_citados": 75,
+  "artigos_alteradores_inteiros": [
+   "ren_1000_2021_consolidada Art. 673 -> REN 583/2013",
+   "ren_1000_2021_consolidada Art. 674 -> REN 875/2020",
+   "ren_1000_2021_consolidada Art. 675 -> REN 876/2020",
+   "ren_1000_2021_consolidada Art. 676 -> REN 846/2019",
+   "ren_1095_2024 Art. 2º -> REN 1.000/2021",
+   "ren_1095_2024 Art. 4º -> REN 956/2021, Anexo XI",
+   "ren_1095_2024 Art. 6º -> REN 956/2021, Anexo III",
+   "ren_1095_2024 Art. 7º -> REN 956/2021, Anexo VI",
+   "ren_1095_2024 Art. 8º -> REN 956/2021, Anexo VIII",
+   "ren_1095_2024 Art. 9º -> REN 956/2021, Anexo XI",
+   "ren_1137_2025 Art. 2º -> REN 956/2021, Anexo I",
+   "ren_1137_2025 Art. 5º -> REN 956/2021, Anexo VIII",
+   "ren_1137_2025 Art. 8º -> REN 1.000/2021",
+   "ren_1137_2025 Art. 9º -> REN 846/2019",
+   "ren_1162_2026 Art. 13 -> REN 1.031/2022",
+   "ren_1162_2026 Art. 14 -> REN 1.009/2022",
+   "ren_1162_2026 Art. 15 -> REN 1.030/2022",
+   "ren_1162_2026 Art. 16 -> REN 846/2019",
+   "ren_1162_2026 Art. 2º -> REN 875/2020",
+   "ren_1162_2026 Art. 7º -> REN 1.071/2023"
+  ]
+ },
+ "referencias_sem_ato": {
+  "triplas_com_referencia_sem_ato": 347,
+  "ocorrencias": {
+   "dispositivo_sem_ato": 183,
+   "qualificador_dispositivo_sem_ato": 647,
+   "qualificador_relativa": 44,
+   "qualificador_rotulo_nu": 343,
+   "relativa": 36,
+   "rotulo_nu": 142
+  },
+  "rotulos_nus_em_mais_de_um_documento": {
+   "art 6o": [
+    "ren_1000_2021_consolidada",
+    "ren_1137_2025"
+   ],
+   "art 9o": [
+    "ren_1000_2021_consolidada",
+    "ren_1137_2025"
+   ],
+   "artigo 4o": [
+    "ren_1000_2021_consolidada",
+    "ren_1162_2026"
+   ]
+  },
+  "sujeito_objeto": {
+   "dispositivo_sem_ato": [
+    [
+     "Art. 70, parágrafo único",
+     1
+    ],
+    [
+     "alínea a do item 36 do Anexo XI",
+     2
+    ],
+    [
+     "alínea f do inciso II",
+     2
+    ],
+    [
+     "alíneas d, e, f e i do item 104",
+     1
+    ],
+    [
+     "análise das alternativas do § 1º",
+     1
+    ],
+    [
+     "aplicação do art. 226",
+     1
+    ],
+    [
+     "aplicação do art. 655-F",
+     1
+    ],
+    [
+     "aplicação do disposto no art. 477",
+     1
+    ],
+    [
+     "aplicação dos incisos II e III do art. 144",
+     2
+    ],
+    [
+     "art. 112, caput",
+     1
+    ],
+    [
+     "art. 166, inciso I",
+     2
+    ],
+    [
+     "art. 222, I",
+     1
+    ],
+    [
+     "art. 243, § 1º",
+     1
+    ],
+    [
+     "art. 257, § 4º",
+     1
+    ],
+    [
+     "art. 388, § 1º",
+     1
+    ],
+    [
+     "art. 393, § 3º",
+     1
+    ],
+    [
+     "art. 394 ao art. 397",
+     1
+    ],
+    [
+     "art. 418, parágrafo único",
+     1
+    ],
+    [
+     "art. 463, § 8º",
+     1
+    ],
+    [
+     "art. 51, I",
+     1
+    ],
+    [
+     "art. 51, II",
+     1
+    ],
+    [
+     "art. 598, § 4º",
+     1
+    ],
+    [
+     "art. 63, VIII",
+     2
+    ],
+    [
+     "art. 76, § 5º",
+     1
+    ],
+    [
+     "art. 86, § 2º, I",
+     1
+    ],
+    [
+     "artigo 11, inciso X",
+     1
+    ],
+    [
+     "artigo 113 I",
+     1
+    ],
+    [
+     "artigo 114 parágrafo único I",
+     1
+    ],
+    [
+     "artigo 115 II",
+     1
+    ],
+    [
+     "artigo 225.1",
+     1
+    ],
+    [
+     "artigo 323 §2º II",
+     1
+    ],
+    [
+     "artigo 324 §1º",
+     1
+    ],
+    [
+     "artigo 326 II",
+     1
+    ],
+    [
+     "artigo 342 §4º",
+     1
+    ],
+    [
+     "artigo 399 §3º e §4º",
+     1
+    ],
+    [
+     "artigo 403 §2º",
+     1
+    ],
+    [
+     "artigo 465 I",
+     1
+    ],
+    [
+     "artigo 471 caput",
+     1
+    ],
+    [
+     "artigo 618 §1º II",
+     1
+    ],
+    [
+     "artigo 634 §3º",
+     1
+    ],
+    [
+     "artigo 657 parágrafo único",
+     1
+    ],
+    [
+     "artigo 6º, § 1º",
+     1
+    ],
+    [
+     "arts. 655-G a 655-S",
+     2
+    ],
+    [
+     "atendimento do requisito estabelecido no § 3º",
+     1
+    ],
+    [
+     "até o prazo estabelecido no § 3º",
+     1
+    ],
+    [
+     "benefício tarifário disposto no art. 195",
+     1
+    ],
+    [
+     "cobrança do art. 624",
+     1
+    ],
+    [
+     "comunicação de que trata o § 2º do art. 655-N",
+     1
+    ],
+    [
+     "condições diferentes das dispostas no art. 196",
+     3
+    ],
+    [
+     "condições do art. 382",
+     1
+    ],
+    [
+     "contagem do prazo do art. 357",
+     1
+    ],
+    [
+     "critérios do art. 595",
+     1
+    ],
+    [
+     "custo de implementação da alternativa IV do § 1º",
+     1
+    ],
+    [
+     "custo de implementação da alternativa V do § 1º",
+     1
+    ],
+    [
+     "custos do procedimento do § 3º do art. 635",
+     2
+    ],
+    [
+     "dados dos itens 104 e 106",
+     1
+    ],
+    [
+     "descumprimento da condição do § 1º, I",
+     1
+    ],
+    [
+     "descumprimento dos §§ 8º ou 9º",
+     1
+    ],
+    [
+     "devolução em dobro prevista no § 2º",
+     1
+    ],
+    [
+     "devolução prevista no art. 323",
+     1
+    ],
+    [
+     "disponibilização estabelecida no art. 22",
+     2
+    ],
+    [
+     "disponibilização prevista no caput do art. 21",
+     1
+    ],
+    [
+     "disposições do art. 655-O",
+     3
+    ],
+    [
+     "disposições do caput do art. 655-O",
+     1
+    ],
+    [
+     "disposto no §7º do art. 186",
+     1
+    ],
+    [
+     "enquadramento indevido nas exceções do art. 73-A",
+     1
+    ],
+    [
+     "enquadramentos no inciso III do art. 177",
+     1
+    ],
+    [
+     "escolha de alternativa do art. 279",
+     1
+    ],
+    [
+     "evento da alínea c do item 187",
+     1
+    ],
+    [
+     "faturamento da energia compensada prevista no caput do art. 655-O",
+     2
+    ],
+    [
+     "forma disposta no § 1º",
+     1
+    ],
+    [
+     "fornecimento de energia elétrica nas condições do art. 479",
+     4
+    ],
+    [
+     "identificação de divisão de central geradora em descumprimento do art. 655-E",
+     1
+    ],
+    [
+     "inciso I do § 2º do art. 655-F",
+     1
+    ],
+    [
+     "inciso II do §1º",
+     2
+    ],
+    [
+     "inciso III do art. 205",
+     1
+    ],
+    [
+     "inciso III do art. 655-J",
+     2
+    ],
+    [
+     "inciso III-A do § 1º do art. 463",
+     1
+    ],
+    [
+     "inciso IV do caput do art. 592",
+     1
+    ],
+    [
+     "inciso VII do art. 443",
+     1
+    ],
+    [
+     "incisos II e III do caput do art. 133",
+     1
+    ],
+    [
+     "informação prevista nos §§ 2º a 5º do art. 73",
+     1
+    ],
+    [
+     "informações previstas no art. 540",
+     1
+    ],
+    [
+     "informações previstas no caput do art. 591",
+     1
+    ],
+    [
+     "interrupção referida nas alíneas f e g do item 187",
+     2
+    ],
+    [
+     "início da injeção de energia na unidade consumidora do inciso II",
+     1
+    ],
+    [
+     "item do § 4º",
+     1
+    ],
+    [
+     "itens 79 a 88",
+     1
+    ],
+    [
+     "itens do § 4º do art. 98",
+     1
+    ],
+    [
+     "limite do §5º do art. 149",
+     1
+    ],
+    [
+     "notificação do § 4º",
+     1
+    ],
+    [
+     "não atendimento ao caput do art. 671-A",
+     1
+    ],
+    [
+     "não observância dos §§ 2º e 3º",
+     4
+    ],
+    [
+     "obra não abrangida nos incisos I, II e III do caput do art. 88",
+     1
+    ],
+    [
+     "obras dispostas no art. 110",
+     1
+    ],
+    [
+     "obrigação do art. 18",
+     1
+    ],
+    [
+     "operação de alocação de excedente de energia prevista no art. 655-N",
+     1
+    ],
+    [
+     "parágrafo único do art. 172-A",
+     1
+    ],
+    [
+     "parágrafo único do art. 291",
+     1
+    ],
+    [
+     "parágrafo único do art. 32",
+     1
+    ],
+    [
+     "parágrafo único do art. 91",
+     1
+    ],
+    [
+     "prazo do caput do art. 203",
+     1
+    ],
+    [
+     "prazo do caput do art. 250",
+     1
+    ],
+    [
+     "prazo do caput do art. 96-A",
+     1
+    ],
+    [
+     "prazo do § 1º do art. 655-H",
+     1
+    ],
+    [
+     "prazo do § 5º",
+     1
+    ],
+    [
+     "primeira verificação do art. 200",
+     1
+    ],
+    [
+     "procedimento descrito no art. 325",
+     1
+    ],
+    [
+     "relatório da alínea f",
+     1
+    ],
+    [
+     "serviço do art. 623",
+     1
+    ],
+    [
+     "serviço do art. 623, inciso XIII",
+     2
+    ],
+    [
+     "serviço do art. 623, inciso XVI",
+     1
+    ],
+    [
+     "serviço do art. 623, incisos XIII a XVI",
+     1
+    ],
+    [
+     "serviço do art. 623, incisos XIV e XV",
+     1
+    ],
+    [
+     "serviço previsto no art. 254",
+     4
+    ],
+    [
+     "serviços previstos no art. 279",
+     1
+    ],
+    [
+     "situação prevista no § 1º do art. 509",
+     1
+    ],
+    [
+     "uma das famílias atender o §4º",
+     1
+    ],
+    [
+     "valor mínimo estabelecido no inciso III do art. 148",
+     1
+    ],
+    [
+     "valores dispostos no artigo 160",
+     1
+    ],
+    [
+     "§ 14 do art. 486",
+     1
+    ],
+    [
+     "§ 1º do art. 140",
+     1
+    ],
+    [
+     "§ 1º do art. 288",
+     1
+    ],
+    [
+     "§ 1º do art. 635",
+     1
+    ],
+    [
+     "§ 1º do art. 655-R",
+     1
+    ],
+    [
+     "§ 1º do artigo",
+     1
+    ],
+    [
+     "§ 2º do Art. 127",
+     1
+    ],
+    [
+     "§ 2º do art. 655-I",
+     1
+    ],
+    [
+     "§ 2º do art. 655-R",
+     2
+    ],
+    [
+     "§ 2º do art. 659",
+     1
+    ],
+    [
+     "§ 2º do art. 67",
+     1
+    ],
+    [
+     "§ 2º do art. 671-B",
+     1
+    ],
+    [
+     "§ 2º do art. 671-D",
+     1
+    ],
+    [
+     "§ 2º do art. 73",
+     2
+    ],
+    [
+     "§ 3º do Art. 127",
+     1
+    ],
+    [
+     "§ 3º do art. 205-A",
+     1
+    ],
+    [
+     "§ 3º do art. 292",
+     2
+    ],
+    [
+     "§ 3º do art. 655-R",
+     1
+    ],
+    [
+     "§ 3º do art. 671-C",
+     1
+    ],
+    [
+     "§ 3º do art. 73",
+     1
+    ],
+    [
+     "§ 3º e seguintes do art. 463",
+     1
+    ],
+    [
+     "§ 4º do art. 671-A",
+     1
+    ],
+    [
+     "§ 4º do art. 73",
+     1
+    ],
+    [
+     "§ 5º do art. 290",
+     1
+    ],
+    [
+     "§ 5º do artigo 257",
+     1
+    ],
+    [
+     "§ 5º do artigo 598",
+     1
+    ],
+    [
+     "§ 5º e § 6º do artigo 162",
+     4
+    ],
+    [
+     "§ 6º do art. 149",
+     1
+    ],
+    [
+     "§ 7º do art. 149",
+     1
+    ],
+    [
+     "§ 7º do art. 186",
+     1
+    ],
+    [
+     "§3º do art. 655-E",
+     1
+    ]
+   ],
+   "relativa": [
+    [
+     "Seção II deste Capítulo",
+     1
+    ],
+    [
+     "apresentação da documentação do caput",
+     1
+    ],
+    [
+     "atendimento aos critérios deste capítulo e da legislação",
+     1
+    ],
+    [
+     "atividades deste Capítulo",
+     2
+    ],
+    [
+     "benefício tarifário deste capítulo",
+     1
+    ],
+    [
+     "cobrança do inciso II do caput",
+     1
+    ],
+    [
+     "contagem dos prazos deste artigo",
+     1
+    ],
+    [
+     "critérios deste capítulo",
+     2
+    ],
+    [
+     "data de constatação do inciso II do caput",
+     5
+    ],
+    [
+     "devolução prevista no inciso II do caput",
+     4
+    ],
+    [
+     "disposições desta seção",
+     1
+    ],
+    [
+     "disposições deste Capítulo",
+     1
+    ],
+    [
+     "disposições deste artigo",
+     1
+    ],
+    [
+     "disposto do caput",
+     1
+    ],
+    [
+     "documentação comprobatória do cumprimento das medidas dispostas neste artigo",
+     1
+    ],
+    [
+     "energia comprada nos termos deste artigo",
+     1
+    ],
+    [
+     "faturamentos a maior emitidos antes do prazo do inciso IV do caput",
+     1
+    ],
+    [
+     "item previsto neste artigo",
+     1
+    ],
+    [
+     "obra do inciso I do caput",
+     1
+    ],
+    [
+     "opção do consumidor pelo enquadramento no inciso III do caput",
+     1
+    ],
+    [
+     "opções previstas nos incisos do caput",
+     2
+    ],
+    [
+     "prazo do inciso VI do caput",
+     1
+    ],
+    [
+     "procedimentos de implementação deste artigo",
+     1
+    ],
+    [
+     "tensão de conexão diferente das estabelecidas neste artigo",
+     1
+    ],
+    [
+     "§ 4º do artigo anterior ao art. 70",
+     1
+    ],
+    [
+     "§ 5º deste artigo",
+     1
+    ]
+   ],
+   "rotulo_nu": [
+    [
+     "Art. 11",
+     2
+    ],
+    [
+     "Art. 12",
+     1
+    ],
+    [
+     "Art. 13",
+     1
+    ],
+    [
+     "Art. 160",
+     1
+    ],
+    [
+     "Art. 172",
+     1
+    ],
+    [
+     "Art. 207",
+     1
+    ],
+    [
+     "Art. 250",
+     1
+    ],
+    [
+     "Art. 253",
+     1
+    ],
+    [
+     "Art. 346",
+     1
+    ],
+    [
+     "Art. 347",
+     1
+    ],
+    [
+     "Art. 348",
+     1
+    ],
+    [
+     "Art. 349",
+     1
+    ],
+    [
+     "Art. 371-A",
+     1
+    ],
+    [
+     "Art. 394",
+     2
+    ],
+    [
+     "Art. 422",
+     1
+    ],
+    [
+     "Art. 5º",
+     2
+    ],
+    [
+     "Art. 632",
+     1
+    ],
+    [
+     "Art. 659-A",
+     1
+    ],
+    [
+     "Art. 6º",
+     2
+    ],
+    [
+     "Art. 71",
+     1
+    ],
+    [
+     "Art. 7º",
+     2
+    ],
+    [
+     "Art. 8º",
+     2
+    ],
+    [
+     "Art. 9º",
+     3
+    ],
+    [
+     "art. 136",
+     1
+    ],
+    [
+     "art. 144",
+     3
+    ],
+    [
+     "art. 149",
+     1
+    ],
+    [
+     "art. 155",
+     1
+    ],
+    [
+     "art. 176",
+     1
+    ],
+    [
+     "art. 177",
+     1
+    ],
+    [
+     "art. 203",
+     1
+    ],
+    [
+     "art. 207",
+     1
+    ],
+    [
+     "art. 21",
+     1
+    ],
+    [
+     "art. 223",
+     1
+    ],
+    [
+     "art. 279",
+     1
+    ],
+    [
+     "art. 288",
+     1
+    ],
+    [
+     "art. 289",
+     1
+    ],
+    [
+     "art. 291",
+     1
+    ],
+    [
+     "art. 2º",
+     1
+    ],
+    [
+     "art. 323",
+     1
+    ],
+    [
+     "art. 324",
+     1
+    ],
+    [
+     "art. 325",
+     3
+    ],
+    [
+     "art. 343",
+     1
+    ],
+    [
+     "art. 35",
+     1
+    ],
+    [
+     "art. 353",
+     1
+    ],
+    [
+     "art. 355",
+     1
+    ],
+    [
+     "art. 361",
+     1
+    ],
+    [
+     "art. 365",
+     1
+    ],
+    [
+     "art. 371",
+     1
+    ],
+    [
+     "art. 372",
+     1
+    ],
+    [
+     "art. 380",
+     1
+    ],
+    [
+     "art. 393",
+     1
+    ],
+    [
+     "art. 399",
+     1
+    ],
+    [
+     "art. 3º",
+     1
+    ],
+    [
+     "art. 400",
+     1
+    ],
+    [
+     "art. 421",
+     1
+    ],
+    [
+     "art. 435",
+     1
+    ],
+    [
+     "art. 44",
+     2
+    ],
+    [
+     "art. 464",
+     1
+    ],
+    [
+     "art. 474",
+     1
+    ],
+    [
+     "art. 56",
+     1
+    ],
+    [
+     "art. 590",
+     1
+    ],
+    [
+     "art. 595",
+     1
+    ],
+    [
+     "art. 604",
+     1
+    ],
+    [
+     "art. 623",
+     1
+    ],
+    [
+     "art. 655-F",
+     4
+    ],
+    [
+     "art. 655-J",
+     1
+    ],
+    [
+     "art. 655-K",
+     1
+    ],
+    [
+     "art. 655-O",
+     3
+    ],
+    [
+     "art. 655-P",
+     1
+    ],
+    [
+     "art. 655-Q",
+     1
+    ],
+    [
+     "art. 655-R",
+     1
+    ],
+    [
+     "art. 655-S",
+     2
+    ],
+    [
+     "art. 655-T",
+     2
+    ],
+    [
+     "art. 655-U",
+     3
+    ],
+    [
+     "art. 655-V",
+     3
+    ],
+    [
+     "art. 655-X",
+     1
+    ],
+    [
+     "art. 667",
+     1
+    ],
+    [
+     "art. 6º",
+     2
+    ],
+    [
+     "art. 78",
+     1
+    ],
+    [
+     "art. 84",
+     1
+    ],
+    [
+     "art. 89",
+     2
+    ],
+    [
+     "art. 94",
+     1
+    ],
+    [
+     "artigo 13-B",
+     1
+    ],
+    [
+     "artigo 132",
+     1
+    ],
+    [
+     "artigo 143",
+     1
+    ],
+    [
+     "artigo 147",
+     1
+    ],
+    [
+     "artigo 162",
+     1
+    ],
+    [
+     "artigo 18",
+     1
+    ],
+    [
+     "artigo 186",
+     2
+    ],
+    [
+     "artigo 257",
+     1
+    ],
+    [
+     "artigo 325",
+     1
+    ],
+    [
+     "artigo 35-A",
+     1
+    ],
+    [
+     "artigo 400",
+     1
+    ],
+    [
+     "artigo 432",
+     1
+    ],
+    [
+     "artigo 439",
+     1
+    ],
+    [
+     "artigo 44",
+     1
+    ],
+    [
+     "artigo 440",
+     1
+    ],
+    [
+     "artigo 441",
+     1
+    ],
+    [
+     "artigo 4º",
+     2
+    ],
+    [
+     "artigo 598",
+     1
+    ],
+    [
+     "artigo 5º",
+     1
+    ],
+    [
+     "artigo 7-A",
+     1
+    ],
+    [
+     "artigo 90",
+     1
+    ],
+    [
+     "inciso V",
+     1
+    ],
+    [
+     "§ 10",
+     1
+    ],
+    [
+     "§ 2º",
+     1
+    ],
+    [
+     "§ 3º",
+     1
+    ],
+    [
+     "§ 4º",
+     1
+    ],
+    [
+     "§ 5º",
+     1
+    ],
+    [
+     "§ 6º",
+     1
+    ],
+    [
+     "§ 7º",
+     2
+    ],
+    [
+     "§ 8º",
+     1
+    ],
+    [
+     "§ 9º",
+     1
+    ]
+   ]
+  },
+  "resolucao_nas_localizadas": {
+   "resolvida": 465,
+   "não resolvida": 640
+  }
+ },
+ "repeticoes": {
+  "repeticoes_janelas_adjacentes": 5,
+  "repeticoes_no_mesmo_documento_distantes": 272,
+  "triplas_distintas_em_mais_de_um_documento": 109
+ },
+ "sensibilidade": {
+  "tokens": {
+   "ambigua": 21,
+   "apenas_contexto": 4,
+   "entre_dispositivos": 478,
+   "localizada_homogenea": 1036,
+   "localizada_unica": 7217,
+   "nao_localizada": 40,
+   "parcial": 989
+  },
+  "exato": {
+   "ambigua": 7,
+   "apenas_contexto": 1,
+   "entre_dispositivos": 378,
+   "localizada_homogenea": 540,
+   "localizada_unica": 3779,
+   "nao_localizada": 723,
+   "parcial": 4357
+  },
+  "exato_nao_vigentes_localizadas": 15,
+  "tokens80": {
+   "ambigua": 22,
+   "apenas_contexto": 5,
+   "entre_dispositivos": 470,
+   "localizada_homogenea": 1094,
+   "localizada_unica": 7268,
+   "nao_localizada": 36,
+   "parcial": 890
+  },
+  "tokens80_nao_vigentes_localizadas": 36
+ },
+ "exemplos": {
+  "ambigua": [
+   {
+    "linha": 3959,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "central geradora, importador ou exportador",
+     "responsabilidade por instalações de conexão",
+     "instalações de interesse restrito"
+    ],
+    "categoria": "ambigua",
+    "metodo": "tokens",
+    "motivo": "par em 2 dispositivos com status redacao_alterada, vigente",
+    "dispositivos": [
+     "Art. 35, caput a § 2º",
+     "Art. 37"
+    ]
+   },
+   {
+    "linha": 4071,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "distribuidora",
+     "pode disponibilizar",
+     "orçamento estimado"
+    ],
+    "categoria": "ambigua",
+    "metodo": "exato",
+    "motivo": "par em 4 dispositivos com status revogado, vigente",
+    "dispositivos": [
+     "Art. 59, caput a § 1º",
+     "Art. 59, § 2º",
+     "Art. 61",
+     "Art. 62"
+    ]
+   },
+   {
+    "linha": 4111,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "distribuidora",
+     "proibição de recusa",
+     "elaboração de orçamento de conexão"
+    ],
+    "categoria": "ambigua",
+    "metodo": "tokens",
+    "motivo": "par em 6 dispositivos com status redacao_alterada, vigente",
+    "dispositivos": [
+     "Art. 64, caput a § 3º",
+     "Art. 64, § 4º a § 6º",
+     "Art. 65",
+     "Art. 66",
+     "Art. 67, caput",
+     "Art. 67, inciso X"
+    ]
+   },
+   {
+    "linha": 5016,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "comprovação do requisito de contratação",
+     "integra",
+     "processo de adesão"
+    ],
+    "categoria": "ambigua",
+    "metodo": "tokens",
+    "motivo": "par em 3 dispositivos com status redacao_alterada, revogado, vigente",
+    "dispositivos": [
+     "Art. 160, § 2º",
+     "Art. 160, § 5º, inciso II",
+     "Art. 160, § 5º, inciso II"
+    ]
+   },
+   {
+    "linha": 5019,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "comprovação do requisito de contratação",
+     "integra",
+     "processo de modelagem"
+    ],
+    "categoria": "ambigua",
+    "metodo": "tokens",
+    "motivo": "par em 3 dispositivos com status redacao_alterada, revogado, vigente",
+    "dispositivos": [
+     "Art. 160, § 2º",
+     "Art. 160, § 5º, inciso II",
+     "Art. 160, § 5º, inciso II"
+    ]
+   },
+   {
+    "linha": 5168,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "parcela de consumo até 80 kWh/mês",
+     "redução tarifária",
+     "100%"
+    ],
+    "categoria": "ambigua",
+    "metodo": "tokens",
+    "motivo": "par em 4 dispositivos com status redacao_alterada, revogado, vigente",
+    "dispositivos": [
+     "Art. 179, § 1º, inciso I",
+     "Art. 179, § 1º, inciso II",
+     "Art. 179, § 1º, inciso III",
+     "Art. 179, § 2º a § 2º, inciso III"
+    ]
+   },
+   {
+    "linha": 5172,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "parcela de consumo de mais de 100 a 220 kWh/mês",
+     "redução tarifária",
+     "10%"
+    ],
+    "categoria": "ambigua",
+    "metodo": "tokens",
+    "motivo": "par em 2 dispositivos com status revogado, vigente",
+    "dispositivos": [
+     "Art. 179, § 1º, inciso III",
+     "Art. 179, § 2º a § 2º, inciso III"
+    ]
+   },
+   {
+    "linha": 5176,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "parcela de consumo até 50 kWh/mês",
+     "redução tarifária",
+     "100%"
+    ],
+    "categoria": "ambigua",
+    "metodo": "tokens",
+    "motivo": "par em 4 dispositivos com status redacao_alterada, revogado, vigente",
+    "dispositivos": [
+     "Art. 179, § 1º, inciso I",
+     "Art. 179, § 1º, inciso II",
+     "Art. 179, § 1º, inciso III",
+     "Art. 179, § 2º a § 2º, inciso III"
+    ]
+   },
+   {
+    "linha": 6043,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "distribuidora",
+     "pode cobrar",
+     "visita técnica"
+    ],
+    "categoria": "ambigua",
+    "metodo": "exato",
+    "motivo": "par em 2 dispositivos com status redacao_alterada, vigente",
+    "dispositivos": [
+     "Art. 355",
+     "Art. 356, § 1º"
+    ]
+   },
+   {
+    "linha": 6769,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "arrecadação da contribuição para custeio de iluminação pública",
+     "realizada por",
+     "distribuidora"
+    ],
+    "categoria": "ambigua",
+    "metodo": "tokens",
+    "motivo": "par em 2 dispositivos com status redacao_alterada, vigente",
+    "dispositivos": [
+     "Art. 476, caput a § 1º",
+     "Art. 476, § 2º"
+    ]
+   }
+  ],
+  "apenas_contexto": [
+   {
+    "linha": 3085,
+    "doc": "prodist_modulo_8_v14",
+    "tripla": [
+     "abalroamento",
+     "computado na apuração de",
+     "quantitativo de segurança de terceiros"
+    ],
+    "categoria": "apenas_contexto",
+    "motivo": "par só na sobreposição à esquerda (janela anterior)"
+   },
+   {
+    "linha": 7654,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "contribuição para custeio do serviço de iluminação pública",
+     "não se enquadra como",
+     "atividade acessória ou atípica"
+    ],
+    "categoria": "apenas_contexto",
+    "motivo": "par só na sobreposição à esquerda (janela anterior)"
+   },
+   {
+    "linha": 7655,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "contribuição para custeio do serviço de iluminação pública",
+     "não se enquadra como",
+     "atividade acessória ou atípica"
+    ],
+    "categoria": "apenas_contexto",
+    "motivo": "par só na sobreposição à esquerda (janela anterior)"
+   },
+   {
+    "linha": 9059,
+    "doc": "ren_1137_2025",
+    "tripla": [
+     "Contrato de Cessão Emergencial",
+     "parte envolvida",
+     "distribuidora"
+    ],
+    "categoria": "apenas_contexto",
+    "motivo": "par só na sobreposição à esquerda (janela anterior)"
+   }
+  ],
+  "citado": [
+   {
+    "linha": 8722,
+    "doc": "ren_1095_2024",
+    "tripla": [
+     "número de identificação da unidade consumidora",
+     "gerado por",
+     "distribuidora"
+    ],
+    "categoria": "localizada_homogenea",
+    "status": "vigente",
+    "metodo": "exato",
+    "atribuicao": "citado",
+    "ato_da_norma": "REN 1.000/2021",
+    "dispositivos": [
+     "Art. 2º",
+     "Art. 5º (caput e 7 arts. citados, de 67 a 602 da REN 1.000/2021)"
+    ]
+   },
+   {
+    "linha": 8884,
+    "doc": "ren_1137_2025",
+    "tripla": [
+     "distribuidora",
+     "colaboração com",
+     "Poder Público Municipal"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "exato",
+    "atribuicao": "citado",
+    "ato_da_norma": "REN 956/2021, Anexo IV",
+    "dispositivos": [
+     "Art. 3º (itens 97, 98 e 98.1 da REN 956/2021, Anexo IV)"
+    ]
+   },
+   {
+    "linha": 9067,
+    "doc": "ren_1137_2025",
+    "tripla": [
+     "cessionária",
+     "mantém",
+     "dossiê individualizado"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "exato",
+    "atribuicao": "citado",
+    "ato_da_norma": "REN 956/2021, Anexo IV",
+    "dispositivos": [
+     "Art. 3º (item 139 da REN 956/2021, Anexo IV)"
+    ]
+   },
+   {
+    "linha": 9193,
+    "doc": "ren_1137_2025",
+    "tripla": [
+     "ocorrência aberta",
+     "início",
+     "data e hora de início da ocorrência"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "citado",
+    "ato_da_norma": "REN 956/2021, Anexo VI",
+    "dispositivos": [
+     "Tabela 18 (Art. 4º) [texto citado de REN 956/2021, Anexo VI]"
+    ]
+   },
+   {
+    "linha": 9201,
+    "doc": "ren_1137_2025",
+    "tripla": [
+     "ocorrência aberta",
+     "duração",
+     "duração da ocorrência"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "exato",
+    "atribuicao": "citado",
+    "ato_da_norma": "REN 956/2021, Anexo VI",
+    "dispositivos": [
+     "Tabela 18 (Art. 4º) [texto citado de REN 956/2021, Anexo VI]"
+    ]
+   },
+   {
+    "linha": 9253,
+    "doc": "ren_1137_2025",
+    "tripla": [
+     "plano de contingência",
+     "definido como",
+     "conjunto de estratégias, procedimentos e recursos para responder a situações de crise"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "citado",
+    "ato_da_norma": "REN 956/2021, Anexo VI",
+    "dispositivos": [
+     "Tabela 22 (Art. 4º) [texto citado de REN 956/2021, Anexo VI]"
+    ]
+   },
+   {
+    "linha": 9264,
+    "doc": "ren_1137_2025",
+    "tripla": [
+     "notificação de evento crítico",
+     "prazo de envio",
+     "a partir da ciência pela distribuidora, conforme Plano de Comunicação"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "exato",
+    "atribuicao": "citado",
+    "ato_da_norma": "REN 956/2021, Anexo VI",
+    "dispositivos": [
+     "Tabela 24 (Art. 4º) [texto citado de REN 956/2021, Anexo VI]"
+    ]
+   },
+   {
+    "linha": 9283,
+    "doc": "ren_1137_2025",
+    "tripla": [
+     "Alerta Meteorológico",
+     "responsável pela emissão",
+     "defesa civil"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "citado",
+    "ato_da_norma": "REN 956/2021, Anexo VI",
+    "dispositivos": [
+     "Art. 4º (texto citado da REN 956/2021, Anexo VI)"
+    ]
+   },
+   {
+    "linha": 9309,
+    "doc": "ren_1137_2025",
+    "tripla": [
+     "DICRI",
+     "periodicidade de apuração",
+     "por interrupção"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "exato",
+    "atribuicao": "citado",
+    "ato_da_norma": "REN 956/2021, Anexo VIII",
+    "dispositivos": [
+     "Art. 5º"
+    ]
+   },
+   {
+    "linha": 9577,
+    "doc": "ren_1162_2026",
+    "tripla": [
+     "declaração da CCEE",
+     "atesta",
+     "débitos junto ao agente de distribuição signatário de CCEAR"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "citado",
+    "ato_da_norma": "REN 1.029/2022",
+    "dispositivos": [
+     "Art. 6º (art. 7º e inciso V da REN 1.029/2022)"
+    ]
+   }
+  ],
+  "entre_dispositivos": [
+   {
+    "linha": 1437,
+    "doc": "prodist_modulo_1",
+    "tripla": [
+     "subestação",
+     "componente",
+     "equipamento"
+    ],
+    "categoria": "entre_dispositivos",
+    "subcategoria": "mesmo_pai",
+    "motivo": "sujeito e objeto só em dispositivos diferentes",
+    "sujeito_em": [
+     "item 344",
+     "item 345",
+     "item 350"
+    ],
+    "objeto_em": [
+     "item 343",
+     "item 363"
+    ]
+   },
+   {
+    "linha": 2703,
+    "doc": "prodist_modulo_8_v14",
+    "tripla": [
+     "DECine",
+     "tipo de",
+     "DEC"
+    ],
+    "categoria": "entre_dispositivos",
+    "subcategoria": "mesmo_pai",
+    "motivo": "sujeito e objeto só em dispositivos diferentes",
+    "sujeito_em": [
+     "item 232"
+    ],
+    "objeto_em": [
+     "item 229",
+     "item 231"
+    ]
+   },
+   {
+    "linha": 3941,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "Resolução Normativa nº 1059/2023",
+     "altera redação de",
+     "parágrafo único do art. 32"
+    ],
+    "categoria": "entre_dispositivos",
+    "subcategoria": "mesmo_pai",
+    "motivo": "sujeito e objeto só em dispositivos diferentes",
+    "sujeito_em": [
+     "Art. 32, Parágrafo único",
+     "Art. 35, caput a § 2º"
+    ],
+    "objeto_em": [
+     "Art. 33"
+    ]
+   },
+   {
+    "linha": 4215,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "orçamento de conexão",
+     "contém",
+     "indicação da necessidade de instalação de equipamentos de correção ou de ações de mitigação"
+    ],
+    "categoria": "entre_dispositivos",
+    "subcategoria": "mesmo_artigo",
+    "motivo": "sujeito e objeto só em dispositivos diferentes",
+    "sujeito_em": [
+     "Art. 69, caput a inciso I, alínea a",
+     "Art. 69, inciso I, alínea b a inciso III",
+     "Art. 69, inciso XV a § 4º"
+    ],
+    "objeto_em": [
+     "Art. 69, inciso V, alínea c a inciso XIV"
+    ]
+   },
+   {
+    "linha": 6103,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "distribuidora de energia elétrica",
+     "deve garantir",
+     "privacidade do atendimento"
+    ],
+    "categoria": "entre_dispositivos",
+    "subcategoria": "distante",
+    "motivo": "sujeito e objeto só em dispositivos diferentes",
+    "sujeito_em": [
+     "Art. 367"
+    ],
+    "objeto_em": [
+     "Art. 370, inciso III a Parágrafo único"
+    ]
+   },
+   {
+    "linha": 6251,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "Unidade de Resposta Audível - URA",
+     "tempo máximo para anúncio da opção de espera para atendimento humano",
+     "45 segundos"
+    ],
+    "categoria": "entre_dispositivos",
+    "subcategoria": "mesmo_artigo",
+    "motivo": "sujeito e objeto só em dispositivos diferentes",
+    "sujeito_em": [
+     "Art. 391, caput a Parágrafo único, inciso I"
+    ],
+    "objeto_em": [
+     "Art. 391, Parágrafo único, inciso II a inciso VII"
+    ]
+   },
+   {
+    "linha": 8486,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "distribuidora",
+     "disponibiliza canal de atendimento",
+     "Agência Virtual"
+    ],
+    "categoria": "entre_dispositivos",
+    "subcategoria": "mesmo_artigo",
+    "motivo": "sujeito e objeto só em dispositivos diferentes",
+    "sujeito_em": [
+     "Anexo I (parte 10/16)",
+     "Anexo I (parte 11/16)",
+     "Anexo I (parte 13/16)"
+    ],
+    "objeto_em": [
+     "Anexo I (parte 12/16)"
+    ]
+   },
+   {
+    "linha": 9049,
+    "doc": "ren_1137_2025",
+    "tripla": [
+     "Acordo de Cessão Emergencial Prévio",
+     "prevê cláusula",
+     "seguros e indenizações"
+    ],
+    "categoria": "entre_dispositivos",
+    "subcategoria": "mesmo_artigo",
+    "motivo": "sujeito e objeto só em dispositivos diferentes",
+    "sujeito_em": [
+     "Art. 3º (item 132 da REN 956/2021, Anexo IV) (parte 2/2)",
+     "Art. 3º (item 133 da REN 956/2021, Anexo IV)"
+    ],
+    "objeto_em": [
+     "Art. 3º (itens 134, 135, 136, 137 e 138 da REN 956/2021, Anexo IV)"
+    ]
+   },
+   {
+    "linha": 9387,
+    "doc": "ren_1137_2025",
+    "tripla": [
+     "Cessão Emergencial",
+     "não configura",
+     "prestação de serviços"
+    ],
+    "categoria": "entre_dispositivos",
+    "subcategoria": "distante",
+    "motivo": "sujeito e objeto só em dispositivos diferentes",
+    "sujeito_em": [
+     "Art. 11"
+    ],
+    "objeto_em": [
+     "Art. 12"
+    ]
+   },
+   {
+    "linha": 9421,
+    "doc": "ren_1162_2026",
+    "tripla": [
+     "Resolução Normativa nº 1.162",
+     "processo administrativo",
+     "48500.904885/2020-63"
+    ],
+    "categoria": "entre_dispositivos",
+    "subcategoria": "mesmo_pai",
+    "motivo": "sujeito e objeto só em dispositivos diferentes",
+    "sujeito_em": [
+     "Epígrafe",
+     "Ementa",
+     "Art. 2º"
+    ],
+    "objeto_em": [
+     "Preâmbulo"
+    ]
+   }
+  ],
+  "localizada_homogenea": [
+   {
+    "linha": 846,
+    "doc": "prodist_modulo_1",
+    "tripla": [
+     "Medição",
+     "realizado por",
+     "equipamento de medição"
+    ],
+    "categoria": "localizada_homogenea",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "PRODIST Módulo 1",
+    "dispositivos": [
+     "item 227",
+     "item 229"
+    ]
+   },
+   {
+    "linha": 2302,
+    "doc": "prodist_modulo_8_v14",
+    "tripla": [
+     "atendimento às ocorrências emergenciais",
+     "avaliado por",
+     "indicador de atendimento às ocorrências emergenciais"
+    ],
+    "categoria": "localizada_homogenea",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "PRODIST Módulo 8 (14)",
+    "dispositivos": [
+     "item 157",
+     "item 161 (parte 1/2)"
+    ]
+   },
+   {
+    "linha": 2303,
+    "doc": "prodist_modulo_8_v14",
+    "tripla": [
+     "atendimento às ocorrências emergenciais",
+     "controlado por",
+     "indicador de atendimento às ocorrências emergenciais"
+    ],
+    "categoria": "localizada_homogenea",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "PRODIST Módulo 8 (14)",
+    "dispositivos": [
+     "item 157",
+     "item 161 (parte 1/2)"
+    ]
+   },
+   {
+    "linha": 3371,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "consumidor livre",
+     "subclasse de",
+     "consumidor"
+    ],
+    "categoria": "localizada_homogenea",
+    "status": "vigente",
+    "metodo": "exato",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "dispositivos": [
+     "Art. 2º, inciso IV-A a inciso VIII",
+     "Art. 2º, inciso IX a inciso XIV"
+    ]
+   },
+   {
+    "linha": 6222,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "distribuidora",
+     "divulgação",
+     "alteração no atendimento presencial"
+    ],
+    "categoria": "localizada_homogenea",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "dispositivos": [
+     "Art. 383",
+     "Art. 384"
+    ]
+   },
+   {
+    "linha": 7323,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "recuperação de energia consumida e não faturada",
+     "norma aplicável",
+     "art. 595"
+    ],
+    "categoria": "localizada_homogenea",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "dispositivos": [
+     "Art. 583",
+     "Art. 584"
+    ]
+   },
+   {
+    "linha": 8042,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "unidade consumidora com microgeração ou minigeração distribuída",
+     "contrato de compra de energia com",
+     "unidade consumidora do órgão público"
+    ],
+    "categoria": "localizada_homogenea",
+    "status": "vigente",
+    "metodo": "exato",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "dispositivos": [
+     "Art. 655-X, caput a § 2º, inciso III",
+     "Art. 655-X, § 2º, inciso IV a inciso V",
+     "Art. 655-X, § 2º, inciso VI a inciso VII",
+     "Art. 655-X, § 2º, inciso VIII a inciso XIII"
+    ]
+   },
+   {
+    "linha": 8707,
+    "doc": "ren_1095_2024",
+    "tripla": [
+     "Resolução Normativa nº 1.095",
+     "emissor",
+     "ANEEL"
+    ],
+    "categoria": "localizada_homogenea",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "misto",
+    "dispositivos": [
+     "Epígrafe",
+     "Art. 2º"
+    ]
+   },
+   {
+    "linha": 9428,
+    "doc": "ren_1162_2026",
+    "tripla": [
+     "Resolução Normativa nº 1.162",
+     "altera",
+     "Resolução Normativa nº 846"
+    ],
+    "categoria": "localizada_homogenea",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "misto",
+    "dispositivos": [
+     "Epígrafe",
+     "Ementa",
+     "Art. 2º",
+     "Art. 3º",
+     "Art. 4º (caput e art. 1º da REN 921/2021)"
+    ]
+   },
+   {
+    "linha": 9713,
+    "doc": "ren_1162_2026",
+    "tripla": [
+     "distribuidora",
+     "prorroga datas do CUSD",
+     "CUSD"
+    ],
+    "categoria": "localizada_homogenea",
+    "status": "vigente",
+    "metodo": "exato",
+    "atribuicao": "citado",
+    "ato_da_norma": "REN 1.000/2021",
+    "dispositivos": [
+     "Art. 12 (arts. 102 e 127 da REN 1.000/2021)",
+     "Art. 12 (arts. 149-A e 157 da REN 1.000/2021)"
+    ]
+   }
+  ],
+  "localizada_unica": [
+   {
+    "linha": 479,
+    "doc": "prodist_modulo_1",
+    "tripla": [
+     "emergência",
+     "tipo de",
+     "situação crítica"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "exato",
+    "atribuicao": "proprio",
+    "ato_da_norma": "PRODIST Módulo 1",
+    "dispositivos": [
+     "item 146"
+    ]
+   },
+   {
+    "linha": 548,
+    "doc": "prodist_modulo_1",
+    "tripla": [
+     "Energia elétrica reativa",
+     "característica",
+     "sem produzir trabalho"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "exato",
+    "atribuicao": "proprio",
+    "ato_da_norma": "PRODIST Módulo 1",
+    "dispositivos": [
+     "item 155"
+    ]
+   },
+   {
+    "linha": 655,
+    "doc": "prodist_modulo_1",
+    "tripla": [
+     "Frequência Equivalente de Interrupção por Unidade Consumidora",
+     "quantidade média de",
+     "interrupção"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "exato",
+    "atribuicao": "proprio",
+    "ato_da_norma": "PRODIST Módulo 1",
+    "dispositivos": [
+     "item 182"
+    ]
+   },
+   {
+    "linha": 1057,
+    "doc": "prodist_modulo_1",
+    "tripla": [
+     "perdas não técnicas",
+     "inclui",
+     "furto de energia"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "PRODIST Módulo 1",
+    "dispositivos": [
+     "item 267"
+    ]
+   },
+   {
+    "linha": 1284,
+    "doc": "prodist_modulo_1",
+    "tripla": [
+     "Registro de geração",
+     "envolve",
+     "repotenciação de central geradora"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "PRODIST Módulo 1",
+    "dispositivos": [
+     "item 312"
+    ]
+   },
+   {
+    "linha": 1982,
+    "doc": "prodist_modulo_8_v14",
+    "tripla": [
+     "DTTi95%",
+     "associado ao mês",
+     "mês civil do término da medição de 1.008 leituras válidas"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "PRODIST Módulo 8 (14)",
+    "dispositivos": [
+     "item 84"
+    ]
+   },
+   {
+    "linha": 2543,
+    "doc": "prodist_modulo_8_v14",
+    "tripla": [
+     "DEC global limite",
+     "considera",
+     "limites estabelecidos em resolução específica para os conjuntos da distribuidora"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "PRODIST Módulo 8 (14)",
+    "dispositivos": [
+     "item 206"
+    ]
+   },
+   {
+    "linha": 3829,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "distribuidora",
+     "deve estabelecer",
+     "data certa para entrada em vigor de normas"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "dispositivos": [
+     "Art. 20"
+    ]
+   },
+   {
+    "linha": 4497,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "disposições deste artigo",
+     "não se aplica a",
+     "modelo simplificado da CCEE para migração ao ACL"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "dispositivos": [
+     "Art. 96, § 7º a § 8º"
+    ]
+   },
+   {
+    "linha": 5379,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "modalidade tarifária horária branca",
+     "possui tarifa",
+     "tarifa de consumo"
+    ],
+    "categoria": "localizada_unica",
+    "status": "vigente",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "dispositivos": [
+     "Art. 212"
+    ]
+   }
+  ],
+  "nao_localizada": [
+   {
+    "linha": 3088,
+    "doc": "prodist_modulo_8_v14",
+    "tripla": [
+     "Anexo 8.A",
+     "assunto",
+     "faixa de classificação de tensão de regime permanente"
+    ],
+    "categoria": "nao_localizada",
+    "motivo": "sujeito e objeto não encontrados no corpo da janela"
+   },
+   {
+    "linha": 3101,
+    "doc": "prodist_modulo_8_v14",
+    "tripla": [
+     "Anexo 8.B",
+     "pertence a",
+     "Resolução Normativa nº XXX"
+    ],
+    "categoria": "nao_localizada",
+    "motivo": "sujeito e objeto não encontrados no corpo da janela"
+   },
+   {
+    "linha": 3245,
+    "doc": "prodist_modulo_8_v14",
+    "tripla": [
+     "Módulo 8 – Qualidade do fornecimento de energia elétrica",
+     "parte de",
+     "PRODIST"
+    ],
+    "categoria": "nao_localizada",
+    "motivo": "sujeito e objeto não encontrados no corpo da janela"
+   },
+   {
+    "linha": 3758,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "campanha",
+     "divulgada em",
+     "rede social da distribuidora"
+    ],
+    "categoria": "nao_localizada",
+    "motivo": "sujeito e objeto não encontrados no corpo da janela"
+   },
+   {
+    "linha": 3806,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "Seção I",
+     "tema",
+     "disposições gerais"
+    ],
+    "categoria": "nao_localizada",
+    "motivo": "sujeito e objeto não encontrados no corpo da janela"
+   },
+   {
+    "linha": 5179,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "parcela de consumo acima de 220 kWh/mês",
+     "redução tarifária",
+     "sem redução"
+    ],
+    "categoria": "nao_localizada",
+    "motivo": "sujeito e objeto não encontrados no corpo da janela"
+   },
+   {
+    "linha": 6186,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "local de protocolo",
+     "independência de",
+     "localização das instalações do consumidor e dos demais usuários"
+    ],
+    "categoria": "nao_localizada",
+    "motivo": "sujeito e objeto não encontrados no corpo da janela"
+   },
+   {
+    "linha": 6187,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "local de protocolo",
+     "independência de",
+     "localização para onde seja solicitado o serviço"
+    ],
+    "categoria": "nao_localizada",
+    "motivo": "sujeito e objeto não encontrados no corpo da janela"
+   },
+   {
+    "linha": 7966,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "período de transição do faturamento",
+     "instituído por",
+     "Lei nº14.300/2022"
+    ],
+    "categoria": "nao_localizada",
+    "motivo": "sujeito e objeto não encontrados no corpo da janela"
+   },
+   {
+    "linha": 9303,
+    "doc": "ren_1137_2025",
+    "tripla": [
+     "Seção IV Da Qualidade do Fornecimento de Energia Elétrica",
+     "tema",
+     "qualidade do fornecimento de energia elétrica"
+    ],
+    "categoria": "nao_localizada",
+    "motivo": "sujeito e objeto não encontrados no corpo da janela"
+   }
+  ],
+  "nao_vigente": [
+   {
+    "linha": 4583,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "regulador de tensão",
+     "implica",
+     "reserva de capacidade do sistema"
+    ],
+    "categoria": "localizada_unica",
+    "subcategoria": "alterado",
+    "status": "redacao_alterada",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "suporte": "obsoleto",
+    "dispositivos": [
+     "Art. 108, § 1º"
+    ]
+   },
+   {
+    "linha": 4586,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "transformador de corrente",
+     "implica",
+     "reserva de capacidade do sistema"
+    ],
+    "categoria": "localizada_unica",
+    "subcategoria": "alterado",
+    "status": "redacao_alterada",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "suporte": "obsoleto",
+    "dispositivos": [
+     "Art. 108, § 1º"
+    ]
+   },
+   {
+    "linha": 4593,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "proporcionalização",
+     "não se aplica a",
+     "instalação não relacionada com reserva de capacidade"
+    ],
+    "categoria": "localizada_unica",
+    "subcategoria": "alterado",
+    "status": "redacao_alterada",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "suporte": "obsoleto",
+    "dispositivos": [
+     "Art. 108, § 1º"
+    ]
+   },
+   {
+    "linha": 5165,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "subclasse residencial baixa renda",
+     "tarifa aplicada",
+     "modalidades do subgrupo B1, subclasse baixa renda"
+    ],
+    "categoria": "localizada_unica",
+    "subcategoria": "alterado",
+    "status": "redacao_alterada",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "suporte": "obsoleto",
+    "dispositivos": [
+     "Art. 179"
+    ]
+   },
+   {
+    "linha": 5214,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "redução tarifária",
+     "incide sobre",
+     "TE"
+    ],
+    "categoria": "localizada_unica",
+    "subcategoria": "alterado",
+    "status": "redacao_alterada",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "suporte": "obsoleto",
+    "dispositivos": [
+     "Art. 186"
+    ]
+   },
+   {
+    "linha": 5693,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "faturamento da ultrapassagem da parcela associada à injeção",
+     "base de valor",
+     "demanda contratada de injeção constante do CUSD"
+    ],
+    "categoria": "localizada_unica",
+    "subcategoria": "alterado",
+    "status": "redacao_alterada",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "suporte": "ainda_suportado",
+    "dispositivos": [
+     "Art. 294, § 1º, inciso II, alínea e"
+    ]
+   },
+   {
+    "linha": 6347,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "número de protocolo",
+     "associado a",
+     "identificação das instalações"
+    ],
+    "categoria": "localizada_unica",
+    "subcategoria": "inalterado",
+    "status": "redacao_alterada",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "suporte": "ainda_suportado",
+    "dispositivos": [
+     "Art. 403, § 1º"
+    ]
+   },
+   {
+    "linha": 6772,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "contribuição para o custeio do serviço de iluminação pública",
+     "exceção",
+     "disposição diversa na legislação e demais atos normativos do poder municipal"
+    ],
+    "categoria": "localizada_unica",
+    "subcategoria": "alterado",
+    "status": "redacao_alterada",
+    "metodo": "exato",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "suporte": "obsoleto",
+    "dispositivos": [
+     "Art. 476, § 3º"
+    ]
+   },
+   {
+    "linha": 8176,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "Programa Minha Casa, Minha Vida",
+     "regido por",
+     "Lei nº 11.977, de 7 de julho de 2009"
+    ],
+    "categoria": "localizada_unica",
+    "subcategoria": "revogado",
+    "status": "revogado",
+    "metodo": "tokens",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "suporte": "ainda_suportado",
+    "dispositivos": [
+     "Art. 667"
+    ]
+   },
+   {
+    "linha": 8177,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "Programa Minha Casa, Minha Vida",
+     "regido por",
+     "Decreto nº 7.499, de 16 de junho de 2011"
+    ],
+    "categoria": "localizada_unica",
+    "subcategoria": "revogado",
+    "status": "revogado",
+    "metodo": "exato",
+    "atribuicao": "proprio",
+    "ato_da_norma": "REN 1.000/2021",
+    "suporte": "ainda_suportado",
+    "dispositivos": [
+     "Art. 667"
+    ]
+   }
+  ],
+  "parcial": [
+   {
+    "linha": 22,
+    "doc": "prodist_modulo_1",
+    "tripla": [
+     "Acordo operativo",
+     "estabelece",
+     "procedimento"
+    ],
+    "categoria": "parcial",
+    "motivo": "objeto não encontrado no corpo da janela",
+    "sujeito_em": [
+     "item 7"
+    ],
+    "objeto_em": []
+   },
+   {
+    "linha": 107,
+    "doc": "prodist_modulo_1",
+    "tripla": [
+     "Barramento de subestação",
+     "composição",
+     "barra"
+    ],
+    "categoria": "parcial",
+    "motivo": "objeto não encontrado no corpo da janela",
+    "sujeito_em": [
+     "item 29",
+     "item 30"
+    ],
+    "objeto_em": []
+   },
+   {
+    "linha": 1551,
+    "doc": "prodist_modulo_1",
+    "tripla": [
+     "Tensão contratada",
+     "unidade de medida",
+     "quilovolt"
+    ],
+    "categoria": "parcial",
+    "motivo": "objeto não encontrado no corpo da janela",
+    "sujeito_em": [
+     "item 369",
+     "item 373"
+    ],
+    "objeto_em": []
+   },
+   {
+    "linha": 1972,
+    "doc": "prodist_modulo_8_v14",
+    "tripla": [
+     "intervalo adicional de medição",
+     "finalidade",
+     "obtenção de 1.008 leituras válidas"
+    ],
+    "categoria": "parcial",
+    "motivo": "objeto não encontrado no corpo da janela",
+    "sujeito_em": [
+     "item 80"
+    ],
+    "objeto_em": []
+   },
+   {
+    "linha": 2263,
+    "doc": "prodist_modulo_8_v14",
+    "tripla": [
+     "distribuidora",
+     "recomenda ao usuário perturbador",
+     "ação a ser desenvolvida"
+    ],
+    "categoria": "parcial",
+    "motivo": "objeto não encontrado no corpo da janela",
+    "sujeito_em": [
+     "item 131 (parte 1/3)",
+     "item 131 (parte 2/3)",
+     "Tabela 11 (item 131)"
+    ],
+    "objeto_em": []
+   },
+   {
+    "linha": 3561,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "posto tarifário ponta",
+     "exceção",
+     "domingo"
+    ],
+    "categoria": "parcial",
+    "motivo": "objeto não encontrado no corpo da janela",
+    "sujeito_em": [
+     "Art. 2º, inciso XXXVIII, alínea a",
+     "Art. 2º, inciso XXXVIII, alínea a a inciso XLII"
+    ],
+    "objeto_em": []
+   },
+   {
+    "linha": 4046,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "canal de atendimento",
+     "finalidade",
+     "solução de dúvidas com o setor de elaboração de normas e padrões técnicos"
+    ],
+    "categoria": "parcial",
+    "motivo": "sujeito não encontrado no corpo da janela",
+    "sujeito_em": [],
+    "objeto_em": [
+     "Art. 55"
+    ]
+   },
+   {
+    "linha": 6361,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "resposta da distribuidora",
+     "característica",
+     "clareza"
+    ],
+    "categoria": "parcial",
+    "motivo": "objeto não encontrado no corpo da janela",
+    "sujeito_em": [
+     "Art. 403, § 1º a § 5º",
+     "Art. 406",
+     "Art. 410"
+    ],
+    "objeto_em": []
+   },
+   {
+    "linha": 8490,
+    "doc": "ren_1000_2021_consolidada",
+    "tripla": [
+     "distribuidora",
+     "informa ao consumidor",
+     "razão de indeferimento"
+    ],
+    "categoria": "parcial",
+    "motivo": "objeto não encontrado no corpo da janela",
+    "sujeito_em": [
+     "Anexo I (parte 10/16)",
+     "Anexo I (parte 11/16)",
+     "Anexo I (parte 13/16)"
+    ],
+    "objeto_em": []
+   },
+   {
+    "linha": 8834,
+    "doc": "ren_1095_2024",
+    "tripla": [
+     "distribuidora de energia elétrica",
+     "prazo de adequação",
+     "padronização nacional do número de identificação da unidade consumidora"
+    ],
+    "categoria": "parcial",
+    "motivo": "sujeito não encontrado no corpo da janela",
+    "sujeito_em": [],
+    "objeto_em": [
+     "Art. 14"
+    ]
+   }
+  ]
+ },
+ "estratos": {
+  "citado": 723,
+  "entre_dispositivos|distante": 72,
+  "localizada_homogenea": 970,
+  "localizada_unica|exato": 3424,
+  "localizada_unica|tokens": 3099,
+  "nao_localizada": 40,
+  "nao_vigente": 37,
+  "parcial": 989
+ },
+ "validacao": {
+  "criterios": {
+   "nao_vigente": "o chunk citado contém sujeito e objeto e permite ler a relação, e a subcategoria (alterado/inalterado/revogado) confere com as redações",
+   "citado": "o chunk citado sustenta a tripla e o fato está no texto citado do ato alterado",
+   "localizada_unica|exato": "o chunk citado contém sujeito e objeto e permite ler a relação",
+   "localizada_unica|tokens": "o chunk citado contém sujeito e objeto e permite ler a relação",
+   "localizada_homogenea": "algum dos chunks candidatos sustenta a tripla",
+   "entre_dispositivos|distante": "nenhum dispositivo isolado sustenta a tripla (ligação real entre dispositivos)",
+   "parcial": "nenhum chunk do corpo sustenta a tripla (a não localização não é falha do casamento)",
+   "nao_localizada": "nenhum chunk do corpo sustenta a tripla (a não localização não é falha do casamento)"
+  },
+  "citado": {
+   "rotulados": 15,
+   "corretos": 15,
+   "precisao": 1.0,
+   "ic95": [
+    0.796,
+    1.0
+   ],
+   "tamanho_estrato": 723,
+   "exaustivo": false
+  },
+  "entre_dispositivos|distante": {
+   "rotulados": 15,
+   "corretos": 2,
+   "precisao": 0.133,
+   "ic95": [
+    0.037,
+    0.379
+   ],
+   "tamanho_estrato": 72,
+   "exaustivo": false
+  },
+  "localizada_homogenea": {
+   "rotulados": 15,
+   "corretos": 15,
+   "precisao": 1.0,
+   "ic95": [
+    0.796,
+    1.0
+   ],
+   "tamanho_estrato": 970,
+   "exaustivo": false
+  },
+  "localizada_unica|exato": {
+   "rotulados": 15,
+   "corretos": 15,
+   "precisao": 1.0,
+   "ic95": [
+    0.796,
+    1.0
+   ],
+   "tamanho_estrato": 3424,
+   "exaustivo": false
+  },
+  "localizada_unica|tokens": {
+   "rotulados": 15,
+   "corretos": 15,
+   "precisao": 1.0,
+   "ic95": [
+    0.796,
+    1.0
+   ],
+   "tamanho_estrato": 3099,
+   "exaustivo": false
+  },
+  "nao_localizada": {
+   "rotulados": 40,
+   "corretos": 8,
+   "precisao": 0.2,
+   "ic95": [
+    0.105,
+    0.348
+   ],
+   "tamanho_estrato": 40,
+   "exaustivo": true
+  },
+  "nao_vigente": {
+   "rotulados": 37,
+   "corretos": 35,
+   "precisao": 0.946,
+   "ic95": [
+    0.823,
+    0.985
+   ],
+   "tamanho_estrato": 37,
+   "exaustivo": true
+  },
+  "parcial": {
+   "rotulados": 15,
+   "corretos": 1,
+   "precisao": 0.067,
+   "ic95": [
+    0.012,
+    0.298
+   ],
+   "tamanho_estrato": 989,
+   "exaustivo": false
+  }
+ }
+}

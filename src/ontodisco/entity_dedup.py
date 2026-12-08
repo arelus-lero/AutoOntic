@@ -52,23 +52,33 @@ import re
 import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Optional
+
+import numpy as np
 
 from src.ontodisco.utils.dedup_base import (
     CanonicalItem,
     ContrieverEmbedder,
     DeduplicationResult,
+    bind_verdict_cache,
     cluster_hdbscan,
+    configure_verify_hooks,
     normalize_label,
     verify_clusters_with_llm,
 )
 from src.ontodisco.hierarchy_induction import ancestor_path, lowest_common_ancestor
+from src.ontodisco.literals import is_literal_entity
 
 if TYPE_CHECKING:
     from src.ontodisco.type_dedup import TypeDeduplicationResult
     from src.ontodisco.hierarchy_induction import TypeHierarchy
 
 logger = logging.getLogger(__name__)
+
+# One shared embedding model; Stage C buckets may run in parallel threads.
+_EMBED_LOCK = threading.Lock()
 
 _COMPOUND_RE = re.compile(r'^(.+?)\s*\[(.+?)\]$')
 
@@ -226,6 +236,25 @@ def _run_two_stage_partition(
     return merged
 
 
+ENTITY_EMBEDDING_TEXTS = ("label_type", "label", "label_bracket")
+
+
+def entity_embedding_text(name: str, type_label: str, form: str = "label_type") -> str:
+    """Text embedded for one entity. ``label_type`` ("tarifa tusd tarifa", the
+    historical default), ``label`` (name only) or ``label_bracket``
+    ("tarifa tusd [tarifa]"). The pt_aneel_rag clusters grouped by the shape
+    of the label, type included, rather than its meaning (laudo, crítica 7);
+    compare the forms with scripts/calibrate_embedding_thresholds.py
+    --entity-text before changing the default."""
+    if form == "label":
+        return name
+    if form == "label_bracket":
+        return f"{name} [{type_label}]"
+    if form != "label_type":
+        raise ValueError(f"Unknown entity embedding text form {form!r}; expected one of {ENTITY_EMBEDDING_TEXTS}")
+    return f"{name} {type_label}"
+
+
 def _run_partition_merge_rounds(
     unique_compound_labels: list[str],
     embedder: ContrieverEmbedder,
@@ -237,8 +266,14 @@ def _run_partition_merge_rounds(
     partition_type_label: str,
     max_workers: int = 8,
     max_cluster_size: int = 40,
+    min_round_reduction: float = 0.0,
+    cross_type_only: bool = False,
+    embedding_text: str = "label_type",
 ) -> list[tuple[str, set[str]]]:
     """
+    cross_type_only (Stage C): candidate pairs must have different type
+    labels; same-type pairs were already judged in Stage A.
+
     Repeatedly embed -> HDBSCAN-cluster -> LLM-verify the current pool of
     entities within ONE parent partition (all candidates here already share
     the hard parent-key gate -- see module docstring), folding merged groups
@@ -262,13 +297,24 @@ def _run_partition_merge_rounds(
         pool.append(_EntityPoolItem(label=name, type_label=type_label,
                                      normalized_members={compound}))
 
+    # Only merged items change text between rounds; re-embed just those.
+    vectors: dict[str, np.ndarray] = {}
     for round_num in range(1, max_merge_rounds + 1):
         if len(pool) < 2:
             break
 
-        texts = [f"{item.label} {item.type_label}" for item in pool]
-        embeddings = embedder.embed(texts, batch_size=embed_batch_size)
-        cluster_labels = cluster_hdbscan(embeddings, threshold=similarity_threshold)
+        texts = [entity_embedding_text(item.label, item.type_label, embedding_text) for item in pool]
+        missing = list(dict.fromkeys(t for t in texts if t not in vectors))
+        if missing:
+            with _EMBED_LOCK:
+                fresh = embedder.embed(missing, batch_size=embed_batch_size)
+            vectors.update(zip(missing, fresh))
+        embeddings = np.stack([vectors[t] for t in texts])
+        if cross_type_only:
+            cluster_labels = cluster_hdbscan(embeddings, threshold=similarity_threshold,
+                                             groups_key=[item.type_label for item in pool])
+        else:
+            cluster_labels = cluster_hdbscan(embeddings, threshold=similarity_threshold)
 
         clusters_by_str: dict[int, list[str]] = defaultdict(list)
         str_to_index: dict[str, int] = {}
@@ -285,6 +331,7 @@ def _run_partition_merge_rounds(
         verified_groups = verify_clusters_with_llm(
             clusters_by_str, llm_extractor, surface_form_type="entity",
             max_workers=max_workers, max_cluster_size=max_cluster_size,
+            member_embeddings={f"{item.label} [{item.type_label}]": embeddings[i] for i, item in enumerate(pool)},
         )
 
         next_pool: list[_EntityPoolItem] = []
@@ -329,11 +376,18 @@ def _run_partition_merge_rounds(
             ))
 
         progressed = len(next_pool) < len(pool)
+        reduction = 1 - len(next_pool) / len(pool)
         logger.info(
             "Partition merge round %d: %d -> %d entities", round_num, len(pool), len(next_pool),
         )
         pool = next_pool
         if not progressed:
+            break
+        if reduction < min_round_reduction:
+            # Later rounds re-embed and re-verify the whole pool for a few
+            # merges; stop once a round's yield drops below the floor.
+            logger.info("Partition merge round %d: reduction %.2f%% < %.2f%%, stopping",
+                        round_num, 100 * reduction, 100 * min_round_reduction)
             break
     else:
         logger.info("Partition merge reached max_merge_rounds=%d, stopping", max_merge_rounds)
@@ -350,6 +404,7 @@ class CanonicalEntity(CanonicalItem):
     """One canonical entity after deduplication, with its class assignment."""
     type_ids: set[str] = field(default_factory=set)
     primary_type_id: Optional[str] = None
+    is_literal: bool = False  # a typed value (date, amount, index...) kept out of deduplication
     # Single-representative-type convenience field on top of type_ids: the
     # lowest common ancestor of type_ids in the induced TypeHierarchy (None
     # if type_ids is empty, or if the observed types don't share one --
@@ -541,9 +596,15 @@ def _reconcile_via_synthetic_labels(
     llm_extractor,
     *,
     partition_type_label: str,
+    phase1_store: Optional[dict] = None,
+    save_progress=None,
     **round_kwargs,
 ) -> list[tuple[str, set[str]]]:
-    """Re-enter the merge machinery on synthetic compound labels built from
+    """phase1_store (optional, persisted by the caller via save_progress)
+    keeps Phase 1's survivors so a crash in Phase 2 does not repeat Phase 1's
+    LLM calls on resume.
+
+    Re-enter the merge machinery on synthetic compound labels built from
     already-merged group names, each tagged with its OWN representative
     type -- identical in shape to _run_two_stage_partition's Stage B,
     generalized to run on arbitrary group lists.
@@ -572,6 +633,19 @@ def _reconcile_via_synthetic_labels(
         # bracketed label produces a double bracket, not a parse error.
         return _parse_compound(label)[0]
 
+    if phase1_store is not None and "survivors" in phase1_store:
+        logger.info("Stage C phase 1 restored from progress (%d survivors)", len(phase1_store["survivors"]))
+        phase1_survivors = phase1_store["survivors"]
+    else:
+        phase1_survivors = _same_name_phase(groups, bare, llm_extractor, partition_type_label, round_kwargs)
+        if phase1_store is not None:
+            phase1_store["survivors"] = phase1_survivors
+            if save_progress is not None:
+                save_progress()
+    return _embedding_phase(phase1_survivors, bare, embedder, llm_extractor, partition_type_label, round_kwargs)
+
+
+def _same_name_phase(groups, bare, llm_extractor, partition_type_label, round_kwargs):
     by_name: dict[str, list[tuple[str, list[str], str]]] = defaultdict(list)
     for g in groups:
         by_name[normalize_label(bare(g[0]))].append(g)
@@ -581,7 +655,9 @@ def _reconcile_via_synthetic_labels(
     compound_to_group: dict[str, tuple[str, list[str], str]] = {}
     cluster_idx = 0
     for name, same_name_groups in by_name.items():
-        if len(same_name_groups) < 2:
+        # Same name AND same type: Stage A already compared these (and kept
+        # them apart); only a cross-type same-name set is a new question.
+        if len(same_name_groups) < 2 or len({t or "" for _, _, t in same_name_groups}) == 1:
             phase1_survivors.extend(same_name_groups)
             continue
         compounds = []
@@ -619,7 +695,10 @@ def _reconcile_via_synthetic_labels(
                 # situation (never an arbitrary alphabetical pick).
                 rep = merged_types.pop() if len(merged_types) == 1 else partition_type_label
                 phase1_survivors.append((canonical_label, sorted(merged_members), rep))
+    return phase1_survivors
 
+
+def _embedding_phase(phase1_survivors, bare, embedder, llm_extractor, partition_type_label, round_kwargs):
     # Phase 2: embedding-driven pass over whatever Phase 1 left untouched.
     synthetic_input: list[str] = []
     back: dict[str, set[str]] = {}
@@ -681,10 +760,16 @@ def _recursive_hierarchy_partition(
         _, _, rep_type = g
         buckets[_hierarchy_bucket(rep_type, hierarchy, anchor)].append(g)
     if len(buckets) <= 1:
-        # Every member sits at the exact same depth relative to anchor --
-        # the hierarchy can't split this further. Let the LLM-verify step's
-        # own max_cluster_size chunking (dedup_base.verify_clusters_with_llm)
-        # be the last-resort fallback rather than looping forever.
+        (only_key,) = buckets
+        if only_key is not None:
+            # Everything descends through ONE child of anchor (always the case
+            # at the top: a component is one root-tree). That is no reason to
+            # stop -- descend into it. only_key is a strict descendant of
+            # anchor, so this terminates.
+            return _recursive_hierarchy_partition(groups, hierarchy, max_size, only_key)
+        # Every member's type IS the anchor -- the hierarchy can't split this
+        # further. Let clustering + the LLM-verify step's own max_cluster_size
+        # chunking (dedup_base.verify_clusters_with_llm) handle it.
         return [groups]
     result: list[list[tuple[str, list[str], str]]] = []
     for child_anchor, bucket in buckets.items():
@@ -708,8 +793,19 @@ def _reconcile_cross_type_entities(
     max_merge_rounds: int,
     max_parallel_workers: int,
     max_cluster_size: int,
+    min_round_reduction: float = 0.0,
+    progress: Optional[dict] = None,
+    save_progress=None,
+    bucket_workers: int = 1,
+    stage_c_max_merge_rounds: Optional[int] = None,
+    stage_c_max_workers: Optional[int] = None,
+    embedding_text: str = "label_type",
 ) -> list[tuple[str, list[str]]]:
-    """Stage C entry point -- see module comment above. Runs on Stage A/B's
+    """bucket_workers: Stage C buckets run concurrently; stage_c_max_merge_rounds
+    / stage_c_max_workers override the Stage A/B values here (None = same).
+    Only pairs of DIFFERENT types are candidates in the embedding phase.
+
+    Stage C entry point -- see module comment above. Runs on Stage A/B's
     OUTPUT (already-merged groups, a much smaller pool than raw mentions),
     grouped into hierarchy-connected components (by shared root -- entities
     in disconnected trees are never even considered together, satisfying
@@ -739,12 +835,22 @@ def _reconcile_cross_type_entities(
 
     round_kwargs = dict(
         similarity_threshold=similarity_threshold, embed_batch_size=embed_batch_size,
-        max_merge_rounds=max_merge_rounds, max_workers=max_parallel_workers,
-        max_cluster_size=max_cluster_size,
+        max_merge_rounds=stage_c_max_merge_rounds or max_merge_rounds,
+        max_workers=stage_c_max_workers or max_parallel_workers,
+        max_cluster_size=max_cluster_size, min_round_reduction=min_round_reduction,
+        cross_type_only=True, embedding_text=embedding_text,
     )
+    if save_progress is None:
+        save_progress = lambda: None  # noqa: E731
+    progress_lock = threading.Lock()
+    done_roots = progress.setdefault("stage_c", {}) if progress is not None else {}
 
     final_groups: list[tuple[str, list[str]]] = list(untyped)
     for root, groups in by_root.items():
+        if root in done_roots:
+            final_groups.extend(done_roots[root])
+            continue
+        root_start = len(final_groups)
         if len(groups) == 1:
             label, members, _ = groups[0]
             final_groups.append((label, members))
@@ -761,28 +867,77 @@ def _reconcile_cross_type_entities(
             t = type_vocab.types.get(rep_tid)
             return t.canonical_label if t else root_label
 
-        bucket_survivors: list[tuple[str, list[str], str]] = []
-        for bucket in buckets:
-            if len(bucket) < 2:
-                bucket_survivors.extend(bucket)
+        # Per-bucket and stitch-phase-1 results are kept in the progress
+        # pickle, keyed by exact content, so a crash inside a big root costs
+        # at most the bucket/phase in flight (a 58k-group root once lost
+        # ~2.5 h of Phase 1 LLM calls to an out-of-memory error).
+        partial = progress.setdefault("stage_c_partial", {}) if progress is not None else {}
+        results: dict[int, list[tuple[str, list[str], str]]] = {}
+        pending: list[tuple[int, tuple, list]] = []
+        for i, bucket in enumerate(buckets):
+            if len(bucket) < 2 or len({rep for _, _, rep in bucket}) == 1:
+                # A single-type bucket is exactly what Stage A already
+                # deduplicated (same type, same machinery); redoing it costs
+                # LLM calls for no new candidate. Its groups still reach the
+                # cross-type stitch below, where same-name pairs across types
+                # are forced together.
+                results[i] = list(bucket)
                 continue
+            key = ("bucket", root, tuple(sorted((label, tuple(members)) for label, members, _ in bucket)))
+            if key in partial:
+                results[i] = partial[key]
+            else:
+                pending.append((i, key, bucket))
+
+        def run_bucket(i: int, key: tuple, bucket: list) -> None:
+            logger.info("Stage C bucket %d/%d under %r (%d group(s))",
+                        i + 1, len(buckets), root_label, len(bucket))
             rep_types_in_bucket = {rep for _, _, rep in bucket if rep}
             bucket_anchor = lowest_common_ancestor(rep_types_in_bucket, hierarchy) if rep_types_in_bucket else None
             bucket_label = label_of(bucket_anchor) if bucket_anchor else root_label
             synth_input = [(label, members, label_of(rep_tid)) for label, members, rep_tid in bucket]
-            for label, members in _reconcile_via_synthetic_labels(
-                synth_input, embedder, llm_extractor, partition_type_label=bucket_label, **round_kwargs,
-            ):
-                bucket_survivors.append((label, sorted(members), rep_type_of(list(members)) or bucket[0][2]))
+            done = [
+                (label, sorted(members), rep_type_of(list(members)) or bucket[0][2])
+                for label, members in _reconcile_via_synthetic_labels(
+                    synth_input, embedder, llm_extractor, partition_type_label=bucket_label, **round_kwargs,
+                )
+            ]
+            results[i] = done
+            if progress is not None:
+                with progress_lock:
+                    partial[key] = done
+                save_progress()
+
+        # Buckets are independent; most hold a few clusters, so one at a time
+        # leaves the LLM workers idle. Concurrency of the LLM calls themselves
+        # stays bounded by the verify hooks' gate (see deduplicate_entities).
+        if bucket_workers > 1 and len(pending) > 1:
+            with ThreadPoolExecutor(max_workers=bucket_workers) as pool:
+                for future in [pool.submit(run_bucket, *p) for p in pending]:
+                    future.result()
+        else:
+            for p in pending:
+                run_bucket(*p)
+        bucket_survivors = [g for i in range(len(buckets)) for g in results[i]]
 
         if len(bucket_survivors) > 1:
             stitch_input = [(label, members, label_of(rep_tid)) for label, members, rep_tid in bucket_survivors]
+            stitch_key = ("stitch_phase1", root,
+                          tuple(sorted((label, tuple(members)) for label, members, _ in bucket_survivors)))
+            phase1_store = partial.setdefault(stitch_key, {}) if progress is not None else None
+            logger.info("Stage C stitching %d survivor(s) under %r", len(stitch_input), root_label)
             for label, members in _reconcile_via_synthetic_labels(
-                stitch_input, embedder, llm_extractor, partition_type_label=root_label, **round_kwargs,
+                stitch_input, embedder, llm_extractor, partition_type_label=root_label,
+                phase1_store=phase1_store, save_progress=save_progress, **round_kwargs,
             ):
                 final_groups.append((label, sorted(members)))
         else:
             final_groups.extend((label, members) for label, members, _ in bucket_survivors)
+        if progress is not None:
+            done_roots[root] = final_groups[root_start:]
+            for k in [k for k in partial if k[1] == root]:
+                del partial[k]   # superseded by the finished root
+            save_progress()
 
     return final_groups
 
@@ -794,6 +949,8 @@ def deduplicate_entities(
     llm_extractor,
     *,
     contriever_model: str = "facebook/contriever",
+    embedding_pooling: Optional[str] = None,
+    embedding_prefix: Optional[str] = None,
     similarity_threshold: float = 0.85,
     embed_batch_size: int = 64,
     device: str = None,
@@ -801,6 +958,13 @@ def deduplicate_entities(
     max_parallel_workers: int = 8,
     max_cluster_size: int = 40,
     include_qualifiers: bool = True,
+    min_round_reduction: float = 0.0,
+    progress_path=None,
+    stage_c_bucket_workers: int = 1,
+    stage_c_max_merge_rounds: Optional[int] = None,
+    stage_c_max_workers: Optional[int] = None,
+    literals_bypass: bool = True,
+    embedding_text: str = "label_type",
 ) -> EntityDeduplicationResult:
     """
     Full entity name deduplication with type-aware compound labels and
@@ -849,17 +1013,73 @@ def deduplicate_entities(
     unique_labels = sorted(normalized_to_raws.keys())
     logger.info("After normalisation: %d unique compound entity labels", len(unique_labels))
 
-    embedder = ContrieverEmbedder(model_name=contriever_model, device=device)
+    embedder = ContrieverEmbedder(
+        model_name=contriever_model, device=device,
+        pooling=embedding_pooling, prefix=embedding_prefix,
+    )
 
     # ── Partition by parent-key (hard gate), then run merge rounds
     #    independently WITHIN each partition ─────────────────────────────────
+    # Typed values ("0.0578 [índice]", "30 dias [prazo]") are not entities to
+    # resolve: each stays its own item and skips clustering and Stage C.
+    literal_groups: list[tuple[str, list[str]]] = []
+    if literals_bypass:
+        for norm_label in unique_labels:
+            name, type_label = _parse_compound(norm_label)
+            if is_literal_entity(name, type_label):
+                literal_groups.append((name, [norm_label]))
+        if literal_groups:
+            logger.info("%d typed-value label(s) kept out of entity deduplication", len(literal_groups))
+    literal_labels = {members[0] for _, members in literal_groups}
+
     partitions: dict[tuple, list[str]] = defaultdict(list)
     for norm_label in unique_labels:
+        if norm_label in literal_labels:
+            continue
         type_id = type_id_by_normalized_compound[norm_label]
         partitions[_parent_key(type_id, hierarchy)].append(norm_label)
 
+    # Partial progress (resume): finished partitions and Stage C roots are
+    # kept in a side pickle keyed by their exact member list, so a restart
+    # replays them for free and only recomputes unfinished work.
+    import os, pickle, tempfile
+    from pathlib import Path as _Path
+    progress_file = _Path(progress_path) if progress_path else None
+    progress: Optional[dict] = None
+    if progress_file is not None:
+        progress = {}
+        if progress_file.exists():
+            with open(progress_file, "rb") as f:
+                progress = pickle.load(f)
+            logger.info("Entity progress restored: %d partition(s), %d Stage C root(s)",
+                        len(progress.get("partitions", {})), len(progress.get("stage_c", {})))
+
+    save_lock = threading.Lock()
+
+    def save_progress() -> None:
+        if progress_file is None:
+            return
+        # Called from several threads (parallel Stage C buckets, verify
+        # checkpoints): serialize, and pickle shallow copies of the top-level
+        # dicts (dict copies are atomic under the GIL) so a concurrent insert
+        # cannot break the dump.
+        with save_lock:
+            snapshot = {k: dict(v) if isinstance(v, dict) else v for k, v in progress.items()}
+            fd, tmp = tempfile.mkstemp(dir=progress_file.parent)
+            try:
+                with os.fdopen(fd, "wb") as f:
+                    pickle.dump(snapshot, f)
+                os.replace(tmp, progress_file)
+            finally:
+                _Path(tmp).unlink(missing_ok=True)
+
+    done_partitions = progress.setdefault("partitions", {}) if progress is not None else {}
     all_verified_groups: list[tuple[str, list[str]]] = []
     for partition_key, members in partitions.items():
+        cache_key = (partition_key, tuple(members))
+        if cache_key in done_partitions:
+            all_verified_groups.extend(done_partitions[cache_key])
+            continue
         if len(members) == 1:
             # A singleton "group" never goes through _run_partition_merge_rounds
             # (nothing to verify), so nothing ever strips the [type] bracket
@@ -889,9 +1109,14 @@ def deduplicate_entities(
             max_merge_rounds=max_merge_rounds,
             max_workers=max_parallel_workers,
             max_cluster_size=max_cluster_size,
+            min_round_reduction=min_round_reduction,
+            embedding_text=embedding_text,
         )
-        for canonical_label, normalized_members in partition_groups:
-            all_verified_groups.append((canonical_label, sorted(normalized_members)))
+        finished = [(label, sorted(m)) for label, m in partition_groups]
+        all_verified_groups.extend(finished)
+        if progress is not None:
+            done_partitions[cache_key] = finished
+            save_progress()
 
     logger.info(
         "Entity merge rounds complete across %d parent-partitions: %d unique labels -> %d groups",
@@ -899,17 +1124,49 @@ def deduplicate_entities(
     )
 
     before_stage_c = len(all_verified_groups)
-    all_verified_groups = _reconcile_cross_type_entities(
-        all_verified_groups, type_id_by_normalized_compound, type_vocab, hierarchy,
-        embedder, llm_extractor,
-        similarity_threshold=similarity_threshold, embed_batch_size=embed_batch_size,
-        max_merge_rounds=max_merge_rounds, max_parallel_workers=max_parallel_workers,
-        max_cluster_size=max_cluster_size,
+    if progress is not None:
+        # LLM verdicts survive a crash: the verifier's cache IS a dict inside
+        # the progress pickle, saved with it (and every 200 calls below).
+        bind_verdict_cache(llm_extractor, progress.setdefault("verdicts", {}))
+        logger.info("Stage C: %d cached LLM verdict(s) available", len(progress["verdicts"]))
+    configure_verify_hooks(
+        max_concurrent_calls=max(max_parallel_workers, stage_c_max_workers or 0),
+        checkpoint=save_progress if progress is not None else None,
     )
+    try:
+        all_verified_groups = _reconcile_cross_type_entities(
+            all_verified_groups, type_id_by_normalized_compound, type_vocab, hierarchy,
+            embedder, llm_extractor,
+            similarity_threshold=similarity_threshold, embed_batch_size=embed_batch_size,
+            max_merge_rounds=max_merge_rounds, max_parallel_workers=max_parallel_workers,
+            max_cluster_size=max_cluster_size, min_round_reduction=min_round_reduction,
+            progress=progress, save_progress=save_progress,
+            bucket_workers=stage_c_bucket_workers,
+            stage_c_max_merge_rounds=stage_c_max_merge_rounds,
+            stage_c_max_workers=stage_c_max_workers,
+            embedding_text=embedding_text,
+        )
+    finally:
+        configure_verify_hooks()
     logger.info(
         "Stage C (cross-type reconciliation): %d -> %d groups",
         before_stage_c, len(all_verified_groups),
     )
+    if literal_labels:
+        # Stage C progress is keyed by root only: a pickle written before the
+        # literal bypass (or with literals_bypass=False) restores groups that
+        # still hold literal labels, which would then exist twice.
+        cleaned: list[tuple[str, list[str]]] = []
+        dropped = 0
+        for canonical, members in all_verified_groups:
+            kept = [m for m in members if m not in literal_labels]
+            dropped += len(members) - len(kept)
+            if kept:
+                cleaned.append((canonical if canonical not in literal_labels else kept[0], kept))
+        if dropped:
+            logger.info("Removed %d typed-value label(s) from restored entity groups", dropped)
+        all_verified_groups = cleaned
+    all_verified_groups = list(all_verified_groups) + literal_groups
 
     # ── Build result (mirrors dedup_base.deduplicate()'s Step 5) ────────────
     def _build_entity(item_id, canonical_label, surface_forms, count_per_normalized,
@@ -930,6 +1187,7 @@ def deduplicate_entities(
             surface_form_counts=surface_form_counts,
             type_ids=assigned_type_ids,
             primary_type_id=primary_type_id,
+            is_literal=any(_normalize_compound(sf) in literal_labels for sf in surface_forms),
         )
 
     items: dict[str, CanonicalEntity] = {}

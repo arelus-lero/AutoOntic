@@ -1,0 +1,1131 @@
+{
+ "prodist_modulo_1": [],
+ "prodist_modulo_8": [
+  {
+   "tabela": "1",
+   "legenda": "Tabela 1 – Indicadores de distorções harmônicas",
+   "paginas": [
+    9,
+    9
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "2",
+   "legenda": "Tabela 2 – Limites das distorções harmônicas totais (em % da tensão fundamental)",
+   "paginas": [
+    10,
+    12
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "3",
+   "legenda": "Tabela 3 – Limites para o indicador de desequilíbrio de tensão",
+   "paginas": [
+    13,
+    13
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "4",
+   "legenda": "Tabela 4 – Limites para flutuação de tensão",
+   "paginas": [
+    14,
+    14
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 0.931,
+   "avisos": []
+  },
+  {
+   "tabela": "5",
+   "legenda": "Tabela 5 – Classificação das Variações de Tensão de Curta Duração – VTCD",
+   "paginas": [
+    15,
+    15
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "6",
+   "legenda": "Tabela 6 – Estratificação dos parâmetros amplitude e duração para contabilização de eventos de VTCD",
+   "paginas": [
+    16,
+    16
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "7",
+   "legenda": "Tabela 7 – Estratificação das VTCD com base nos níveis de sensibilidade das diversas cargas",
+   "paginas": [
+    17,
+    17
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "8",
+   "legenda": "Tabela 8 – Fatores de ponderação e Fator de Impacto Base de acordo com a tensão nominal (Vn)",
+   "paginas": [
+    17,
+    18
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "9",
+   "legenda": "Tabela 9 – Dimensão da amostra trimestral de 2021",
+   "paginas": [
+    22,
+    22
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 0.977,
+   "avisos": []
+  },
+  {
+   "tabela": "10",
+   "legenda": "Tabela 10 – Dimensão da amostra trimestral a partir do ano 2022",
+   "paginas": [
+    23,
+    23
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "11",
+   "legenda": "Tabela 11 – Detalhamento dos eventos de VTCD registrados no período de monitoração",
+   "paginas": [
+    30,
+    30
+   ],
+   "modo": "linearizada",
+   "sobreposicao_raw_layout": 0.857,
+   "avisos": [
+    "texto -layout diverge do raw (sobreposição 0.86); mantida linearizada"
+   ]
+  },
+  {
+   "tabela": "12",
+   "legenda": "Tabela 12 – Limites dos indicadores de continuidade anuais, trimestrais e mensais por ponto de conexão e tensão",
+   "paginas": [
+    55,
+    55
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "13",
+   "legenda": "Tabela 13 – Percentis de referência para estabelecer os valores máximos permitidos para os limites de FER",
+   "paginas": [
+    65,
+    65
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "14",
+   "legenda": "Tabela 14 – Valores de referência a serem calculados a partir do histórico das distribuidoras",
+   "paginas": [
+    65,
+    65
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "1",
+   "legenda": "Tabela 1 – Pontos de conexão em Tensão Nominal igual ou superior a 230 kV",
+   "paginas": [
+    72,
+    72
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "2",
+   "legenda": "Tabela 2 – Pontos de conexão em Tensão Nominal igual ou superior a 69 kV e inferior a 230 kV",
+   "paginas": [
+    72,
+    72
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "3",
+   "legenda": "Tabela 3 – Pontos de conexão em Tensão Nominal superior a 2,3 kV e inferior a 69 kV",
+   "paginas": [
+    72,
+    72
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "4",
+   "legenda": "Tabela 4 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (220/127)",
+   "paginas": [
+    72,
+    72
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "5",
+   "legenda": "Tabela 5 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (380/220)",
+   "paginas": [
+    72,
+    72
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "6",
+   "legenda": "Tabela 6 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (254/127)",
+   "paginas": [
+    72,
+    73
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "7",
+   "legenda": "Tabela 7 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (440/220)",
+   "paginas": [
+    73,
+    73
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "8",
+   "legenda": "Tabela 8 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (208/120)",
+   "paginas": [
+    73,
+    73
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "9",
+   "legenda": "Tabela 9 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (230/115)",
+   "paginas": [
+    73,
+    73
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "10",
+   "legenda": "Tabela 10 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (240/120)",
+   "paginas": [
+    73,
+    73
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "11",
+   "legenda": "Tabela 11 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (220/110)",
+   "paginas": [
+    73,
+    73
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "1",
+   "legenda": "Tabela 1 – Limites para unidade consumidora ou central geradora com tensão contratada ≥ 69 kV",
+   "paginas": [
+    74,
+    74
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "2",
+   "legenda": "Tabela 2 – Limites para unidade consumidora ou central geradora situada em área urbana com tensão contratada",
+   "paginas": [
+    74,
+    74
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "3",
+   "legenda": "Tabela 3 – Limites para unidade consumidora ou central geradora situada em área não urbana com tensão",
+   "paginas": [
+    74,
+    74
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "4",
+   "legenda": "Tabela 4 – Limites para unidade consumidora ou central geradora situada em área urbana com tensão contratada",
+   "paginas": [
+    74,
+    75
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 0.948,
+   "avisos": []
+  },
+  {
+   "tabela": "5",
+   "legenda": "Tabela 5 – Limites para unidade consumidora ou central geradora situada em área não urbana com tensão",
+   "paginas": [
+    75,
+    75
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 0.966,
+   "avisos": []
+  },
+  {
+   "tabela": "1",
+   "legenda": "Tabela 1 – Lista de fatos geradores para classificação de interrupções do fornecimento de energia elétrica",
+   "paginas": [
+    76,
+    77
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  }
+ ],
+ "prodist_modulo_8_v13": [
+  {
+   "tabela": "1",
+   "legenda": "Tabela 1 – Indicadores de distorções harmônicas",
+   "paginas": [
+    8,
+    8
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "2",
+   "legenda": "Tabela 2 – Limites das distorções harmônicas totais (em % da tensão fundamental)",
+   "paginas": [
+    10,
+    10
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "3",
+   "legenda": "Tabela 3 – Limites para o indicador de desequilíbrio de tensão",
+   "paginas": [
+    11,
+    11
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "4",
+   "legenda": "Tabela 4 – Limites para flutuação de tensão",
+   "paginas": [
+    12,
+    12
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 0.931,
+   "avisos": []
+  },
+  {
+   "tabela": "5",
+   "legenda": "Tabela 5 – Classificação das Variações de Tensão de Curta Duração – VTCD",
+   "paginas": [
+    13,
+    13
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "6",
+   "legenda": "Tabela 6 – Estratificação dos parâmetros amplitude e duração para contabilização de eventos de VTCD",
+   "paginas": [
+    14,
+    14
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "7",
+   "legenda": "Tabela 7 – Estratificação das VTCD com base nos níveis de sensibilidade das diversas cargas",
+   "paginas": [
+    14,
+    15
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "8",
+   "legenda": "Tabela 8 – Fatores de ponderação e Fator de Impacto Base de acordo com a tensão nominal (Vn)",
+   "paginas": [
+    15,
+    15
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "9",
+   "legenda": "Tabela 9 – Dimensão da amostra trimestral de 2021",
+   "paginas": [
+    19,
+    19
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "10",
+   "legenda": "Tabela 10 – Dimensão da amostra trimestral a partir do ano 2022",
+   "paginas": [
+    19,
+    19
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "11",
+   "legenda": "Tabela 11 – Detalhamento dos eventos de VTCD registrados no período de monitoração",
+   "paginas": [
+    26,
+    26
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "12",
+   "legenda": "Tabela 12 – Limites dos indicadores de continuidade anuais, trimestrais e mensais por ponto de conexão e tensão",
+   "paginas": [
+    48,
+    48
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "13",
+   "legenda": "Tabela 13 – Percentis de referência para estabelecer os valores máximos permitidos para os limites de FER",
+   "paginas": [
+    57,
+    57
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "14",
+   "legenda": "Tabela 14 – Valores de referência a serem calculados a partir do histórico das distribuidoras",
+   "paginas": [
+    58,
+    58
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "1",
+   "legenda": "Tabela 1 – Pontos de conexão em Tensão Nominal igual ou superior a 230 kV",
+   "paginas": [
+    64,
+    64
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "2",
+   "legenda": "Tabela 2 – Pontos de conexão em Tensão Nominal igual ou superior a 69 kV e inferior a 230 kV",
+   "paginas": [
+    64,
+    64
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "3",
+   "legenda": "Tabela 3 – Pontos de conexão em Tensão Nominal superior a 2,3 kV e inferior a 69 kV",
+   "paginas": [
+    64,
+    64
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "4",
+   "legenda": "Tabela 4 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (220/127)",
+   "paginas": [
+    64,
+    64
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "5",
+   "legenda": "Tabela 5 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (380/220)",
+   "paginas": [
+    64,
+    64
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "6",
+   "legenda": "Tabela 6 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (254/127)",
+   "paginas": [
+    64,
+    64
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "7",
+   "legenda": "Tabela 7 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (440/220)",
+   "paginas": [
+    65,
+    65
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "8",
+   "legenda": "Tabela 8 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (208/120)",
+   "paginas": [
+    65,
+    65
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "9",
+   "legenda": "Tabela 9 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (230/115)",
+   "paginas": [
+    65,
+    65
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "10",
+   "legenda": "Tabela 10 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (240/120)",
+   "paginas": [
+    65,
+    65
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "11",
+   "legenda": "Tabela 11 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (220/110)",
+   "paginas": [
+    65,
+    65
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "1",
+   "legenda": "Tabela 1 – Limites para unidade consumidora ou central geradora com tensão contratada ≥ 69 kV",
+   "paginas": [
+    66,
+    66
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "2",
+   "legenda": "Tabela 2 – Limites para unidade consumidora ou central geradora situada em área urbana com tensão contratada",
+   "paginas": [
+    66,
+    66
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "3",
+   "legenda": "Tabela 3 – Limites para unidade consumidora ou central geradora situada em área não urbana com tensão",
+   "paginas": [
+    66,
+    66
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "4",
+   "legenda": "Tabela 4 – Limites para unidade consumidora ou central geradora situada em área urbana com tensão contratada",
+   "paginas": [
+    66,
+    66
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "5",
+   "legenda": "Tabela 5 – Limites para unidade consumidora ou central geradora situada em área não urbana com tensão",
+   "paginas": [
+    66,
+    67
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 0.961,
+   "avisos": []
+  },
+  {
+   "tabela": "1",
+   "legenda": "Tabela 1 – Lista de fatos geradores para classificação de interrupções do fornecimento de energia elétrica",
+   "paginas": [
+    68,
+    69
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  }
+ ],
+ "prodist_modulo_8_v14": [
+  {
+   "tabela": "1",
+   "legenda": "Tabela 1 – Indicadores de distorções harmônicas",
+   "paginas": [
+    10,
+    10
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "2",
+   "legenda": "Tabela 2 – Limites das distorções harmônicas totais (em % da tensão fundamental) Tensão nominal (Vn)",
+   "paginas": [
+    13,
+    14
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "3",
+   "legenda": "Tabela 3 – Limites para o indicador de desequilíbrio de tensão",
+   "paginas": [
+    16,
+    16
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "4",
+   "legenda": "Tabela 4 – Limites para flutuação de tensão Tensão nominal (Vn)",
+   "paginas": [
+    17,
+    17
+   ],
+   "modo": "linearizada",
+   "sobreposicao_raw_layout": 0.0,
+   "avisos": [
+    "legenda não encontrada no texto -layout"
+   ]
+  },
+  {
+   "tabela": "5",
+   "legenda": "Tabela 5 – Classificação das Variações de Tensão de Curta Duração – VTCD",
+   "paginas": [
+    18,
+    18
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "6",
+   "legenda": "Tabela 6 – Estratificação dos parâmetros amplitude e duração para contabilização de eventos de VTCD",
+   "paginas": [
+    19,
+    19
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "7",
+   "legenda": "Tabela 7 – Estratificação das VTCD com base nos níveis de sensibilidade das diversas cargas",
+   "paginas": [
+    20,
+    20
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "8",
+   "legenda": "Tabela 8 – Fatores de ponderação e Fator de Impacto Base de acordo com a tensão nominal (Vn)",
+   "paginas": [
+    20,
+    21
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "9",
+   "legenda": "Tabela 9 – Dimensão da amostra trimestral de 2021",
+   "paginas": [
+    25,
+    25
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 0.977,
+   "avisos": []
+  },
+  {
+   "tabela": "10",
+   "legenda": "Tabela 10 – Dimensão da amostra trimestral a partir do ano 2022",
+   "paginas": [
+    26,
+    26
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "11",
+   "legenda": "Tabela 11 – Detalhamento dos eventos de VTCD registrados no período de monitoração",
+   "paginas": [
+    33,
+    34
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 0.986,
+   "avisos": []
+  },
+  {
+   "tabela": "12",
+   "legenda": "Tabela 12 – Limites dos indicadores de continuidade anuais, trimestrais e mensais por ponto de conexão e",
+   "paginas": [
+    61,
+    61
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "13",
+   "legenda": "Tabela 13 – Percentis de referência para estabelecer os valores máximos permitidos para os limites de FER",
+   "paginas": [
+    71,
+    71
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "14",
+   "legenda": "Tabela 14 – Valores de referência a serem calculados a partir do histórico das distribuidoras",
+   "paginas": [
+    71,
+    71
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "1",
+   "legenda": "Tabela 1 – Pontos de conexão em Tensão Nominal igual ou superior a 230 kV",
+   "paginas": [
+    78,
+    78
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "2",
+   "legenda": "Tabela 2 – Pontos de conexão em Tensão Nominal igual ou superior a 69 kV e inferior a 230 kV",
+   "paginas": [
+    78,
+    78
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "3",
+   "legenda": "Tabela 3 – Pontos de conexão em Tensão Nominal superior a 2,3 kV e inferior a 69 kV",
+   "paginas": [
+    78,
+    78
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "4",
+   "legenda": "Tabela 4 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (220/127)",
+   "paginas": [
+    78,
+    78
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "5",
+   "legenda": "Tabela 5 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (380/220)",
+   "paginas": [
+    78,
+    78
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "6",
+   "legenda": "Tabela 6 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (254/127)",
+   "paginas": [
+    78,
+    79
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "7",
+   "legenda": "Tabela 7 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (440/220)",
+   "paginas": [
+    79,
+    79
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "8",
+   "legenda": "Tabela 8 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (208/120)",
+   "paginas": [
+    79,
+    79
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "9",
+   "legenda": "Tabela 9 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (230/115)",
+   "paginas": [
+    79,
+    79
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "10",
+   "legenda": "Tabela 10 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (240/120)",
+   "paginas": [
+    79,
+    79
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "11",
+   "legenda": "Tabela 11 – Pontos de conexão em Tensão Nominal igual ou inferior a 2,3 kV (220/110)",
+   "paginas": [
+    79,
+    79
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "1",
+   "legenda": "Tabela 1 – Limites para unidade consumidora ou central geradora com tensão contratada ≥ 69 kV",
+   "paginas": [
+    80,
+    80
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "2",
+   "legenda": "Tabela 2 – Limites para unidade consumidora ou central geradora situada em área urbana com tensão contratada",
+   "paginas": [
+    80,
+    80
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "3",
+   "legenda": "Tabela 3 – Limites para unidade consumidora ou central geradora situada em área não urbana com",
+   "paginas": [
+    80,
+    80
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "4",
+   "legenda": "Tabela 4 – Limites para unidade consumidora ou central geradora situada em área urbana com tensão contratada",
+   "paginas": [
+    80,
+    81
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 0.958,
+   "avisos": []
+  },
+  {
+   "tabela": "5",
+   "legenda": "Tabela 5 – Limites para unidade consumidora ou central geradora situada em área não urbana com tensão",
+   "paginas": [
+    81,
+    81
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 0.966,
+   "avisos": []
+  },
+  {
+   "tabela": "1",
+   "legenda": "Tabela 1 – Lista de fatos geradores para classificação de interrupções do fornecimento de energia elétrica",
+   "paginas": [
+    82,
+    83
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  }
+ ],
+ "ren_1000_2021_consolidada": [],
+ "ren_1095_2024": [],
+ "ren_1137_2025": [
+  {
+   "tabela": "15",
+   "legenda": "Tabela 15 - Informações sobre os valores relativos à Cessão Emergencial de recursos humanos, equipamentos e materiais",
+   "paginas": [
+    10,
+    11
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "17",
+   "legenda": "Tabela 17 - Informações de total unidades consumidoras afetadas por interrupções",
+   "paginas": [
+    11,
+    11
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "18",
+   "legenda": "Tabela 18 - Informações sobre as ocorrências abertas",
+   "paginas": [
+    11,
+    12
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "19",
+   "legenda": "Tabela 19 - Relatório Anual de Gestão do Manejo Vegetal",
+   "paginas": [
+    12,
+    12
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "20",
+   "legenda": "Tabela 20 - Plano de Manejo Vegetal",
+   "paginas": [
+    12,
+    12
+   ],
+   "modo": "layout",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "22",
+   "legenda": "Tabela 22 - Plano de Contingência",
+   "paginas": [
+    13,
+    13
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "24",
+   "legenda": "Tabela 24 - Notificação de evento crítico ao Poder Público",
+   "paginas": [
+    14,
+    14
+   ],
+   "modo": "markdown",
+   "sobreposicao_raw_layout": 1.0,
+   "avisos": []
+  },
+  {
+   "tabela": "25",
+   "legenda": "Tabela 25 - Alertas meteorológicos relacionados ao acionamento de plano de contingência",
+   "paginas": [
+    14,
+    14
+   ],
+   "modo": "linearizada",
+   "sobreposicao_raw_layout": 0.696,
+   "avisos": [
+    "texto -layout diverge do raw (sobreposição 0.70); mantida linearizada"
+   ]
+  }
+ ],
+ "ren_1162_2026": []
+}

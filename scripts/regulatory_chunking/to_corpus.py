@@ -1,0 +1,186 @@
+"""Structural chunks -> extraction corpus whose windows never split a dispositivo.
+
+    python -m scripts.regulatory_chunking --input nos-fontes --output data/pt_aneel_chunks.jsonl
+    python -m scripts.regulatory_chunking.to_corpus --chunks data/pt_aneel_chunks.jsonl \\
+        --output data/pt_aneel_docs_struct.json --config configs/pt_aneel.yaml
+
+Writes the ``[{id, topic, content, windows}]`` JSON read by
+``scripts.mine_benchmark.extract_triplets`` and ``scripts.filter_grounded_triplets``:
+
+- ``content``: the ``texto`` of each chunk of one ``doc_id``, in document order,
+  joined by a blank line. Offsets point into it, so the groundedness filter can
+  slice the evidence.
+- ``windows``: consecutive chunks packed while ``len(context) + len(body)``
+  stays within ``--pack-chars`` (default: ``extraction.max_chars`` of
+  ``--config``, else 6000). A chunk is never split; one larger than the budget
+  is a window of its own. ``context`` holds each packed chunk's breadcrumb and
+  ``contexto`` (read-only for the model, never evidence); ``meta`` carries the
+  citation fields to every extracted triplet (exported as ``source_<key>``).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import re
+import sys
+from pathlib import Path
+
+from scripts.regulatory_chunking.schema import RegulatoryChunk
+
+logger = logging.getLogger(__name__)
+SEPARATOR = "\n\n"
+DEFAULT_PACK_CHARS = 6000
+
+
+def read_chunks(path: Path) -> list[RegulatoryChunk]:
+    with path.open(encoding="utf-8") as f:
+        return [RegulatoryChunk.from_dict(json.loads(line)) for line in f if line.strip()]
+
+
+def _header(chunk: RegulatoryChunk) -> str:
+    return "\n".join(p for p in (chunk.breadcrumb, chunk.contexto) if p)
+
+
+def _context(group: list[tuple[int, int, RegulatoryChunk]]) -> str:
+    return "\n".join(dict.fromkeys(h for _, _, c in group if (h := _header(c))))
+
+
+def _cost(group: list[tuple[int, int, RegulatoryChunk]]) -> int:
+    return len(_context(group)) + group[-1][1] - group[0][0]
+
+
+def _window(content: str, group: list[tuple[int, int, RegulatoryChunk]]) -> dict:
+    chunks = [c for _, _, c in group]
+    statuses = sorted({c.status_vigencia for c in chunks})
+    pages = [p for c in chunks for p in (c.pagina_inicio, c.pagina_fim) if p is not None]
+    start, end = group[0][0], group[-1][1]
+    assert content[start:end].startswith(chunks[0].texto) and content[start:end].endswith(chunks[-1].texto)
+    return {
+        "start": start, "end": end, "context": _context(group),
+        "meta": {
+            "regulatory_chunk_ids": [c.chunk_id for c in chunks],
+            "dispositivos": [c.dispositivo for c in chunks if c.dispositivo],
+            "citacoes": list(dict.fromkeys(c.citacao() for c in chunks)),
+            "status_vigencia": statuses[0] if len(statuses) == 1 else statuses,
+            "pagina_inicio": min(pages) if pages else None,
+            "pagina_fim": max(pages) if pages else None,
+        },
+    }
+
+
+def build_document(doc_id: str, chunks: list[RegulatoryChunk], pack_chars: int) -> dict:
+    """One corpus record; windows partition the chunks, in order, never splitting one."""
+    parts, spans, cursor = [], [], 0
+    for c in chunks:
+        if parts:
+            cursor += len(SEPARATOR)
+        parts.append(c.texto)
+        spans.append((cursor, cursor + len(c.texto), c))
+        cursor += len(c.texto)
+    content = SEPARATOR.join(parts)
+    windows, group = [], []
+    for span in spans:
+        if group and _cost(group + [span]) > pack_chars:
+            windows.append(_window(content, group))
+            group = []
+        group.append(span)
+    if group:
+        windows.append(_window(content, group))
+    first = chunks[0]
+    return {"id": doc_id, "topic": first.ato_curto(), "arquivo_fonte": first.arquivo_fonte,
+            "content": content, "windows": windows}
+
+
+# "PRODIST_M06_r12_2016-07-18", "PRORET_S10.2_v1.1_2012-07-06": base, revision, date.
+_REVISION_ID = re.compile(
+    r"^(?P<base>.+?)_(?P<rev>(?:r\d+|v[\d.]+)(?:-ret\d+)?)_(?P<date>\d{4}-\d{2}-\d{2})$")
+
+
+def _revision_key(rev: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", rev))
+
+
+def latest_revision_ids(doc_ids) -> set[str]:
+    """The newest revision of each document (PRODIST module, PRORET
+    submodule), by date and then revision number. A doc_id without a
+    revision suffix (each REN) is its own document. A whole superseded
+    revision is not marked "revogado" chunk by chunk, so --vigentes-only
+    alone keeps all 153 documents of the RAG corpus (laudo pt_aneel_rag,
+    crítica 8)."""
+    best: dict[str, tuple] = {}
+    unmatched: list[str] = []
+    # Sorted, so the result never depends on set order (string hashing is
+    # randomized per process).
+    for doc_id in sorted(set(doc_ids)):
+        m = _REVISION_ID.match(doc_id)
+        if not m:
+            if doc_id not in best:  # a base already seen keeps its newest revision
+                best[doc_id] = ((), doc_id)
+            unmatched.append(doc_id)
+            continue
+        key = (m["date"], _revision_key(m["rev"]))
+        if m["base"] not in best or key > best[m["base"]][0]:
+            best[m["base"]] = (key, doc_id)
+    multi = [d for d in unmatched if not d.upper().startswith(("REN_", "REH_", "RES_"))]
+    if multi:
+        logger.warning("%d doc_id(s) without a revision suffix are kept whole, as one document each: %s",
+                       len(multi), ", ".join(multi[:10]))
+    return {doc_id for _, doc_id in best.values()}
+
+
+def build_corpus(chunks: list[RegulatoryChunk], pack_chars: int = DEFAULT_PACK_CHARS,
+                 vigentes_only: bool = False, doc_ids: set[str] | None = None,
+                 latest_only: bool = False) -> list[dict]:
+    if latest_only:
+        latest = latest_revision_ids(c.doc_id for c in chunks)
+        doc_ids = latest if doc_ids is None else doc_ids & latest
+    by_doc: dict[str, list[RegulatoryChunk]] = {}
+    for c in chunks:  # chunker output is in document order; keep it
+        if doc_ids is not None and c.doc_id not in doc_ids:
+            continue
+        if vigentes_only and c.status_vigencia != "vigente":
+            continue
+        if not c.texto.strip():
+            continue
+        by_doc.setdefault(c.doc_id, []).append(c)
+    return [build_document(doc, cs, pack_chars) for doc, cs in by_doc.items()]
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--chunks", required=True, help="JSONL from python -m scripts.regulatory_chunking")
+    parser.add_argument("--output", required=True, help="Corpus JSON for extract_triplets / filter")
+    parser.add_argument("--config", help="Pipeline YAML; its extraction.max_chars is the default --pack-chars")
+    parser.add_argument("--pack-chars", type=int, help="Window budget (context + body); <=0: one chunk per window")
+    parser.add_argument("--vigentes-only", action="store_true",
+                        help="Drop chunks whose status_vigencia is revogado or redacao_alterada")
+    parser.add_argument("--latest-revision-only", action="store_true",
+                        help="Keep only the newest revision of each PRODIST module / PRORET submodule "
+                             "(by the date and revision in the doc_id); combine with --vigentes-only")
+    parser.add_argument("--doc-ids", help="Comma-separated doc_ids to keep (e.g. only the latest revisions)")
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    pack = args.pack_chars
+    if pack is None and args.config:
+        from src.ontodisco.pipeline import load_config
+
+        pack = load_config(args.config).extraction.max_chars
+    if pack is None:
+        pack = DEFAULT_PACK_CHARS
+    keep = {d.strip() for d in args.doc_ids.split(",") if d.strip()} if args.doc_ids else None
+    corpus = build_corpus(read_chunks(Path(args.chunks)), pack, args.vigentes_only, keep,
+                          latest_only=args.latest_revision_only)
+    if keep and (missing := keep - {d["id"] for d in corpus}):
+        logger.warning("doc_ids sem chunks: %s", sorted(missing))
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(corpus, ensure_ascii=False, indent=1), encoding="utf-8")
+    n_windows = sum(len(d["windows"]) for d in corpus)
+    logger.info("%d documentos, %d janelas (pack_chars=%d) -> %s", len(corpus), n_windows, pack, out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

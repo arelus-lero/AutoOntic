@@ -156,7 +156,10 @@ def main():
     def get_extractor() -> LLMTripletExtractor:
         ext = getattr(thread_local, "extractor", None)
         if ext is None:
-            ext = LLMTripletExtractor(api_key=api_key, model=config.llm.model, base_url=config.llm.base_url, proxy=proxy)
+            ext = LLMTripletExtractor(
+                api_key=api_key, model=config.llm.model, base_url=config.llm.base_url, proxy=proxy,
+                language=config.language,
+            )
             thread_local.extractor = ext
             with extractors_lock:
                 all_extractors.append(ext)

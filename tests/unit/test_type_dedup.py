@@ -34,7 +34,7 @@ LABEL_VECTORS = {
 
 
 class _FakeEmbedder:
-    def __init__(self, model_name=None, device=None):
+    def __init__(self, model_name=None, device=None, pooling=None, prefix=None):
         pass
 
     def embed(self, texts, batch_size=64):

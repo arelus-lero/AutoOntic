@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 
 <head>
   <meta charset="UTF-8">
-  <title>AutoOntic Pipeline Demo</title>
+  <title>Demo do pipeline AutoOntic</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1193,8 +1193,8 @@
 
     <div class="rail">
       <div class="rail-top">
-        <div class="brand">Auto<em>Ontic</em><small>Ontology Discovery Pipeline</small></div>
-        <div class="kbdhint">← → advance&nbsp;&nbsp;·&nbsp;&nbsp;space play/pause&nbsp;&nbsp;·&nbsp;&nbsp;r restart
+        <div class="brand">Auto<em>Ontic</em><small>Pipeline de descoberta de ontologias</small></div>
+        <div class="kbdhint">← → avançar&nbsp;&nbsp;·&nbsp;&nbsp;espaço reproduzir/pausar&nbsp;&nbsp;·&nbsp;&nbsp;r reiniciar
         </div>
       </div>
       <div class="tabs" id="tabs"></div>
@@ -1206,24 +1206,24 @@
 
         <!-- SCENE M1 : WHY KNOWLEDGE GRAPHS -->
         <section class="scene" id="scene-m1" data-sc="var(--thread)">
-          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--thread);">Motivation &middot; <b>Why Knowledge
-              Graphs</b></div>
+          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--thread);">Motivação &middot; <b>Por que grafos de
+              conhecimento</b></div>
 
-          <div class="card pin appear corpus-card" style="left:16%; top:26%; --d:.2s;">&ldquo;Christopher Nolan directed
+          <div class="card pin appear corpus-card" style="left:16%; top:26%; --d:.2s;">&ldquo;Christopher Nolan dirigiu
             Oppenheimer&hellip;&rdquo;</div>
-          <div class="card pin appear corpus-card" style="left:20%; top:48%; --d:.4s;">&ldquo;The film premiered in
+          <div class="card pin appear corpus-card" style="left:20%; top:48%; --d:.4s;">&ldquo;O filme estreou em
             2023&hellip;&rdquo;</div>
-          <div class="card pin appear corpus-card" style="left:14%; top:70%; --d:.6s;">&ldquo;Nolan also directed
-            Inception, a science-fiction film&hellip;&rdquo;</div>
-          <div class="chainlabel appear" style="left:17%; top:88%; --d:.9s; --sc:var(--muted);">Flat retrieval struggles
-            with multi-hop connections</div>
+          <div class="card pin appear corpus-card" style="left:14%; top:70%; --d:.6s;">&ldquo;Nolan também dirigiu
+            A Origem, um filme de ficção científica&hellip;&rdquo;</div>
+          <div class="chainlabel appear" style="left:17%; top:88%; --d:.9s; --sc:var(--muted);">A busca plana falha
+            em ligações de vários saltos</div>
 
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <path class="thread-draw" style="--d:1.4s" d="M36,50 Q44,50 51,50"></path>
           </svg>
 
           <div class="miniGraph flat" style="--d:1.8s;">
-            <div class="mg-label">Untyped graph</div>
+            <div class="mg-label">Grafo sem tipos</div>
             <svg viewBox="0 0 100 100">
               <line class="edge-line" style="--d:2.0s" x1="25" y1="25" x2="70" y2="15" stroke="var(--muted)"
                 stroke-width="1.4" />
@@ -1248,11 +1248,11 @@
               <circle class="node-dot" style="--d:1.9s" cx="20" cy="65" r="4.5" fill="var(--muted)" />
               <circle class="node-dot" style="--d:1.9s" cx="50" cy="45" r="4.5" fill="var(--muted)" />
             </svg>
-            <div class="mg-note" style="color:var(--thread);">No external structure</div>
+            <div class="mg-note" style="color:var(--thread);">Sem estrutura externa</div>
           </div>
 
           <div class="miniGraph typed" style="--d:3.0s;">
-            <div class="mg-label">Typed &amp; structured</div>
+            <div class="mg-label">Tipado e estruturado</div>
             <svg viewBox="0 0 100 100">
               <line class="edge-line" style="--d:3.2s" x1="50" y1="15" x2="25" y2="50" stroke="var(--s-hier)"
                 stroke-width="1.4" stroke-dasharray="3 2" />
@@ -1274,20 +1274,20 @@
               <circle class="node-dot" style="--d:3.35s" cx="85" cy="80" r="4.5" fill="var(--s-type)" />
             </svg>
             <div class="legend-row appear" style="position:relative; left:auto; top:auto; transform:none; --d:3.8s;">
-              <span class="legend-item"><span class="legend-dot" style="--sc:var(--s-relation);"></span>person</span>
-              <span class="legend-item"><span class="legend-dot" style="--sc:var(--s-type);"></span>film</span>
+              <span class="legend-item"><span class="legend-dot" style="--sc:var(--s-relation);"></span>pessoa</span>
+              <span class="legend-item"><span class="legend-dot" style="--sc:var(--s-type);"></span>filme</span>
             </div>
-            <div class="mg-note" style="color:var(--gold);">typed, multi-hop reasoning</div>
+            <div class="mg-note" style="color:var(--gold);">tipos e raciocínio em vários saltos</div>
           </div>
         </section>
 
         <!-- SCENE M2 : THE ONTOLOGY GAP -->
         <section class="scene" id="scene-m2" data-sc="var(--thread)">
-          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--thread);">Motivation &middot; <b>What a Useful KG
-              Needs</b></div>
+          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--thread);">Motivação &middot; <b>O que um GC útil
+              precisa</b></div>
 
           <div class="miniGraph flat" style="--d:.1s;">
-            <div class="mg-label">Without types</div>
+            <div class="mg-label">Sem tipos</div>
             <svg viewBox="0 0 100 100">
               <line class="edge-line" style="--d:.5s" x1="50" y1="55" x2="20" y2="20" stroke="var(--muted)"
                 stroke-width="1.4" />
@@ -1299,15 +1299,15 @@
               <text class="node-dot" style="--d:.3s; font-family:var(--font-mono); font-size:8px;" x="50" y="70"
                 text-anchor="middle" fill="var(--muted)">Paris</text>
               <text class="node-dot" style="--d:.35s; font-family:var(--font-mono); font-size:6.5px;" x="20" y="12"
-                text-anchor="middle" fill="var(--muted)">France</text>
+                text-anchor="middle" fill="var(--muted)">França</text>
               <text class="node-dot" style="--d:.4s; font-family:var(--font-mono); font-size:6.5px;" x="80" y="12"
                 text-anchor="middle" fill="var(--muted)">C. Nolan</text>
             </svg>
-            <div class="mg-note" style="color:var(--thread);">two Parises fused into one node</div>
+            <div class="mg-note" style="color:var(--thread);">dois Paris fundidos em um só nó</div>
           </div>
 
           <div class="miniGraph typed" style="--d:1.6s;">
-            <div class="mg-label">With types</div>
+            <div class="mg-label">Com tipos</div>
             <svg viewBox="0 0 100 100">
               <line class="edge-line" style="--d:2.0s" x1="22" y1="60" x2="22" y2="20" stroke="var(--s-type)"
                 stroke-width="1.4" />
@@ -1320,27 +1320,27 @@
               <text class="node-dot" style="--d:1.8s; font-family:var(--font-mono); font-size:7px;" x="22" y="75"
                 text-anchor="middle" fill="var(--s-type)">Paris</text>
               <text class="node-dot" style="--d:1.85s; font-family:var(--font-mono); font-size:6.5px;" x="22" y="12"
-                text-anchor="middle" fill="var(--s-type)">France</text>
+                text-anchor="middle" fill="var(--s-type)">França</text>
               <text class="node-dot" style="--d:1.9s; font-family:var(--font-mono); font-size:7px;" x="78" y="75"
                 text-anchor="middle" fill="var(--s-relation)">Paris</text>
               <text class="node-dot" style="--d:1.95s; font-family:var(--font-mono); font-size:6.5px;" x="78" y="12"
                 text-anchor="middle" fill="var(--s-relation)">C. Nolan</text>
             </svg>
             <div class="legend-row appear" style="position:relative; left:auto; top:auto; transform:none; --d:2.3s;">
-              <span class="legend-item"><span class="legend-dot" style="--sc:var(--s-type);"></span>city</span>
-              <span class="legend-item"><span class="legend-dot" style="--sc:var(--s-relation);"></span>person</span>
+              <span class="legend-item"><span class="legend-dot" style="--sc:var(--s-type);"></span>cidade</span>
+              <span class="legend-item"><span class="legend-dot" style="--sc:var(--s-relation);"></span>pessoa</span>
             </div>
-            <div class="mg-note" style="color:var(--gold);">correctly kept apart</div>
+            <div class="mg-note" style="color:var(--gold);">corretamente separados</div>
           </div>
 
-          <div class="card pin appear req-chip" style="left:64%; top:18%; --sc:var(--gold); --d:2.8s;">Type vocabulary
-            <div style="font-size:9.5px; opacity:.7; margin-top:2px;">Person, Film, Genre&hellip;</div>
+          <div class="card pin appear req-chip" style="left:64%; top:18%; --sc:var(--gold); --d:2.8s;">Vocabulário de tipos
+            <div style="font-size:9.5px; opacity:.7; margin-top:2px;">Pessoa, Filme, Gênero&hellip;</div>
           </div>
-          <div class="card pin appear req-chip" style="left:64%; top:48%; --sc:var(--s-hier); --d:3.4s;">Type hierarchy
-            <div style="font-size:9.5px; opacity:.7; margin-top:2px;">Film &rarr; Documentary Film</div>
+          <div class="card pin appear req-chip" style="left:64%; top:48%; --sc:var(--s-hier); --d:3.4s;">Hierarquia de tipos
+            <div style="font-size:9.5px; opacity:.7; margin-top:2px;">Filme &rarr; Filme documentário</div>
           </div>
-          <div class="card pin appear req-chip" style="left:64%; top:78%; --sc:var(--s-constraint); --d:4.0s;">Domain /
-            range constraints<div style="font-size:9.5px; opacity:.7; margin-top:2px;">directed: Person &rarr; Film
+          <div class="card pin appear req-chip" style="left:64%; top:78%; --sc:var(--s-constraint); --d:4.0s;">Restrições de
+            domínio / alcance<div style="font-size:9.5px; opacity:.7; margin-top:2px;">dirigiu: Pessoa &rarr; Filme
             </div>
           </div>
 
@@ -1350,10 +1350,10 @@
             <path class="thread-draw" style="--d:3.8s" d="M48,68 Q54,74 58,78"></path>
           </svg>
 
-          <div class="stamp no" style="left:32%; top:88%; --d:4.6s; --rot:-4deg;">built by hand</div>
+          <div class="stamp no" style="left:32%; top:88%; --d:4.6s; --rot:-4deg;">feito à mão</div>
           <div class="appear"
             style="left:32%; top:96%; --d:4.9s; color:var(--muted); font-family:var(--font-mono); font-size:10px; text-align:center; width:46%;">
-            expensive, and specific to every new domain</div>
+            caro, e específico de cada novo domínio</div>
         </section>
 
 
@@ -1361,7 +1361,7 @@
         <section class="scene" id="scene-0" data-sc="var(--s-in)">
           <div class="appear tl headline" style="--d:.05s;">
             <h1>Auto<em>Ontic</em></h1>
-            <p>Six LLM-adjudicated stages turn raw, unstructured text into a typed, hierarchical knowledge graph.</p>
+            <p>Seis etapas julgadas por LLM convertem texto bruto em um grafo de conhecimento tipado e hierárquico.</p>
           </div>
 
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -1372,67 +1372,67 @@
           <div class="appear" style="left:8%; top:58%; --d:.4s;">
             <div class="pin" style="--sc:var(--s-in)"></div>
           </div>
-          <div class="chainlabel appear" style="left:8%; top:68%; --sc:var(--s-in); --d:.45s;">Text</div>
+          <div class="chainlabel appear" style="left:8%; top:68%; --sc:var(--s-in); --d:.45s;">Texto</div>
 
           <div class="appear" style="left:22.6%; top:58%; --d:.75s;">
             <div class="pin" style="--sc:var(--s-extract)"></div>
           </div>
-          <div class="chainlabel appear" style="left:22.6%; top:68%; --sc:var(--s-extract); --d:.8s;">Extraction</div>
+          <div class="chainlabel appear" style="left:22.6%; top:68%; --sc:var(--s-extract); --d:.8s;">Extração</div>
 
           <div class="appear" style="left:37.1%; top:58%; --d:1.05s;">
             <div class="pin" style="--sc:var(--s-relation)"></div>
           </div>
-          <div class="chainlabel appear" style="left:37.1%; top:68%; --sc:var(--s-relation); --d:1.1s;">Relations</div>
+          <div class="chainlabel appear" style="left:37.1%; top:68%; --sc:var(--s-relation); --d:1.1s;">Relações</div>
 
           <div class="appear" style="left:51.4%; top:58%; --d:1.35s;">
             <div class="pin" style="--sc:var(--s-type)"></div>
           </div>
-          <div class="chainlabel appear" style="left:51.4%; top:68%; --sc:var(--s-type); --d:1.4s;">Types</div>
+          <div class="chainlabel appear" style="left:51.4%; top:68%; --sc:var(--s-type); --d:1.4s;">Tipos</div>
 
           <div class="appear" style="left:65.7%; top:58%; --d:1.65s;">
             <div class="pin" style="--sc:var(--s-hier)"></div>
           </div>
-          <div class="chainlabel appear" style="left:65.7%; top:68%; --sc:var(--s-hier); --d:1.7s;">Hierarchy</div>
+          <div class="chainlabel appear" style="left:65.7%; top:68%; --sc:var(--s-hier); --d:1.7s;">Hierarquia</div>
 
           <div class="appear" style="left:80%; top:58%; --d:1.95s;">
             <div class="pin" style="--sc:var(--s-entity)"></div>
           </div>
-          <div class="chainlabel appear" style="left:80%; top:68%; --sc:var(--s-entity); --d:2s;">Entities</div>
+          <div class="chainlabel appear" style="left:80%; top:68%; --sc:var(--s-entity); --d:2s;">Entidades</div>
 
           <div class="appear" style="left:88%; top:58%; --d:2.25s;">
             <div class="pin" style="--sc:var(--s-constraint)"></div>
           </div>
-          <div class="chainlabel appear" style="left:88%; top:68%; --sc:var(--s-constraint); --d:2.3s;">Constraints
+          <div class="chainlabel appear" style="left:88%; top:68%; --sc:var(--s-constraint); --d:2.3s;">Restrições
           </div>
 
-          <div class="foot appear" style="--d:2.6s;">One pass, top to bottom &mdash; an ontology-aware knowledge graph.
+          <div class="foot appear" style="--d:2.6s;">Uma passada, de cima a baixo &mdash; um grafo de conhecimento ciente da ontologia.
           </div>
         </section>
 
         <!-- SCENE 1 : EXTRACTION -->
         <section class="scene" id="scene-1" data-sc="var(--s-extract)">
-          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-extract);">Step 0 &middot; <b>Schema-Free
-              Extraction</b></div>
+          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-extract);">Etapa 0 &middot; <b>Extração sem
+              esquema</b></div>
 
           <div class="panel text-panel" style="--d:.1s;">
-            <div class="panel-title">Raw text</div>
+            <div class="panel-title">Texto bruto</div>
             <div class="panel-body text-scrap">
               <span class="hot" style="--d:.5s; --hc:var(--s-relation);">Christopher&nbsp;Nolan</span>
-              <span class="hot" style="--d:1.0s; --hc:var(--s-extract);">directed</span>
+              <span class="hot" style="--d:1.0s; --hc:var(--s-extract);">dirigiu</span>
               <span class="hot" style="--d:1.5s; --hc:var(--s-relation);">Oppenheimer</span>,
-              a <span class="hot" style="--d:2.0s; --hc:var(--s-type);">biographical film</span>
-              that premiered in <span class="hot" style="--d:2.5s; --hc:var(--gold);">2023</span>.
+              um <span class="hot" style="--d:2.0s; --hc:var(--s-type);">filme biográfico</span>
+              que estreou em <span class="hot" style="--d:2.5s; --hc:var(--gold);">2023</span>.
             </div>
           </div>
 
           <div class="panel triplet-panel" style="--d:.3s;">
-            <div class="panel-title">Extracted <b style="color:var(--s-extract)">triplet</b></div>
+            <div class="panel-title">Tripleto <b style="color:var(--s-extract)">extraído</b></div>
             <div class="panel-body">
               <div class="triplet-row">
                 <span class="chip pin appear"
                   style="position:relative; left:auto; top:auto; transform:none; --d:.7s;">Christopher Nolan</span>
                 <span class="arrow-lbl appear"
-                  style="position:relative; left:auto; top:auto; transform:none; --d:1.2s;">directed
+                  style="position:relative; left:auto; top:auto; transform:none; --d:1.2s;">dirigiu
                   <svg viewBox="0 0 26 8">
                     <path d="M0,4 H20 M15,1 L21,4 L15,7" fill="none" stroke="currentColor" stroke-width="1.3" />
                   </svg>
@@ -1442,13 +1442,13 @@
               </div>
               <div class="type-row">
                 <span class="appear"
-                  style="position:relative; left:auto; top:auto; transform:none; --d:2.0s; color:var(--s-relation);">[Person]</span>
+                  style="position:relative; left:auto; top:auto; transform:none; --d:2.0s; color:var(--s-relation);">[Pessoa]</span>
                 <span class="appear"
-                  style="position:relative; left:auto; top:auto; transform:none; --d:2.2s; color:var(--s-type);">[Biographical
-                  Film]</span>
+                  style="position:relative; left:auto; top:auto; transform:none; --d:2.2s; color:var(--s-type);">[Filme
+                  biográfico]</span>
               </div>
               <div class="qual-line appear" style="position:relative; left:auto; top:auto; transform:none; --d:2.7s;">
-                <span class="k">qualifier &middot; point in time</span> &rarr; 2023
+                <span class="k">qualificador &middot; ponto no tempo</span> &rarr; 2023
               </div>
             </div>
           </div>
@@ -1462,81 +1462,81 @@
 
         <!-- SCENE 2 : RELATION CANONICALIZATION -->
         <section class="scene cluster-scene" id="scene-2" data-sc="var(--s-relation)">
-          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-relation);">Step 1 &middot; <b>Relation
-              Canonicalization</b></div>
+          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-relation);">Etapa 1 &middot; <b>Canonicalização
+              de relações</b></div>
 
           <div class="panel top-labels" style="--d:.1s;">
             <div class="steps">
-              <div class="step lit" style="--d:.2s; --sc:var(--s-relation);">① Contriever embeddings</div>
-              <div class="step lit" style="--d:1.6s; --sc:var(--s-relation);">② HDBSCAN clustering</div>
-              <div class="step lit" style="--d:3.0s; --sc:var(--gold);">③ LLM verifies the merge</div>
+              <div class="step lit" style="--d:.2s; --sc:var(--s-relation);">① Embeddings Contriever</div>
+              <div class="step lit" style="--d:1.6s; --sc:var(--s-relation);">② Agrupamento HDBSCAN</div>
+              <div class="step lit" style="--d:3.0s; --sc:var(--gold);">③ LLM verifica a fusão</div>
             </div>
           </div>
 
           <ellipse class="lasso" style="--d:1.6s;" cx="34%" cy="56%" rx="15%" ry="17%"></ellipse>
 
           <div class="chip unverified drift vanish" style="--x0:14%; --y0:30%; --x1:30%; --y1:44%; --d:.9s; --vd:3.6s;">
-            directing</div>
+            dirigindo</div>
           <div class="chip unverified drift vanish"
-            style="--x0:30%; --y0:22%; --x1:40%; --y1:47%; --d:1.0s; --vd:3.6s;">helmed</div>
+            style="--x0:30%; --y0:22%; --x1:40%; --y1:47%; --d:1.0s; --vd:3.6s;">realizou</div>
           <div class="chip unverified drift vanish"
-            style="--x0:12%; --y0:68%; --x1:28%; --y1:66%; --d:1.1s; --vd:3.6s;">directed</div>
+            style="--x0:12%; --y0:68%; --x1:28%; --y1:66%; --d:1.1s; --vd:3.6s;">dirigiu</div>
           <div class="chip unverified drift vanish"
-            style="--x0:44%; --y0:78%; --x1:38%; --y1:66%; --d:1.2s; --vd:3.6s;">was directed by</div>
+            style="--x0:44%; --y0:78%; --x1:38%; --y1:66%; --d:1.2s; --vd:3.6s;">foi dirigido por</div>
 
-          <div class="chip unverified drift" style="--x0:82%; --y0:30%; --x1:82%; --y1:34%; --d:.3s;">starred in</div>
+          <div class="chip unverified drift" style="--x0:82%; --y0:30%; --x1:82%; --y1:34%; --d:.3s;">atuou em</div>
           <div class="appear"
             style="left:82%; top:50%; --d:3.2s; color:var(--muted); font-family:var(--font-mono); font-size:10.5px;">
-            separate cluster<br>(not merged)</div>
+            agrupamento à parte<br>(não fundido)</div>
 
-          <div class="stamp ok" style="left:34%; top:40%; --d:3.1s; --rot:-8deg;">&#10003; merge</div>
+          <div class="stamp ok" style="left:34%; top:40%; --d:3.1s; --rot:-8deg;">&#10003; fundir</div>
 
           <div class="card pin appear" style="left:34%; top:82%; --sc:var(--s-relation); --d:3.8s;">
-            directed <span class="type-tag" style="--sc:var(--s-relation);">canonical relation</span>
+            dirigiu <span class="type-tag" style="--sc:var(--s-relation);">relação canônica</span>
           </div>
         </section>
 
         <!-- SCENE 3 : TYPE CANONICALIZATION + HYPONYMY -->
         <section class="scene cluster-scene" id="scene-3" data-sc="var(--s-type)">
-          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-type);">Step 2 &middot; <b>Type Canonicalization</b>
+          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-type);">Etapa 2 &middot; <b>Canonicalização de tipos</b>
           </div>
 
           <div class="panel top-labels" style="--d:.1s;">
             <div class="steps">
-              <div class="step lit" style="--d:.2s; --sc:var(--s-type);">Same embed &middot; cluster &middot; verify
+              <div class="step lit" style="--d:.2s; --sc:var(--s-type);">Mesmo embedding &middot; agrupar &middot; verificar
               </div>
-              <div class="step lit" style="--d:2.4s; --sc:var(--gold);">plus a hyponymy test</div>
+              <div class="step lit" style="--d:2.4s; --sc:var(--gold);">mais um teste de hiponímia</div>
             </div>
           </div>
 
           <ellipse class="lasso" style="--d:1.0s;" cx="40%" cy="52%" rx="20%" ry="20%"></ellipse>
 
-          <div class="chip unverified drift" style="--x0:20%; --y0:26%; --x1:33%; --y1:44%; --d:.5s;">movie</div>
-          <div class="chip unverified drift" style="--x0:14%; --y0:66%; --x1:33%; --y1:56%; --d:.6s;">film</div>
+          <div class="chip unverified drift" style="--x0:20%; --y0:26%; --x1:33%; --y1:44%; --d:.5s;">longa</div>
+          <div class="chip unverified drift" style="--x0:14%; --y0:66%; --x1:33%; --y1:56%; --d:.6s;">filme</div>
           <div class="chip unverified drift vanish" style="--x0:58%; --y0:32%; --x1:56%; --y1:50%; --d:.7s; --vd:3.6s;">
-            documentary film</div>
+            filme documentário</div>
 
-          <div class="stamp ok" style="left:33%; top:36%; --d:2.0s; --rot:-6deg;">&#10003; synonym</div>
+          <div class="stamp ok" style="left:33%; top:36%; --d:2.0s; --rot:-6deg;">&#10003; sinônimo</div>
           <div class="card pin appear" style="left:33%; top:78%; --sc:var(--s-type); --d:2.7s;">
-            film <span class="type-tag" style="--sc:var(--s-type);">canonical type</span>
+            filme <span class="type-tag" style="--sc:var(--s-type);">tipo canônico</span>
           </div>
 
-          <div class="bubble no" style="left:56%; top:38%; --d:3.3s;">is every film a documentary film? no.</div>
-          <div class="stamp no" style="left:70%; top:78%; --d:4.1s; --rot:7deg;">&#10007; split</div>
+          <div class="bubble no" style="left:56%; top:38%; --d:3.3s;">todo filme é filme documentário? não.</div>
+          <div class="stamp no" style="left:70%; top:78%; --d:4.1s; --rot:7deg;">&#10007; separar</div>
 
-          <div class="chip pin drift" style="--x0:56%; --y0:50%; --x1:70%; --y1:60%; --d:3.7s;">documentary film</div>
+          <div class="chip pin drift" style="--x0:56%; --y0:50%; --x1:70%; --y1:60%; --d:3.7s;">filme documentário</div>
 
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <path class="thread-draw is-a dim" style="--d:4.6s" d="M70,64 Q60,72 33,74"></path>
           </svg>
           <div class="appear"
-            style="left:50%; top:88%; --d:4.9s; color:var(--muted); font-family:var(--font-mono); font-size:10px;">is-a
-            &mdash; kept distinct, sent to hierarchy induction</div>
+            style="left:50%; top:88%; --d:4.9s; color:var(--muted); font-family:var(--font-mono); font-size:10px;">é-um
+            &mdash; distintos, seguem para a indução da hierarquia</div>
         </section>
 
         <!-- SCENE 4 : HIERARCHY INDUCTION -->
         <section class="scene" id="scene-4" data-sc="var(--s-hier)">
-          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-hier);">Step 3 &middot; <b>Hierarchy Induction</b>
+          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-hier);">Etapa 3 &middot; <b>Indução da hierarquia</b>
           </div>
 
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -1557,54 +1557,54 @@
             <path class="thread-draw is-a" style="--d:5.7s" d="M66,41 Q69,52 72,61"></path>
           </svg>
 
-          <div class="card pin appear tree-node" style="left:50%; top:10%; --sc:var(--s-hier); --d:.1s;">film</div>
-          <div class="card pin appear tree-node" style="left:10%; top:38%; --sc:var(--s-hier); --d:.2s;">documentary
-            film</div>
-          <div class="card pin drift tree-node" style="--x0:29%; --y0:38%; --x1:29%; --y1:64%; --d:3.0s;">World War II
-            film</div>
-          <div class="card pin drift tree-node" style="--x0:45%; --y0:38%; --x1:45%; --y1:64%; --d:3.1s;">Vietnam War
-            film</div>
+          <div class="card pin appear tree-node" style="left:50%; top:10%; --sc:var(--s-hier); --d:.1s;">filme</div>
+          <div class="card pin appear tree-node" style="left:10%; top:38%; --sc:var(--s-hier); --d:.2s;">filme
+            documentário</div>
+          <div class="card pin drift tree-node" style="--x0:29%; --y0:38%; --x1:29%; --y1:64%; --d:3.0s;">filme da
+            2ª Guerra</div>
+          <div class="card pin drift tree-node" style="--x0:45%; --y0:38%; --x1:45%; --y1:64%; --d:3.1s;">filme do
+            Vietnã</div>
           <div class="card pin drift vanish tree-node"
-            style="--x0:58%; --y0:38%; --x1:58%; --y1:38%; --d:.3s; --vd:5.4s;">western</div>
+            style="--x0:58%; --y0:38%; --x1:58%; --y1:38%; --d:.3s; --vd:5.4s;">faroeste</div>
           <div class="card pin drift vanish tree-node"
-            style="--x0:74%; --y0:38%; --x1:74%; --y1:38%; --d:.4s; --vd:5.4s;">noir</div>
-          <div class="card pin appear tree-node" style="left:90%; top:38%; --sc:var(--s-hier); --d:.5s;">courtroom drama
+            style="--x0:74%; --y0:38%; --x1:74%; --y1:38%; --d:.4s; --vd:5.4s;">filme noir</div>
+          <div class="card pin appear tree-node" style="left:90%; top:38%; --sc:var(--s-hier); --d:.5s;">drama de tribunal
           </div>
 
           <div class="chip pin appear tree-node"
-            style="left:94%; top:10%; --sc:var(--gold); --d:.1s; border-color:var(--gold);">new type: war film</div>
+            style="left:94%; top:10%; --sc:var(--gold); --d:.1s; border-color:var(--gold);">novo: filme de guerra</div>
           <div class="route-dot"
             style="--x0:93%; --y0:11%; --x1:50%; --y1:11%; --x2:50%; --y2:24%; --x3:37%; --y3:38%;"></div>
 
-          <div class="bubble ok" style="left:50%; top:20%; --d:1.4s;">parent check &rarr; film &#10003;</div>
-          <div class="bubble ok" style="left:37%; top:30%; --d:2.4s;">child check &#10003; &mdash; reattach both</div>
-          <div class="card pin appear tree-node" style="left:37%; top:38%; --sc:var(--s-hier); --d:3.0s;">war film</div>
+          <div class="bubble ok" style="left:50%; top:20%; --d:1.4s;">checagem do pai &rarr; filme &#10003;</div>
+          <div class="bubble ok" style="left:37%; top:30%; --d:2.4s;">checagem dos filhos &#10003; &mdash; religar os dois</div>
+          <div class="card pin appear tree-node" style="left:37%; top:38%; --sc:var(--s-hier); --d:3.0s;">filme de guerra</div>
 
-          <div class="bubble no" style="left:58%; top:26%; --d:4.0s;">5 siblings here &mdash; exceeds B=4</div>
-          <div class="stamp ok" style="left:66%; top:20%; --d:4.8s; --rot:-6deg;">consolidate</div>
+          <div class="bubble no" style="left:58%; top:26%; --d:4.0s;">5 irmãos aqui &mdash; passa de B=4</div>
+          <div class="stamp ok" style="left:66%; top:20%; --d:4.8s; --rot:-6deg;">consolidar</div>
 
-          <div class="card pin drift tree-node" style="--x0:58%; --y0:38%; --x1:60%; --y1:64%; --d:5.5s;">western</div>
-          <div class="card pin drift tree-node" style="--x0:74%; --y0:38%; --x1:72%; --y1:64%; --d:5.5s;">noir</div>
+          <div class="card pin drift tree-node" style="--x0:58%; --y0:38%; --x1:60%; --y1:64%; --d:5.5s;">faroeste</div>
+          <div class="card pin drift tree-node" style="--x0:74%; --y0:38%; --x1:72%; --y1:64%; --d:5.5s;">filme noir</div>
           <div class="card pin appear tree-node"
             style="left:66%; top:38%; --sc:var(--gold); border-color:var(--gold); --d:5.5s;">
-            film style <span class="type-tag" style="--sc:var(--gold)">synthesized</span>
+            estilo de filme <span class="type-tag" style="--sc:var(--gold)">sintetizado</span>
           </div>
 
           <div class="appear"
             style="left:50%; top:92%; --d:6.3s; color:var(--muted); font-family:var(--font-mono); font-size:10.5px; text-align:center; width:88%;">
-            Parent and child checks route or reattach; a branch past B candidates gets consolidated under a synthesized
-            parent.
+            Checagens de pai e filho roteiam ou religam; um ramo além de B candidatos é consolidado sob um pai
+            sintetizado.
           </div>
         </section>
 
         <!-- SCENE 5 : ENTITY DEDUPLICATION -->
         <section class="scene" id="scene-5" data-sc="var(--s-entity)">
-          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-entity);">Step 4 &middot; <b>Entity
-              Deduplication</b></div>
+          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-entity);">Etapa 4 &middot; <b>Deduplicação
+              de entidades</b></div>
 
-          <div class="zone zone-person" style="--d:.1s;"><span class="zone-label">Person &middot; branch A</span></div>
-          <div class="zone zone-film" style="--d:.2s;"><span class="zone-label">Film &middot; branch B</span></div>
-          <div class="zone zone-loc" style="--d:.3s;"><span class="zone-label">Location &middot; branch C</span></div>
+          <div class="zone zone-person" style="--d:.1s;"><span class="zone-label">Pessoa &middot; ramo A</span></div>
+          <div class="zone zone-film" style="--d:.2s;"><span class="zone-label">Filme &middot; ramo B</span></div>
+          <div class="zone zone-loc" style="--d:.3s;"><span class="zone-label">Local &middot; ramo C</span></div>
 
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <path class="thread-draw" style="--d:1.0s" d="M16,34 L26,50"></path>
@@ -1618,42 +1618,42 @@
             Nolan</div>
           <div class="chip pin drift vanish" style="--x0:18%; --y0:64%; --x1:22%; --y1:52%; --d:.8s; --vd:2.6s;">C.
             Nolan</div>
-          <div class="stamp ok" style="left:22%; top:52%; --d:2.0s; --rot:-5deg;">&#10003; merge</div>
+          <div class="stamp ok" style="left:22%; top:52%; --d:2.0s; --rot:-5deg;">&#10003; fundir</div>
 
           <div class="chip ghost appear" style="left:20%; top:76%; --d:2.0s;">Paris <span
-              style="opacity:.6">[person]</span></div>
+              style="opacity:.6">[pessoa]</span></div>
           <div class="chip pin appear" style="left:72%; top:64%; --sc:var(--s-type); --d:.9s;">Paris <span
-              style="opacity:.6">[city]</span></div>
+              style="opacity:.6">[cidade]</span></div>
           <div class="cut-x" style="left:45%; top:79%; --d:3.1s;">&#10005;</div>
-          <div class="bubble no" style="left:45%; top:79%; --d:3.4s;">different branch &mdash; never even compared</div>
+          <div class="bubble no" style="left:45%; top:79%; --d:3.4s;">outro ramo &mdash; nem chega a comparar</div>
 
           <div class="chip pin appear" style="left:75%; top:26%; --sc:var(--s-relation); --d:.9s;">Oppenheimer <span
-              style="opacity:.6">[film]</span></div>
+              style="opacity:.6">[filme]</span></div>
         </section>
 
         <!-- SCENE 6 : CONSTRAINTS -->
         <section class="scene" id="scene-6" data-sc="var(--s-constraint)">
-          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-constraint);">Step 5 &middot; <b>Domain / Range
-              Constraints</b></div>
+          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-constraint);">Etapa 5 &middot; <b>Restrições de
+              domínio / alcance</b></div>
 
           <div class="appear rel-strip" style="--d:.1s;">
             <div class="row" style="justify-content:center;">
               <span class="chip pin"
-                style="position:relative; --sc:var(--s-relation); border-color:var(--s-relation);">Person</span>
-              <span class="arrow-lbl" style="position:relative; color:var(--s-constraint);">directed
+                style="position:relative; --sc:var(--s-relation); border-color:var(--s-relation);">Pessoa</span>
+              <span class="arrow-lbl" style="position:relative; color:var(--s-constraint);">dirigiu
                 <svg viewBox="0 0 26 8">
                   <path d="M0,4 H20 M15,1 L21,4 L15,7" fill="none" stroke="currentColor" stroke-width="1.3" />
                 </svg>
               </span>
               <span class="chip pin"
-                style="position:relative; --sc:var(--s-type); border-color:var(--s-type);">Film</span>
+                style="position:relative; --sc:var(--s-type); border-color:var(--s-type);">Filme</span>
             </div>
           </div>
 
           <div class="appear" style="left:28%; top:38%; --d:.7s;">
             <div class="triple-card">
               <span class="chip pin" style="position:relative;">Christopher Nolan</span>
-              <span class="tag" style="color:var(--gold);">forward</span>
+              <span class="tag" style="color:var(--gold);">direta</span>
               <span class="arrow-lbl"><svg viewBox="0 0 26 8">
                   <path d="M0,4 H20 M15,1 L21,4 L15,7" fill="none" stroke="currentColor" stroke-width="1.3" />
                 </svg></span>
@@ -1665,24 +1665,24 @@
           <div class="chip pin drift" style="--x0:70%; --y0:58%; --x1:30%; --y1:58%; --d:2.2s;">Christopher Nolan</div>
           <div class="appear"
             style="left:50%; top:58%; --d:2.2s; font-family:var(--font-mono); font-size:11px; color:var(--thread);">
-            &laquo; was directed by &raquo; <span style="opacity:.7">(inverted surface form)</span></div>
+            &laquo; foi dirigido por &raquo; <span style="opacity:.7">(forma superficial invertida)</span></div>
           <div class="appear"
             style="left:50%; top:66%; --d:3.4s; font-family:var(--font-mono); font-size:11px; color:var(--gold);">
-            direction resolved &mdash; same canonical relation as row above</div>
+            direção resolvida &mdash; a mesma relação canônica da linha acima</div>
 
           <div class="appear" style="left:50%; top:82%; --d:4.0s; width:52%;">
             <div class="row"
               style="justify-content:space-between; font-family:var(--font-mono); font-size:10.5px; color:var(--muted); margin-bottom:4px;">
-              <span>domain = Person &middot; range = Film</span><span>92%</span>
+              <span>domínio = Pessoa &middot; alcance = Filme</span><span>92%</span>
             </div>
             <div class="meter" style="--target:92%;"><i></i></div>
           </div>
-          <div class="stamp ok" style="left:88%; top:82%; --d:4.8s; --rot:6deg;">hard</div>
+          <div class="stamp ok" style="left:88%; top:82%; --d:4.8s; --rot:6deg;">rígida</div>
         </section>
 
         <!-- SCENE 7 : FINAL KG -->
         <section class="scene" id="scene-7" data-sc="var(--s-out)">
-          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-out);">Output</div>
+          <div class="eyebrow" style="left:4%; top:2%; --sc:var(--s-out);">Saída</div>
 
           <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
             <path class="thread-draw is-a" style="--d:.2s" d="M50,15 L50,31"></path>
@@ -1703,26 +1703,26 @@
               <path d="M0,4 H20 M15,1 L21,4 L15,7" fill="none" stroke="currentColor" stroke-width="1.6" />
             </svg></div>
 
-          <div class="card pin appear kgnode" style="left:50%; top:12%; --sc:var(--s-type); --d:.1s;">film <span
-              class="type-tag" style="--sc:var(--s-type)">type</span></div>
-          <div class="card pin appear kgnode" style="left:50%; top:36%; --sc:var(--s-hier); --d:.5s;">biographical film
-            <span class="type-tag" style="--sc:var(--s-hier)">type</span>
+          <div class="card pin appear kgnode" style="left:50%; top:12%; --sc:var(--s-type); --d:.1s;">filme <span
+              class="type-tag" style="--sc:var(--s-type)">tipo</span></div>
+          <div class="card pin appear kgnode" style="left:50%; top:36%; --sc:var(--s-hier); --d:.5s;">filme biográfico
+            <span class="type-tag" style="--sc:var(--s-hier)">tipo</span>
           </div>
 
           <div class="card pin appear kgnode" style="left:18%; top:56%; --sc:var(--s-relation); --d:1.0s;">Christopher
-            Nolan <span class="type-tag" style="--sc:var(--s-relation)">Person</span></div>
+            Nolan <span class="type-tag" style="--sc:var(--s-relation)">Pessoa</span></div>
           <div class="card pin appear kgnode" style="left:50%; top:60%; --sc:var(--s-hier); --d:1.4s;">Oppenheimer <span
-              class="type-tag" style="--sc:var(--s-hier)">Biographical Film</span></div>
+              class="type-tag" style="--sc:var(--s-hier)">Filme biográfico</span></div>
           <div class="card pin appear kgnode" style="left:80%; top:56%; --sc:var(--s-relation); --d:1.8s;">J. Robert
-            Oppenheimer <span class="type-tag" style="--sc:var(--s-relation)">Person</span></div>
+            Oppenheimer <span class="type-tag" style="--sc:var(--s-relation)">Pessoa</span></div>
 
-          <div class="chainlabel appear" style="left:33%; top:50%; --d:2.0s; --sc:var(--gold);">directed &middot; 2023
+          <div class="chainlabel appear" style="left:33%; top:50%; --d:2.0s; --sc:var(--gold);">dirigiu &middot; 2023
           </div>
-          <div class="chainlabel appear" style="left:65%; top:50%; --d:2.6s; --sc:var(--s-extract);">about</div>
+          <div class="chainlabel appear" style="left:65%; top:50%; --d:2.6s; --sc:var(--s-extract);">sobre</div>
 
           <div class="finale appear" style="--d:3.3s;">
-            <p>the result</p>
-            <h2>An ontology-aware knowledge graph, straight from text.</h2>
+            <p>o resultado</p>
+            <h2>Um grafo de conhecimento ciente da ontologia, direto do texto.</h2>
           </div>
         </section>
 
@@ -1733,9 +1733,9 @@
       <div class="note" id="caption"></div>
       <div class="autobar"><i id="autobarFill"></i></div>
       <div class="transport">
-        <button class="tbtn" id="btnPrev" aria-label="Previous scene">&#9664;</button>
-        <button class="tbtn" id="btnPlay" aria-label="Play or pause">&#9654;</button>
-        <button class="tbtn" id="btnNext" aria-label="Next scene">&#9654;&#9654;</button>
+        <button class="tbtn" id="btnPrev" aria-label="Cena anterior">&#9664;</button>
+        <button class="tbtn" id="btnPlay" aria-label="Reproduzir ou pausar">&#9654;</button>
+        <button class="tbtn" id="btnNext" aria-label="Próxima cena">&#9654;&#9654;</button>
         <div class="dots" id="dots"></div>
       </div>
     </div>
@@ -1745,16 +1745,16 @@
   <script>
     (function () {
       const SCENES = [
-        { label: 'Why KGs', n: '00', sc: 'var(--thread)', dur: 7500, caption: 'Knowledge graphs can make retrieval-augmented generation more structured and support reasoning across multiple entities and documents.' },
-        { label: 'Ontology', n: '01', sc: 'var(--thread)', dur: 11000, caption: 'A useful knowledge graph needs an ontology — a vocabulary of types, a hierarchy between them, and constraints on which types can fill each relation. Building one by hand is expensive and domain-specific.' },
-        { label: 'AutoOntic', n: '02', sc: 'var(--s-in)', dur: 5200, caption: 'Text in. An ontology-aware knowledge graph out.' },
-        { label: 'Extraction', n: '03', sc: 'var(--s-extract)', dur: 6800, caption: 'Schema-free extraction: triplets, types, and qualifiers, straight from raw text.' },
-        { label: 'Relations', n: '04', sc: 'var(--s-relation)', dur: 6800, caption: 'Relation canonicalization: Contriever embeddings + HDBSCAN clusters, LLM-verified merges.' },
-        { label: 'Types', n: '05', sc: 'var(--s-type)', dur: 6800, caption: 'Type canonicalization: the same procedure, plus a hyponymy check — film ≠ documentary film.' },
-        { label: 'Hierarchy', n: '06', sc: 'var(--s-hier)', dur: 7800, caption: 'Hierarchy induction: parent and child checks route or reattach types; oversized branches are consolidated under a synthesized parent.' },
-        { label: 'Entities', n: '07', sc: 'var(--s-entity)', dur: 5800, caption: 'Entity deduplication: entities are compared only when the hierarchy says their types are compatible.' },
-        { label: 'Constraints', n: '08', sc: 'var(--s-constraint)', dur: 5800, caption: 'Constraint induction: relation direction + hierarchy generalization → domain/range confidence.' },
-        { label: 'Output', n: '09', sc: 'var(--s-out)', dur: 5200, caption: 'The result: an ontology-aware knowledge graph, produced directly from text.' }
+        { label: 'Por que GC', n: '00', sc: 'var(--thread)', dur: 7500, caption: 'Grafos de conhecimento deixam a geração aumentada por recuperação mais estruturada e permitem raciocínio entre várias entidades e documentos.' },
+        { label: 'Ontologia', n: '01', sc: 'var(--thread)', dur: 11000, caption: 'Um grafo de conhecimento útil precisa de uma ontologia — um vocabulário de tipos, uma hierarquia entre eles e restrições sobre quais tipos preenchem cada relação. Construí-la à mão é caro e específico de cada domínio.' },
+        { label: 'AutoOntic', n: '02', sc: 'var(--s-in)', dur: 5200, caption: 'Entra texto. Sai um grafo de conhecimento ciente da ontologia.' },
+        { label: 'Extração', n: '03', sc: 'var(--s-extract)', dur: 6800, caption: 'Extração sem esquema: tripletos, tipos e qualificadores, direto do texto bruto.' },
+        { label: 'Relações', n: '04', sc: 'var(--s-relation)', dur: 6800, caption: 'Canonicalização de relações: embeddings Contriever + agrupamentos HDBSCAN, com fusões verificadas por LLM.' },
+        { label: 'Tipos', n: '05', sc: 'var(--s-type)', dur: 6800, caption: 'Canonicalização de tipos: o mesmo procedimento, mais uma checagem de hiponímia — filme ≠ filme documentário.' },
+        { label: 'Hierarquia', n: '06', sc: 'var(--s-hier)', dur: 7800, caption: 'Indução da hierarquia: checagens de pai e filho roteiam ou religam tipos; ramos grandes são consolidados sob um pai sintetizado.' },
+        { label: 'Entidades', n: '07', sc: 'var(--s-entity)', dur: 5800, caption: 'Deduplicação de entidades: entidades só são comparadas quando a hierarquia indica que seus tipos são compatíveis.' },
+        { label: 'Restrições', n: '08', sc: 'var(--s-constraint)', dur: 5800, caption: 'Indução de restrições: direção da relação + generalização na hierarquia → confiança de domínio e alcance.' },
+        { label: 'Saída', n: '09', sc: 'var(--s-out)', dur: 5200, caption: 'O resultado: um grafo de conhecimento ciente da ontologia, produzido direto do texto.' }
       ];
 
       const board = document.getElementById('board');
@@ -1776,7 +1776,7 @@
 
         const d = document.createElement('button');
         d.className = 'dot';
-        d.setAttribute('aria-label', 'Go to scene ' + (i + 1));
+        d.setAttribute('aria-label', 'Ir para a cena ' + (i + 1));
         d.addEventListener('click', () => goTo(i));
         dotsEl.appendChild(d);
       });
