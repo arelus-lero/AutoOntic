@@ -283,6 +283,20 @@ class HierarchyInductionResult:
     # let 'item' (ONE corpus mention) acquire 836 descendants.
 
 
+_NO_SEED_KEY = object()  # snapshot written before seed fingerprints existed
+
+
+def seed_fingerprint(seed_roots) -> str:
+    """Stable digest of a seed tree (labels, children, aliases, descriptions),
+    so a resumed hierarchy snapshot or checkpoint can tell it was built from
+    another seed (laudo pt_aneel_rag, §6.1)."""
+    import hashlib
+    import json
+
+    payload = json.dumps(seed_roots or [], sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
 def flat_hierarchy_result(type_ids: list[str]) -> HierarchyInductionResult:
     """The HierarchyConfig.skip=True ablation result: every type_id is its
     own root, no edges at all. Used in place of induce_hierarchy()'s normal
@@ -810,9 +824,26 @@ def _apply_seed_roots(
                 ))
                 assigned_parent.add(alias_id)
                 logger.info("Seed alias %r pins corpus type %r under %r", alias, all_nodes[alias_id].label, label)
-            if parent_id is None:
-                pool[node_id] = all_nodes[node_id]
-                pinned_roots.add(node_id)
+            if node_id in placed:
+                # The same label twice in the seed (root here, child there, or
+                # under two parents): the first position wins, in either order.
+                # Making it a root after it got a parent (or the reverse) left
+                # it in pinned_roots but out of the pool -> KeyError later.
+                if placed[node_id] != parent_id:
+                    first = placed[node_id]
+                    logger.warning(
+                        "Seed label %r appears more than once and already has a seed parent or root "
+                        "position (first %s, now %s); keeping the first position and adding this "
+                        "occurrence's children to it", label,
+                        "as a root" if first is None else f"under {all_nodes[first].label!r}",
+                        "as a root" if parent_id is None else f"under {all_nodes[parent_id].label!r}",
+                    )
+            elif parent_id is None:
+                if node_id in assigned_parent:  # an alias pin already gave it a parent
+                    logger.warning("Seed root %r is already pinned under another seed node; not a root", label)
+                else:
+                    pool[node_id] = all_nodes[node_id]
+                    pinned_roots.add(node_id)
             elif node_id == parent_id:
                 logger.warning("Seed label %r resolves to its own seed parent; no edge added", label)
             elif node_id in assigned_parent:
@@ -828,9 +859,11 @@ def _apply_seed_roots(
                     ensemble_score=1.0, is_direct=True, is_seed=True,
                 ))
                 assigned_parent.add(node_id)
+            placed.setdefault(node_id, parent_id)
 
             _walk(children, node_id)
 
+    placed: dict[str, Optional[str]] = {}  # node_id -> seed parent of its first occurrence (None = root)
     _walk(seed_items, None)
     return pinned_roots
 
@@ -1478,10 +1511,19 @@ def induce_hierarchy(
     progress = Path(progress_path) if progress_path else None
     progress_key = [list(b) for b in bands]
     start_band, start_slice = 1, 0
+    seed_key = seed_fingerprint(config.seed_roots)
     if progress is not None and progress.exists():
         with open(progress, "rb") as f:
             snap = pickle.load(f)
-        if snap.get("bands") == progress_key:
+        snap_seed = snap.get("seed", _NO_SEED_KEY)
+        if snap.get("bands") == progress_key and snap_seed not in (seed_key, _NO_SEED_KEY):
+            # A snapshot from another seed keeps that seed's nodes, aliases and
+            # edges: resuming it silently builds on an outdated seed.
+            logger.warning("Ignoring hierarchy progress at %s: seed changed since it was saved", progress)
+        elif snap.get("bands") == progress_key:
+            if snap_seed is _NO_SEED_KEY and config.seed_roots:
+                logger.warning("Hierarchy progress at %s predates seed fingerprints; "
+                               "cannot verify it was built with the current seed", progress)
             pool, all_nodes, edges = snap["pool"], snap["all_nodes"], snap["edges"]
             synthesized, synthetic_counter = snap["synthesized"], snap["synthetic_counter"]
             unresolved_children = defaultdict(list, snap["unresolved_children"])
@@ -1501,7 +1543,7 @@ def induce_hierarchy(
     def save_progress(band_no: int, slice_no: int) -> None:
         if progress is None:
             return
-        snap = dict(bands=progress_key, band=band_no, slice=slice_no, pool=pool,
+        snap = dict(bands=progress_key, seed=seed_key, band=band_no, slice=slice_no, pool=pool,
                     all_nodes=all_nodes, edges=edges, synthesized=synthesized,
                     synthetic_counter=synthetic_counter,
                     unresolved_children=dict(unresolved_children), roots=roots,

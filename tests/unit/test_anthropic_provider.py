@@ -51,6 +51,26 @@ def test_request_shape_and_parsing():
     assert ex.current_cost == 1000 * 4.0 + 200 * 20.0
 
 
+def test_max_tokens_stop_is_raised_once_without_retries():
+    """The same input truncates again: no transport retry may repeat it (revisão)."""
+    from src.ontodisco.utils.openai_utils import OutputTruncatedError
+
+    ex, fake = _extractor(_response(stop_reason="max_tokens"))
+    with pytest.raises(OutputTruncatedError, match="truncated"):
+        ex.get_completion("sys", "user")
+    assert len(fake.calls) == 1
+
+
+def test_cache_tokens_are_counted_and_priced():
+    response = _response()
+    response.usage = SimpleNamespace(input_tokens=100, output_tokens=10, cache_read_input_tokens=1000,
+                                     cache_creation_input_tokens=200)
+    ex, _ = _extractor(response)
+    ex.get_completion("sys", "user")
+    assert ex.prompt_tokens_num == 1300
+    assert ex.current_cost == pytest.approx((100 + 0.1 * 1000 + 1.25 * 200) * 4.0 + 10 * 20.0)
+
+
 def test_refusal_raises():
     ex, _ = _extractor(_response(stop_reason="refusal"))
     with pytest.raises(RuntimeError, match="refused"):

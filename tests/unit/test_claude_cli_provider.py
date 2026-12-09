@@ -23,10 +23,47 @@ def test_cli_completion_parses_result_and_tokens():
     with mock.patch("subprocess.run", return_value=_proc(payload)) as run:
         out = _extractor()._claude_cli_completion(
             [{"role": "system", "content": "sys"}, {"role": "user", "content": "hi"}])
-    assert out == ('{"ok": true}', 5, 5)
+    # tokens count every input token; the cost weights a cache read at 0.1x
+    assert out == ('{"ok": true}', 5, 5, pytest.approx(3.2))
     cmd = run.call_args.args[0]
     assert cmd[:2] == ["claude", "-p"] and "--system-prompt" in cmd and "--tools" in cmd
+    assert "--effort" not in cmd
     assert run.call_args.kwargs["input"] == "hi"
+
+
+def test_cli_passes_effort_when_set():
+    payload = {"is_error": False, "result": "x", "usage": {}}
+    ex = _extractor()
+    ex.effort = "low"
+    with mock.patch("subprocess.run", return_value=_proc(payload)) as run:
+        ex._claude_cli_completion([{"role": "user", "content": "hi"}])
+    cmd = run.call_args.args[0]
+    assert cmd[cmd.index("--effort") + 1] == "low"
+
+
+def test_cli_max_tokens_stop_is_raised_once_without_retries():
+    from src.ontodisco.utils.openai_utils import OutputTruncatedError
+
+    payload = {"is_error": False, "result": '{"triplets": [', "stop_reason": "max_tokens",
+               "usage": {"input_tokens": 1, "output_tokens": 32000}}
+    with mock.patch("subprocess.run", return_value=_proc(payload)) as run:
+        with pytest.raises(OutputTruncatedError):
+            _extractor().get_completion("sys", "hi")
+    assert run.call_count == 1
+
+
+def test_cli_cache_writes_are_priced_by_ttl():
+    usage = {"input_tokens": 10, "cache_creation_input_tokens": 100, "output_tokens": 1,
+             "cache_creation": {"ephemeral_1h_input_tokens": 40, "ephemeral_5m_input_tokens": 60}}
+    payload = {"is_error": False, "result": "x", "usage": usage}
+    with mock.patch("subprocess.run", return_value=_proc(payload)):
+        _, tokens_in, _, billable = _extractor()._claude_cli_completion([{"role": "user", "content": "hi"}])
+    assert tokens_in == 110
+    assert billable == pytest.approx(10 + 60 * 1.25 + 40 * 2.0)
+    usage.pop("cache_creation")  # no breakdown: all writes count as 5-minute
+    with mock.patch("subprocess.run", return_value=_proc(payload)):
+        *_, billable = _extractor()._claude_cli_completion([{"role": "user", "content": "hi"}])
+    assert billable == pytest.approx(10 + 100 * 1.25)
 
 
 def test_cli_error_raises():

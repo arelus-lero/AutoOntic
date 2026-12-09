@@ -29,6 +29,7 @@ from scripts.pt_eval.score_gold import score_gold
 ROOT = Path(__file__).resolve().parents[2]
 REQUIRED_PROMPT_TOKENS = {
     "triplet_extraction": '"subject"',
+    "triplet_extraction_context": '"Context"',
     "cluster_entity_types": '"merge"',
     "cluster_entity_names": '"canonical_label"',
     "cluster_relations": '"split"',

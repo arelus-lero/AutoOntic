@@ -77,6 +77,45 @@ def test_vigentes_only_and_mixed_status_and_documents():
     assert [d["id"] for d in to_corpus.build_corpus(chunks, doc_ids={"REN_1095_2024"})] == ["REN_1095_2024"]
 
 
+def _sizes(doc):
+    return [len(w["context"]) + w["end"] - w["start"] for w in doc["windows"]]
+
+
+def test_windows_with_a_table_use_the_smaller_budget():
+    texts = [_chunk(i, f"Art. {i}. " + "texto corrido " * 6) for i in range(1, 9)]  # ~120 chars each
+    tables = [_chunk(i, f"Tabela {i} | a | b | " + "1,0 | " * 20) for i in range(1, 9)]
+    for t in tables:
+        t.tipo_bloco = "tabela"
+    [plain] = to_corpus.build_corpus(texts, pack_chars=1000, table_pack_chars=300)
+    [dense] = to_corpus.build_corpus(tables, pack_chars=1000, table_pack_chars=300)
+    assert max(_sizes(plain)) > 300 and max(_sizes(plain)) <= 1000  # text-only: table budget unused
+    assert max(_sizes(dense)) <= 300 and len(dense["windows"]) > len(plain["windows"])
+    [mixed] = to_corpus.build_corpus(texts[:1] + tables[:1] + texts[1:], pack_chars=1000, table_pack_chars=300)
+    assert _sizes(mixed)[0] <= 300  # the window that took the table
+    [off] = to_corpus.build_corpus(tables, pack_chars=1000, table_pack_chars=0)
+    assert max(_sizes(off)) > 300
+
+
+def test_cli_table_pack_chars(tmp_path):
+    rows = []
+    for i in range(1, 7):  # ~730 chars each: ~4.5k together, under 6000, over 3000
+        c = _chunk(i, f"Tabela {i} | " + "1,0 | " * 120)
+        c.tipo_bloco = "tabela"
+        rows.append(json.dumps(c.to_dict(), ensure_ascii=False) + "\n")
+    src, out = tmp_path / "chunks.jsonl", tmp_path / "docs.json"
+    src.write_text("".join(rows), encoding="utf-8")
+    def windows(*extra):
+        assert to_corpus.main(["--chunks", str(src), "--output", str(out), *extra]) == 0
+        return len(json.loads(out.read_text(encoding="utf-8"))[0]["windows"])
+
+    assert windows("--pack-chars", "6000", "--table-pack-chars", "0") == 1
+    assert windows("--pack-chars", "6000") == 1  # no flag, no config: no separate limit
+    assert windows("--pack-chars", "6000", "--table-pack-chars", "3000") == 2
+    # pt_aneel_rag.yaml sets table_max_chars: 3000; pt.yaml sets nothing
+    assert windows("--pack-chars", "6000", "--config", "configs/pt_aneel_rag.yaml") == 2
+    assert windows("--pack-chars", "6000", "--config", "configs/pt.yaml") == 1
+
+
 def test_cli_reads_jsonl_and_writes_corpus(tmp_path):
     src = tmp_path / "chunks.jsonl"
     src.write_text("".join(json.dumps(_chunk(i, f"Art. {i}.").to_dict(), ensure_ascii=False) + "\n"

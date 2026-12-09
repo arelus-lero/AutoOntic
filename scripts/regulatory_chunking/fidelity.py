@@ -57,6 +57,31 @@ def _reconstruct_indexed(chunks: list[RegulatoryChunk]) -> tuple[str, list[tuple
     return _collapse(" ".join(out)), starts
 
 
+def _boundary_headings(chunks: list[RegulatoryChunk]) -> dict[int, set[str]]:
+    """Word index in reconstruct()'s output -> headings that a chunk starting
+    there carries in ``hierarquia`` but that reconstruct() did NOT re-insert
+    (shared with the previous chunk: the same heading repeated under the same
+    parent). Both the chunk start and the start of its ``texto`` (after the
+    re-inserted pieces) map to them: only there can such a heading be missing."""
+    out: dict[int, set[str]] = {}
+    prev, n_words = [], 0
+    for c in chunks:
+        if c.tipo_bloco == "anexo":
+            continue
+        h = c.hierarquia
+        i = 0
+        while i < min(len(prev), len(h)) and prev[i] == h[i]:
+            i += 1
+        kept = {_collapse(x) for x in h[:i]}
+        out.setdefault(n_words, set()).update(kept)
+        n_words += sum(len(piece.split()) for piece in h[i:])
+        out.setdefault(n_words, set()).update(kept)
+        prev = h
+        if c.tipo_bloco != "tabela":
+            n_words += len(c.texto.split())
+    return out
+
+
 _FILLER = re.compile(r"^[\\_\-.\s()]*$")
 
 
@@ -65,7 +90,10 @@ def _classify(tag: str, src_words: list[str], got_words: list[str], headings: se
     - ``cabecalho_repetido``: the missing words are a heading that the chunks
       carry in ``hierarquia``. The same heading repeated under the same parent
       ("### Entidades relacionadas:" for every BDGD entity) makes no hierarchy
-      transition, so reconstruct() cannot re-insert it -- the text is not lost;
+      transition, so reconstruct() cannot re-insert it -- the text is not lost.
+      ``headings`` must be the ones that can be missing AT THIS POSITION
+      (``_boundary_headings``): body text that merely equals some heading of
+      the document, lost elsewhere, is real loss;
     - ``preenchimento``: only form-filler underscores/dots differ;
     - ``texto``: anything else (a real divergence to investigate)."""
     removed, added = " ".join(src_words), " ".join(got_words)
@@ -89,12 +117,12 @@ def check(parsed: Parsed, chunks: list[RegulatoryChunk]) -> dict:
     diff, classes = [], Counter()
     if not seq_ok:
         a, b = expected.split(), got.split()
-        headings = {_collapse(h) for c in chunks for h in c.hierarquia}
+        boundaries = _boundary_headings(chunks)
         sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
         for tag, i1, i2, j1, j2 in sm.get_opcodes():
             if tag == "equal":
                 continue
-            kind = _classify(tag, a[i1:i2], b[j1:j2], headings)
+            kind = _classify(tag, a[i1:i2], b[j1:j2], boundaries.get(j1, set()))
             classes[kind] += 1
             if len(diff) < 20:
                 chunk_id = next((cid for start, cid in reversed(starts) if start <= j1), None)

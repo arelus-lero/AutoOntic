@@ -52,6 +52,10 @@ llm:
   provider: claude_cli # Claude CLI (`claude -p`): uses the `claude login` account, no API key
   model: claude-haiku-5-5 # cheaper: claude-sonnet-5-5 or claude-haiku-5-5
   # cli_path: C:\path\to\claude.exe # optional if `claude` is on PATH or CLAUDE_CODE_EXECPATH is set
+  # Model per pipeline step, fixed before the run (laudo, crítica 9). Steps not
+  # listed use `model`. Keys: relation_dedup, type_dedup, hierarchy_induction,
+  # entity_dedup, constraints. Change a step only after measuring it.
+  stage_models: {}
 
 embedding:
   contriever_model: facebook/mcontriever
@@ -61,6 +65,9 @@ embedding:
 extraction:
   max_chars: 6000
   overlap_chars: 400
+  # Janelas com tabela (to_corpus --table-pack-chars): no run de dez/2026, 77 janelas
+  # passaram de 120 triplas (85% dos chunks eram tabelas) e arriscavam truncar a saída.
+  table_max_chars: 3000
   max_parallel_workers: 6 # windows in flight; lower if the provider throttles
 
 relation_canonicalization:

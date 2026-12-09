@@ -93,7 +93,7 @@ from src.ontodisco.relation_dedup import (
 from src.ontodisco.type_dedup import CanonicalType, TypeDeduplicationResult, deduplicate_types
 from src.ontodisco.quality_metrics import compute_metrics
 from src.ontodisco.utils.dedup_base import normalize_label
-from src.ontodisco.utils.llm_client import llm_client_kwargs  # noqa: F401  (re-export)
+from src.ontodisco.utils.llm_client import SCRIPT_STAGES, llm_client_kwargs, stage_model  # noqa: F401  (re-export)
 from src.ontodisco.utils.openai_utils import LLMTripletExtractor
 
 logger = logging.getLogger(__name__)
@@ -111,7 +111,7 @@ STEP_NAMES = (
 class LLMConfig:
     model: str = "gpt-4o-mini"
     provider: str = "openai"                 # "openai" (OpenAI-compatible API) or "anthropic" (Claude)
-    effort: Optional[str] = None             # anthropic only: low | medium | high | xhigh | max
+    effort: Optional[str] = None             # anthropic and claude_cli (--effort): low | medium | high | xhigh | max
     cli_path: Optional[str] = None           # claude_cli only: path to claude(.exe); default PATH / CLAUDE_CODE_EXECPATH
     cli_timeout: float = 600                 # claude_cli only: seconds per call; set from the p95 in run_metadata
                                               # (llm_latency_seconds), not by guess -- extraction answers are long
@@ -122,6 +122,18 @@ class LLMConfig:
     proxy_key_env: Optional[str] = None      # optional: env var holding an HTTP(S) proxy URL, routed
                                               # through httpx.Client(proxy=...)
                                               # None (default) means no proxy -- direct connection
+    # Model per pipeline step, fixed in the config instead of switched mid-run
+    # (laudo pt_aneel_rag, crítica 9). Keys: STEP_NAMES plus "extraction"
+    # (corpus_extraction) and "grounding_filter" (filter_grounded_triplets);
+    # a step not listed uses `model`. Same provider and settings for every step.
+    stage_models: dict = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        valid = (*STEP_NAMES, *SCRIPT_STAGES)
+        unknown = set(self.stage_models or {}) - set(valid)
+        if unknown:
+            raise ValueError(f"llm.stage_models: unknown step(s) {sorted(unknown)}; valid: {list(valid)}")
+        self.stage_models = {k: str(v) for k, v in (self.stage_models or {}).items() if v}
 
 
 @dataclass
@@ -142,6 +154,10 @@ class ExtractionConfig:
     max_chars: int = 0
     overlap_chars: int = 400
     max_parallel_workers: int = 1  # concurrent LLM calls over windows; 1 = sequential
+    # Structural windows holding a table chunk (scripts.regulatory_chunking.to_corpus):
+    # a smaller budget, since tables yield the densest output. None or <= 0: no
+    # separate limit (table windows use max_chars like the others).
+    table_max_chars: Optional[int] = None
 
 
 @dataclass
@@ -470,9 +486,17 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
     USAGE_GATE.reset()  # a previous run in this process may have exhausted it
     start_time = datetime.now(timezone.utc)
 
-    llm_extractor = LLMTripletExtractor(
-        **llm_client_kwargs(config),
-    )
+    # One client per distinct model (llm.stage_models); a step not listed
+    # there shares the default client.
+    extractors: dict[str, LLMTripletExtractor] = {}
+
+    def _stage_llm(stage: str) -> LLMTripletExtractor:
+        model = stage_model(config.llm, stage)
+        if model not in extractors:
+            extractors[model] = LLMTripletExtractor(**llm_client_kwargs(config, model=model))
+        if model != config.llm.model:
+            logger.info("Step %s uses model %s (llm.stage_models)", stage, model)
+        return extractors[model]
 
     triplets = load_triplets(config.input_path)
     step_durations: dict[str, float] = {}
@@ -496,6 +520,7 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
     # Checkpointed in its RAW (pre-type-map-resolution) form deliberately --
     # see update_relation_type_map() below for why.
     t0 = time.monotonic()
+    llm_extractor = _stage_llm("relation_dedup")
     usage0 = llm_extractor.get_usage_snapshot()
     if resume and _has_checkpoint(run_dir, "relation_dedup"):
         relation_vocab = _load_checkpoint(run_dir, "relation_dedup")
@@ -525,6 +550,7 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
     # Always given the relation vocabulary as a disambiguating signal (see
     # module docstring) -- this pipeline never runs it "bare".
     t0 = time.monotonic()
+    llm_extractor = _stage_llm("type_dedup")
     usage0 = llm_extractor.get_usage_snapshot()
     if resume and _has_checkpoint(run_dir, "type_dedup"):
         type_vocab = _load_checkpoint(run_dir, "type_dedup")
@@ -567,9 +593,11 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
 
     # ── Step: Hierarchy Induction ─────────────────────────────────────────────
     t0 = time.monotonic()
+    llm_extractor = _stage_llm("hierarchy_induction")
     usage0 = llm_extractor.get_usage_snapshot()
     if resume and _has_checkpoint(run_dir, "hierarchy_induction"):
         hierarchy_result = _load_checkpoint(run_dir, "hierarchy_induction")
+        check_hierarchy_seed(run_dir, config)
     elif config.hierarchy.skip:
         logger.info("=== Step: Hierarchy Induction SKIPPED (ablation: config.hierarchy.skip=True) ===")
         hierarchy_result = flat_hierarchy_result(list(type_vocab.items.keys()))
@@ -587,6 +615,7 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
             progress_path=run_dir / "hierarchy_induction.progress.pkl",
         )
         _save_checkpoint(run_dir, "hierarchy_induction", hierarchy_result)
+        _write_hierarchy_seed(run_dir, config)
         (run_dir / "hierarchy_induction.progress.pkl").unlink(missing_ok=True)
     step_durations["hierarchy_induction"] = time.monotonic() - t0
     token_usage_by_step["hierarchy_induction"] = _diff_usage(usage0, llm_extractor.get_usage_snapshot())
@@ -605,6 +634,7 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
     # canonical type_ids in the compound labels -- neither is available until
     # both type_dedup and hierarchy_induction have run.
     t0 = time.monotonic()
+    llm_extractor = _stage_llm("entity_dedup")
     usage0 = llm_extractor.get_usage_snapshot()
     if resume and _has_checkpoint(run_dir, "entity_dedup"):
         entity_vocab = _load_checkpoint(run_dir, "entity_dedup")
@@ -646,6 +676,7 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
     # hierarchy induction has) and the induced TypeHierarchy for its
     # hierarchy-generalization (LCA) stage.
     t0 = time.monotonic()
+    llm_extractor = _stage_llm("constraints")
     usage0 = llm_extractor.get_usage_snapshot()
     if resume and _has_checkpoint(run_dir, "constraints"):
         constraints_result = _load_checkpoint(run_dir, "constraints")
@@ -700,7 +731,7 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
     _write_run_metadata(
         run_dir, config, triplets, relation_vocab, type_vocab, hierarchy_result, entity_vocab,
         constraints_result, step_durations, token_usage_by_step, start_time,
-        llm_extractor=llm_extractor,
+        llm_extractors=list(extractors.values()),
     )
 
     return OntoDiscoResult(
@@ -814,6 +845,59 @@ def _reask_stats(llm_extractor) -> dict | None:
     return value if isinstance(value, dict) else None
 
 
+def _sum_reask_stats(llm_extractors) -> dict | None:
+    """Re-ask counters added over every per-model client of the run."""
+    total: dict | None = None
+    for extractor in llm_extractors:
+        stats = _reask_stats(extractor)
+        if stats is None:
+            continue
+        total = total or {}
+        for key, value in stats.items():
+            total[key] = total.get(key, 0) + value
+    return total
+
+
+_HIERARCHY_SEED = "hierarchy_induction.seed.json"
+
+
+def _write_hierarchy_seed(run_dir: Path, config: "PipelineConfig") -> None:
+    """Record which seed the hierarchy checkpoint was built from."""
+    from src.ontodisco.hierarchy_induction import seed_fingerprint
+
+    try:
+        (run_dir / _HIERARCHY_SEED).write_text(json.dumps(
+            {"seed_fingerprint": seed_fingerprint(config.hierarchy.seed_roots),
+             "seed_roots_path": config.hierarchy.seed_roots_path}, ensure_ascii=False), encoding="utf-8")
+    except OSError as error:
+        logger.warning("Could not write %s: %s", run_dir / _HIERARCHY_SEED, error)
+
+
+def check_hierarchy_seed(run_dir: Path, config: "PipelineConfig") -> str | None:
+    """On --resume with a hierarchy checkpoint, say loudly when it was built
+    from another seed. It is not recomputed here: entity_dedup and constraints
+    were built on it too, so the fix is a fresh run from the hierarchy step."""
+    from src.ontodisco.hierarchy_induction import seed_fingerprint
+
+    path = run_dir / _HIERARCHY_SEED
+    if not path.exists():
+        logger.info("Hierarchy checkpoint has no seed record (%s); seed not verified", path.name)
+        return None
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8")).get("seed_fingerprint")
+    except (OSError, ValueError):
+        return None
+    current = seed_fingerprint(config.hierarchy.seed_roots)
+    if saved and saved != current:
+        message = (f"Hierarchy checkpoint in {run_dir} was built from another seed "
+                   f"({saved} != {current}). Its seed nodes and aliases are outdated; delete "
+                   f"hierarchy_induction.pkl and the later checkpoints (entity_dedup, constraints) "
+                   f"to rebuild with the current seed")
+        logger.error(message)
+        return message
+    return None
+
+
 _LLM_STAMP = "llm_stamp.json"
 
 
@@ -824,6 +908,7 @@ def _write_llm_stamp(run_dir: Path, config: "PipelineConfig") -> None:
     try:
         (run_dir / _LLM_STAMP).write_text(json.dumps(
             {"provider": config.llm.provider, "model": config.llm.model, "effort": config.llm.effort,
+             "stage_models": {stage: stage_model(config.llm, stage) for stage in STEP_NAMES},
              "started": datetime.now(timezone.utc).isoformat()}, ensure_ascii=False), encoding="utf-8")
     except OSError as error:
         logger.warning("Could not write %s: %s", run_dir / _LLM_STAMP, error)
@@ -848,10 +933,24 @@ def warn_if_llm_changed(run_dir: Path, config: "PipelineConfig") -> str | None:
         break
     before = (llm.get("provider"), llm.get("model"))
     now = (config.llm.provider, config.llm.model)
-    changed = any(b is not None and b != n for b, n in zip(before, now))
-    if changed:
-        message = (f"LLM changed since the last run in {run_dir}: {before[0]}/{before[1]} -> "
-                   f"{now[0]}/{now[1]}; resumed steps will mix models")
+    changes = []
+    if any(b is not None and b != n for b, n in zip(before, now)):
+        changes.append(f"{before[0]}/{before[1]} -> {now[0]}/{now[1]}")
+    # Per step. A stamp or metadata written before stage_models existed ran
+    # every step on its `model`. A step whose change is just the default
+    # change above is not repeated.
+    previous_stages = llm.get("stage_models") or {}
+    for stage in STEP_NAMES:
+        old_model = previous_stages.get(stage) or before[1]
+        new_model = stage_model(config.llm, stage)
+        if old_model is None or old_model == new_model:
+            continue
+        if (old_model, new_model) == (before[1], now[1]):
+            continue
+        changes.append(f"{stage}: {old_model} -> {new_model}")
+    if changes:
+        message = (f"LLM changed since the last run in {run_dir}: {'; '.join(changes)}; "
+                   f"resumed steps will mix models")
         logger.warning(message)
         return message
     return None
@@ -869,7 +968,7 @@ def _write_run_metadata(
     step_durations: dict[str, float],
     token_usage_by_step: dict[str, dict],
     start_time: datetime,
-    llm_extractor=None,
+    llm_extractors=(),
 ) -> None:
     end_time = datetime.now(timezone.utc)
     from src.ontodisco.utils.usage_gate import USAGE_GATE, latency_summary
@@ -880,10 +979,11 @@ def _write_run_metadata(
         "corpus_id": config.corpus_id,
         # Code and model that produced this run (laudo pt_aneel_rag, críticas 9 e 10).
         "git": _git_state(),
-        "llm": {"provider": config.llm.provider, "model": config.llm.model, "effort": config.llm.effort},
+        "llm": {"provider": config.llm.provider, "model": config.llm.model, "effort": config.llm.effort,
+                "stage_models": {stage: stage_model(config.llm, stage) for stage in STEP_NAMES}},
         "llm_latency_seconds": latency_summary(),
         "usage_limit": {"pauses": USAGE_GATE.pauses, "paused_seconds": round(USAGE_GATE.paused_seconds, 1)},
-        "cluster_reasks": _reask_stats(llm_extractor),
+        "cluster_reasks": _sum_reask_stats(llm_extractors),
         "num_triplets": len(triplets),
         "num_canonical_relations": relation_vocab.num_canonical_relations,
         "num_canonical_types": type_vocab.num_canonical_types,

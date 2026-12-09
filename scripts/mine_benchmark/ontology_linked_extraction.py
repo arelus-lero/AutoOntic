@@ -439,8 +439,20 @@ def process_essay(
     when isolating "what does per-essay scoping alone cost" (see
     CLAUDE.md-adjacent discussion in this module's git history / session
     notes)."""
+    from src.ontodisco.utils.usage_gate import UsageLimitError
+
     llm.reset_tokens()
-    raw = llm.extract_triplets_from_text(essay_text)
+    llm.reset_error_state()
+    try:
+        raw = llm.extract_triplets_from_text(essay_text)
+    except UsageLimitError:
+        raise
+    except Exception as error:  # noqa: BLE001 -- one bad essay must not stop the benchmark
+        # extract_triplets_from_text now raises after its format-repair
+        # retries instead of returning None; keep this script's old outcome
+        # (an empty graph for the essay) but say so.
+        logger.error("Extraction failed for essay %s after retries: %s", essay_id, error)
+        raw = None
     triplets = raw.get("triplets", []) if isinstance(raw, dict) else []
     return _link_and_dedup_triplets(essay_id, triplets, essay_text, linker, llm)
 

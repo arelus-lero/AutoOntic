@@ -12,8 +12,12 @@ Writes the ``[{id, topic, content, windows}]`` JSON read by
   slice the evidence.
 - ``windows``: consecutive chunks packed while ``len(context) + len(body)``
   stays within ``--pack-chars`` (default: ``extraction.max_chars`` of
-  ``--config``, else 6000). A chunk is never split; one larger than the budget
-  is a window of its own. ``context`` holds each packed chunk's breadcrumb and
+  ``--config``, else 6000). When ``--table-pack-chars`` (default:
+  ``extraction.table_max_chars`` of ``--config``; none, no separate limit) is
+  set, a window holding a table chunk uses that smaller budget: tables produce
+  the densest extraction output (dec/2026 run: 77 windows with >= 120 triples,
+  85% of their chunks tables; the RAG configs use 3000). A chunk is never split; one
+  larger than the budget is a window of its own. ``context`` holds each packed chunk's breadcrumb and
   ``contexto`` (read-only for the model, never evidence); ``meta`` carries the
   citation fields to every extracted triplet (exported as ``source_<key>``).
 """
@@ -70,8 +74,16 @@ def _window(content: str, group: list[tuple[int, int, RegulatoryChunk]]) -> dict
     }
 
 
-def build_document(doc_id: str, chunks: list[RegulatoryChunk], pack_chars: int) -> dict:
-    """One corpus record; windows partition the chunks, in order, never splitting one."""
+def _budget(group: list[tuple[int, int, RegulatoryChunk]], pack_chars: int, table_pack_chars: int) -> int:
+    if table_pack_chars > 0 and any(c.tipo_bloco == "tabela" for _, _, c in group):
+        return min(pack_chars, table_pack_chars)
+    return pack_chars
+
+
+def build_document(doc_id: str, chunks: list[RegulatoryChunk], pack_chars: int,
+                   table_pack_chars: int = 0) -> dict:
+    """One corpus record; windows partition the chunks, in order, never splitting one.
+    A window with a table chunk is packed within ``table_pack_chars`` (<= 0: no limit)."""
     parts, spans, cursor = [], [], 0
     for c in chunks:
         if parts:
@@ -82,7 +94,7 @@ def build_document(doc_id: str, chunks: list[RegulatoryChunk], pack_chars: int) 
     content = SEPARATOR.join(parts)
     windows, group = [], []
     for span in spans:
-        if group and _cost(group + [span]) > pack_chars:
+        if group and _cost(group + [span]) > _budget(group + [span], pack_chars, table_pack_chars):
             windows.append(_window(content, group))
             group = []
         group.append(span)
@@ -132,7 +144,7 @@ def latest_revision_ids(doc_ids) -> set[str]:
 
 def build_corpus(chunks: list[RegulatoryChunk], pack_chars: int = DEFAULT_PACK_CHARS,
                  vigentes_only: bool = False, doc_ids: set[str] | None = None,
-                 latest_only: bool = False) -> list[dict]:
+                 latest_only: bool = False, table_pack_chars: int = 0) -> list[dict]:
     if latest_only:
         latest = latest_revision_ids(c.doc_id for c in chunks)
         doc_ids = latest if doc_ids is None else doc_ids & latest
@@ -145,15 +157,19 @@ def build_corpus(chunks: list[RegulatoryChunk], pack_chars: int = DEFAULT_PACK_C
         if not c.texto.strip():
             continue
         by_doc.setdefault(c.doc_id, []).append(c)
-    return [build_document(doc, cs, pack_chars) for doc, cs in by_doc.items()]
+    return [build_document(doc, cs, pack_chars, table_pack_chars) for doc, cs in by_doc.items()]
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--chunks", required=True, help="JSONL from python -m scripts.regulatory_chunking")
     parser.add_argument("--output", required=True, help="Corpus JSON for extract_triplets / filter")
-    parser.add_argument("--config", help="Pipeline YAML; its extraction.max_chars is the default --pack-chars")
+    parser.add_argument("--config", help="Pipeline YAML; its extraction.max_chars / table_max_chars are the "
+                                         "defaults of --pack-chars / --table-pack-chars")
     parser.add_argument("--pack-chars", type=int, help="Window budget (context + body); <=0: one chunk per window")
+    parser.add_argument("--table-pack-chars", type=int,
+                        help="Smaller budget for a window holding a table chunk, e.g. 3000 (default: "
+                             "extraction.table_max_chars of --config, else none); <=0: no separate limit")
     parser.add_argument("--vigentes-only", action="store_true",
                         help="Drop chunks whose status_vigencia is revogado or redacao_alterada")
     parser.add_argument("--latest-revision-only", action="store_true",
@@ -162,23 +178,30 @@ def main(argv=None) -> int:
     parser.add_argument("--doc-ids", help="Comma-separated doc_ids to keep (e.g. only the latest revisions)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    pack = args.pack_chars
-    if pack is None and args.config:
+    pack, table_pack = args.pack_chars, args.table_pack_chars
+    if args.config and (pack is None or table_pack is None):
         from src.ontodisco.pipeline import load_config
 
-        pack = load_config(args.config).extraction.max_chars
+        extraction = load_config(args.config).extraction
+        if pack is None:
+            pack = extraction.max_chars
+        if table_pack is None:
+            table_pack = extraction.table_max_chars
     if pack is None:
         pack = DEFAULT_PACK_CHARS
+    if table_pack is None or table_pack < 0:
+        table_pack = 0  # no separate limit
     keep = {d.strip() for d in args.doc_ids.split(",") if d.strip()} if args.doc_ids else None
     corpus = build_corpus(read_chunks(Path(args.chunks)), pack, args.vigentes_only, keep,
-                          latest_only=args.latest_revision_only)
+                          latest_only=args.latest_revision_only, table_pack_chars=table_pack)
     if keep and (missing := keep - {d["id"] for d in corpus}):
         logger.warning("doc_ids sem chunks: %s", sorted(missing))
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(corpus, ensure_ascii=False, indent=1), encoding="utf-8")
     n_windows = sum(len(d["windows"]) for d in corpus)
-    logger.info("%d documentos, %d janelas (pack_chars=%d) -> %s", len(corpus), n_windows, pack, out)
+    logger.info("%d documentos, %d janelas (pack_chars=%d, table_pack_chars=%d) -> %s",
+                len(corpus), n_windows, pack, table_pack, out)
     return 0
 
 

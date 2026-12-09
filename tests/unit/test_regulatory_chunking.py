@@ -407,3 +407,20 @@ def test_repeated_heading_under_same_parent_is_classified_harmless():
     assert _classify("delete", ["Entidades", "relacionadas:"], [], headings) == "cabecalho_repetido"
     assert _classify("replace", ["\_\_\_\_"], ["\_\_"], headings) == "preenchimento"
     assert _classify("delete", ["texto", "perdido"], [], headings) == "texto"
+
+
+def test_lost_body_text_equal_to_a_heading_is_not_harmless():
+    """Laudo §6.1: a lost passage that merely equals some heading of the
+    document, away from a chunk boundary that repeats it, is real loss."""
+    from scripts.regulatory_chunking.fidelity import _boundary_headings
+
+    chunks = [_ck("c1", ["Anexo", "Entidades relacionadas:"], "UCBT; UCMT"),
+              _ck("c2", ["Anexo", "Entidades relacionadas:"], "EQSE; UNTRD")]
+    boundaries = _boundary_headings(chunks)
+    # c2 starts at word 5 and repeats "Entidades relacionadas:" without re-inserting it
+    assert "Entidades relacionadas:" in boundaries[5]
+    assert _classify("delete", ["Entidades", "relacionadas:"], [], boundaries[5]) == "cabecalho_repetido"
+    # the same words lost in the middle of c1's text (word 3) are real loss
+    assert _classify("delete", ["Entidades", "relacionadas:"], [], boundaries.get(3, set())) == "texto"
+    # a heading that WAS re-inserted (a transition) cannot be "repeated"
+    assert "Entidades relacionadas:" not in boundaries.get(0, set())

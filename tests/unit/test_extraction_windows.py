@@ -67,13 +67,31 @@ def test_response_validation_is_all_or_nothing(bad):
     assert corpus.parse_response({"triplets": [FACT]}) == corpus.parse_response([FACT])
 
 
+def test_missing_qualifiers_are_filled_for_consumers():
+    """The pt prompt omits empty qualifiers to save output tokens."""
+    bare = {k: v for k, v in FACT.items() if k != "qualifiers"}
+    assert corpus.parse_response({"triplets": [bare]}) == [FACT]
+
+
 def test_pt_prompt_example_uses_canonical_contract():
     root = Path(__file__).resolve().parents[2]
-    path = root / "src/ontodisco/utils/prompts/pt/prompt_1_with_types_and_qualifiers.txt"
-    prompt = path.read_text(encoding="utf-8")
-    assert '{"triplets": []}' in prompt and '"Context"' in prompt
-    example = json.loads(prompt.split("### Saída:")[1].split("</exemplo>")[0])
+    folder = root / "src/ontodisco/utils/prompts/pt"
+    prompt = (folder / "prompt_1_with_types_and_qualifiers.txt").read_text(encoding="utf-8")
+    assert '{"triplets": []}' in prompt
+    block = prompt.split("### Saída:")[1].split("</exemplo>")[0].strip()
+    assert "\n" not in block and ": " not in block  # compact, as the prompt asks
+    example = json.loads(block)
     assert corpus.parse_response(example) == example["triplets"]
+    rules = (folder / "context_rules.txt").read_text(encoding="utf-8")
+    assert '"Context"' in rules and '"Text"' in rules and '{"triplets": []}' in rules
+    assert "final do trecho anterior" in rules and "enunciados" in rules  # both window modes
+
+
+@pytest.mark.parametrize("language", ["pt", "en", "ru"])
+def test_every_language_has_context_rules(language):
+    root = Path(__file__).resolve().parents[2]
+    rules = (root / f"src/ontodisco/utils/prompts/{language}/context_rules.txt").read_text(encoding="utf-8")
+    assert '"Context"' in rules and '{"triplets": []}' in rules
 
 
 def test_blank_documents_never_need_a_model(tmp_path):
@@ -191,20 +209,17 @@ def test_cli_adapters_with_fake_model_preserve_distinct_occurrences(tmp_path, mo
     class Fake:
         def __init__(self, *, language, **kwargs):
             assert language == "pt"
-            self.prompts = {"triplet_extraction": "PT"}
+            self.prompts = {"triplet_extraction": "PT", "triplet_extraction_context": "CTX"}
 
         def reset_error_state(self):
             pass
 
-        def extract_triplets_from_text(self, text):
-            sections.append(("", text))
+        def extract_triplets_from_text(self, text, context=None, validate=None):
+            assert validate is corpus.parse_response  # repaired inside the extractor
+            sections.append((context or "", text))
+            if context:
+                return [FACT] * text.count("Porto.")  # historical bare-list format
             return {"triplets": [FACT] * text.count("Porto.")}
-
-        def get_completion(self, system_prompt, user_prompt):
-            assert 'do not emit facts solely from "Context"' in system_prompt
-            data = json.loads(user_prompt)
-            sections.append((data["Context"], data["Text"]))
-            return [FACT] * data["Text"].count("Porto.")  # historical bare-list format
 
         def calculate_used_tokens(self):
             return 0, 0
@@ -237,7 +252,7 @@ def test_cli_adapters_with_fake_model_preserve_distinct_occurrences(tmp_path, mo
     assert adapter.main(args) == 0 and not sections
     # Invalid model output must also be a *driver* failure, not a 0 exit.
     monkeypatch.setenv("TEST_EXTRACTION_KEY", "not-a-real-key")
-    monkeypatch.setattr(Fake, "extract_triplets_from_text", lambda self, text: [FACT, 0])
+    monkeypatch.setattr(Fake, "extract_triplets_from_text", lambda self, text, **kw: [FACT, 0])
     assert adapter.main([*args, "--output", str(tmp_path / "bad.jsonl")]) == 1
 
 

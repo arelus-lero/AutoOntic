@@ -220,7 +220,10 @@ def judge_identity(config) -> str:
 
     prompt = (PROMPT_FOLDER / resolve_system_prompt_paths_for_language(config.language)["extraction_groundedness"])
     prompt_hash = hashlib.sha256(prompt.read_bytes()).hexdigest()
-    return _json([getattr(config.llm, "provider", "openai"), config.llm.model, config.language, prompt_hash])
+    from src.ontodisco.utils.llm_client import stage_model
+
+    return _json([getattr(config.llm, "provider", "openai"), stage_model(config.llm, "grounding_filter"),
+                  config.language, prompt_hash])
 
 
 def _fact(row: dict) -> dict:
@@ -317,11 +320,11 @@ def _write_jsonl(path: Path, rows: list[dict]):
 
 
 def _make_judge(config):
-    from src.ontodisco.utils.llm_client import llm_client_kwargs
+    from src.ontodisco.utils.llm_client import llm_client_kwargs, stage_model
     from src.ontodisco.utils.openai_utils import LLMTripletExtractor
 
     try:
-        kwargs = llm_client_kwargs(config)
+        kwargs = llm_client_kwargs(config, model=stage_model(config.llm, "grounding_filter"))
     except RuntimeError as error:
         raise SystemExit(str(error)) from error
     local = threading.local()

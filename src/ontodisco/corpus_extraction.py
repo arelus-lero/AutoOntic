@@ -120,26 +120,20 @@ def parse_response(result) -> list[dict]:
             raise ValueError("qualifiers must be a list when supplied")
         for qualifier in qualifiers:
             _require_fields(qualifier, _QUALIFIER_FIELDS)
+    for row in rows:
+        # The prompt may omit empty qualifiers to save output tokens;
+        # every consumer downstream reads row["qualifiers"].
+        row.setdefault("qualifiers", [])
     return rows
 
 
 def extract_window(extractor, chunk: TextChunk):
+    """One window through the extractor's format-repair loop: a malformed
+    answer is re-asked with the parse error instead of failing the window.
+    The "Context" rules come from the language's ``context_rules.txt``."""
     extractor.reset_error_state()
-    if not chunk.context:
-        return extractor.extract_triplets_from_text(chunk.body)
-    # Keep source text in the user message, not in instructions. Explicit
-    # ownership avoids deduping equal statements with distinct occurrences.
-    # The JSON quoting also prevents a source heading from changing sections.
-    return extractor.get_completion(
-        system_prompt=extractor.prompts["triplet_extraction"] + (
-            '\nThe user message has a read-only "Context" and a new "Text". '
-            'Extract only facts stated or completed in "Text". Use "Context" '
-            'to resolve references; do not emit facts solely from "Context". '
-            'A new occurrence in "Text" still counts. Return {"triplets": []} '
-            'if there are no new facts.'
-        ),
-        user_prompt=_json({"Context": chunk.context, "Text": chunk.body}),
-    )
+    return extractor.extract_triplets_from_text(chunk.body, context=chunk.context or None,
+                                                validate=parse_response)
 
 
 def _doc_key(source_id) -> str:
@@ -330,6 +324,12 @@ def add_extraction_options(parser: argparse.ArgumentParser):
                         "ones) are complete. For partial legacy data use a fresh --output instead.")
 
 
+def _extraction_model(config) -> str:
+    from src.ontodisco.utils.llm_client import stage_model
+
+    return stage_model(config.llm, "extraction")
+
+
 def run_driver(args, documents, source_field) -> int:
     from src.ontodisco.pipeline import load_config
     from src.ontodisco.utils.openai_utils import LLMTripletExtractor
@@ -337,35 +337,54 @@ def run_driver(args, documents, source_field) -> int:
     config = load_config(args.config)
     extractor = None
     lock = threading.Lock()
+    window_out: list[int] = []  # completion tokens per window, all attempts included
 
     def extract(chunk):
         nonlocal extractor
         with lock:  # workers share one client; build it exactly once
             if extractor is None:
-                from src.ontodisco.utils.llm_client import llm_client_kwargs
+                from src.ontodisco.utils.llm_client import llm_client_kwargs, stage_model
 
                 try:
-                    kwargs = llm_client_kwargs(config)
+                    kwargs = llm_client_kwargs(config, model=stage_model(config.llm, "extraction"))
                 except RuntimeError as error:
                     raise _ClientSetupError(str(error)) from error
                 try:
-                    extractor = LLMTripletExtractor(**kwargs)
+                    built = LLMTripletExtractor(**kwargs)
                 except Exception as error:
                     raise _ClientSetupError("Could not initialize the extraction client") from error
-        return extract_window(extractor, chunk)
+                if not (built.prompts.get("triplet_extraction_context") or "").strip():
+                    raise _ClientSetupError("Empty triplet_extraction_context prompt (context_rules.txt)")
+                extractor = built
+        try:
+            return extract_window(extractor, chunk)
+        finally:
+            usage = getattr(extractor, "window_usage", None)
+            if usage is not None:
+                _, tokens_out = usage()
+                with lock:
+                    window_out.append(tokens_out)
 
     workers = getattr(args, "workers", None)
     if workers is None:
         workers = getattr(config.extraction, "max_parallel_workers", 1)
+    effort = getattr(config.llm, "effort", None)
+    settings = (config.language, _extraction_model(config), config.llm.base_url)
+    if effort:  # only when set: checkpoints written without it stay resumable
+        settings += (f"effort={effort}",)
 
     status = extract_documents(
         documents, Path(args.output), source_field=source_field, extract=extract,
         max_chars=config.extraction.max_chars if args.max_chars is None else args.max_chars,
         overlap=config.extraction.overlap_chars if args.overlap_chars is None else args.overlap_chars,
-        retry_passes=args.retry_passes, settings=(config.language, config.llm.model, config.llm.base_url),
+        retry_passes=args.retry_passes, settings=settings,
         trust_legacy=args.trust_legacy, max_workers=max(1, workers),
     )
     if extractor is not None:
         prompt, completion = extractor.calculate_used_tokens()
         logger.info("Tokens: prompt=%d completion=%d cost=$%.4f", prompt, completion, extractor.calculate_cost())
+    if window_out:
+        ordered = sorted(window_out)
+        logger.info("Completion tokens per window: n=%d p50=%d p90=%d max=%d", len(ordered),
+                    ordered[len(ordered) // 2], ordered[int(len(ordered) * 0.9)], ordered[-1])
     return status
