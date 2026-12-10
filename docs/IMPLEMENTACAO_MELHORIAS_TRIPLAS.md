@@ -434,9 +434,9 @@ registra (vale sem mudança de código ou cabe a pessoas).
 | D12 | feito | `25b11eb` | ver D12 abaixo |
 | D13 | vale (`definitions` desligada) | — | — |
 | D15 | adiada | — | — |
-| D01 | feito: C3 v2 = obrigação da âncora distribuidora no art. 565 com prazo "30 dias" e objeto com "alteração" ou "retorno+modalidade+convencional" | ver D03 | `test_c3_prazo_art565_v2` passa na saída normativa; o controle negativo (permissão do consumidor + prazo no nome da relação, forma da linha 19437) não passa |
-| D02 | feito: C4 v2 = `alteração` + fato com `nova redação de` no mesmo item da REN 956; vigência fora (L1) | ver D03 | `test_c4_*_v2` passam nos arts. 2º e 3º da REN 1.137; com só uma das duas triplas, falham |
-| D03 | feito: `configs/eval/criterio_ganho_v2.yaml` (mesmos 5 critérios e limiares da v1, mais os predicados v2 e L1); `bootstrap_pareado.py` usa a v2 por padrão | D03-COMMIT | teste confere que os critérios e a comparação da v2 são iguais aos da v1, e que o sha256 da v1 não mudou; os testes v1 de C3/C4 continuam `xfail`, agora com o motivo "decidido em D01/D02"; pytest: 595 passed, 3 xfailed |
+| D01 | feito: C3 v2 = obrigação da âncora distribuidora no art. 565 com prazo "30 dias" e objeto com "alteração" ou "retorno+modalidade+convencional" | `55b4258` | `test_c3_prazo_art565_v2` passa na saída normativa; o controle negativo (permissão do consumidor + prazo no nome da relação, forma da linha 19437) não passa |
+| D02 | feito: C4 v2 = `alteração` + fato com `nova redação de` no mesmo item da REN 956; vigência fora (L1) | `55b4258` | `test_c4_*_v2` passam nos arts. 2º e 3º da REN 1.137; com só uma das duas triplas, falham |
+| D03 | feito: `configs/eval/criterio_ganho_v2.yaml` (mesmos 5 critérios e limiares da v1, mais os predicados v2 e L1); `bootstrap_pareado.py` usa a v2 por padrão | `55b4258` | teste confere que os critérios e a comparação da v2 são iguais aos da v1, e que o sha256 da v1 não mudou; os testes v1 de C3/C4 continuam `xfail`, agora com o motivo "decidido em D01/D02"; pytest: 595 passed, 3 xfailed |
 <!-- D-ROWS -->
 
 ### D12 — partes determinísticas ligadas
