@@ -105,6 +105,20 @@ def _window(content: str, group: list[tuple[int, int, RegulatoryChunk]], markers
     }
 
 
+def anexar_remissoes(corpus: list[dict], chunks: list[RegulatoryChunk]) -> int:
+    """D12: add ``meta.remissoes`` / ``meta.hierarquia`` to every window from its chunks, leaving the
+    Context, the text and the window partition untouched. Returns the number of windows with remissões."""
+    by_id = {c.chunk_id: c for c in chunks}
+    n = 0
+    for doc in corpus:
+        for w in doc.get("windows") or ():
+            cs = [by_id[i] for i in w["meta"].get("regulatory_chunk_ids") or () if i in by_id]
+            w["meta"]["remissoes"] = {c.chunk_id: _resolved(c) for c in cs if _resolved(c)}
+            w["meta"]["hierarquia"] = {c.chunk_id: list(c.hierarquia or []) for c in cs}
+            n += bool(w["meta"]["remissoes"])
+    return n
+
+
 def _budget(group: list[tuple[int, int, RegulatoryChunk]], pack_chars: int, table_pack_chars: int) -> int:
     if table_pack_chars > 0 and any(c.tipo_bloco == "tabela" for _, _, c in group):
         return min(pack_chars, table_pack_chars)
@@ -259,11 +273,15 @@ def main(argv=None) -> int:
     parser.add_argument("--remissoes", action=argparse.BooleanOptionalAction, default=None,
                         help="Carry each chunk's resolved remissões (and hierarquia) in meta and Context "
                              "(default: provenance.remissoes of --config, else off)")
+    parser.add_argument("--resolver-remissoes", action=argparse.BooleanOptionalAction, default=None,
+                        help="Carry each chunk's resolved remissões in meta only (no Context line), so the "
+                             "extraction resolves bare references deterministically (D12; default: "
+                             "provenance.resolver_remissoes of --config, else off)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     pack, table_pack, markers = args.pack_chars, args.table_pack_chars, args.marcadores_dispositivo
-    rems = args.remissoes
-    if args.config and (pack is None or table_pack is None or markers is None or rems is None):
+    rems, resolver = args.remissoes, args.resolver_remissoes
+    if args.config and (pack is None or table_pack is None or markers is None or rems is None or resolver is None):
         from src.ontodisco.pipeline import load_config
 
         cfg = load_config(args.config)
@@ -272,6 +290,8 @@ def main(argv=None) -> int:
             markers = cfg.provenance.per_dispositivo
         if rems is None:
             rems = cfg.provenance.remissoes
+        if resolver is None:
+            resolver = cfg.provenance.resolver_remissoes
         if pack is None:
             pack = extraction.max_chars
         if table_pack is None:
@@ -281,9 +301,12 @@ def main(argv=None) -> int:
     if table_pack is None or table_pack < 0:
         table_pack = 0  # no separate limit
     keep = {d.strip() for d in args.doc_ids.split(",") if d.strip()} if args.doc_ids else None
-    corpus = build_corpus(read_chunks(Path(args.chunks)), pack, args.vigentes_only, keep,
+    chunks = read_chunks(Path(args.chunks))
+    corpus = build_corpus(chunks, pack, args.vigentes_only, keep,
                           latest_only=args.latest_revision_only, table_pack_chars=table_pack,
                           markers=bool(markers), remissoes=bool(rems))
+    if resolver and not rems:
+        anexar_remissoes(corpus, chunks)
     if keep and (missing := keep - {d["id"] for d in corpus}):
         logger.warning("doc_ids sem chunks: %s", sorted(missing))
     out = Path(args.output)

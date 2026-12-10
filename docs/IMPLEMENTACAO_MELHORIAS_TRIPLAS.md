@@ -419,6 +419,48 @@ Estimativa feita com o custo medido por janela nas janelas dev:
 O custo da canonicalização a jusante (dedup e restrições) não está incluído. Sem o gold, a rodada só dá
 métricas-proxy e os critérios 3 e 5; os critérios 1, 2 e 4 precisam da anotação.
 
+## Decisões D01–D15 (registro de decisões v1, 10/12/2026)
+
+Cada linha: o que foi feito, o commit e a verificação executada. "—" na coluna de commit = decisão que só se
+registra (vale sem mudança de código ou cabe a pessoas).
+
+| ID | Status | Commit | Verificação executada |
+|---|---|---|---|
+| D04 | vale (veto mantém a separação fato × dever; o veto continua desligado em produção) | — | — |
+| D08 | com Lero + anotador | — | — |
+| D09 | com Lero + anotadores | — | — |
+| D10 | espera o gold da REN | — | — |
+| D11 | feito: merge `--no-ff` local em `dev`, sem push | `a29904a` | pytest no `dev`: 586 passed, 3 xfailed; testes de export com flags desligadas (byte a byte) passam |
+| D12 | feito | ver D12 abaixo | ver D12 abaixo |
+| D13 | vale (`definitions` desligada) | — | — |
+| D15 | adiada | — | — |
+<!-- D-ROWS -->
+
+### D12 — partes determinísticas ligadas
+
+- **Separação pedida:** `aplicar_remissoes` só rodava quando `provenance.remissoes` estava ligada, e essa flag
+  também acrescenta a linha "Remissões de …" ao Context. Agora há uma flag própria, `provenance.resolver_remissoes`:
+  o `to_corpus` grava `meta.remissoes` sem tocar o Context, o texto ou a partição das janelas
+  (`anexar_remissoes`). Para triplas já extraídas, `scripts/aplicar_remissoes_triplas.py` faz a resolução offline.
+- **`provenance.obra_expressao`:** o export passa a ler esse valor da configuração do run quando
+  `--obra-expressao/--no-obra-expressao` não é dado.
+- **Configs de produção** (`configs/pt_aneel_rag.yaml` e `configs/pt_aneel_rag_pilot.yaml`): ligados
+  `resolver_remissoes`, `obra_expressao` e `seed_anchors_path: configs/seeds/aneel_rag_pt_v2.yaml`. Ficam
+  desligados `provenance.remissoes`, o veto, `definitions`, `constraints.enforce` e o modo normativo. Os
+  padrões das dataclasses continuam desligados.
+- **Verificação:**
+  - Corpus do piloto com a config nova, comparado ao corpus montado pelo código-base do branch: mesmo `content`
+    nos 10 documentos, mesmas janelas; 230 janelas ganham `meta.remissoes`.
+  - Resolução offline nas 23.908 triplas legacy do piloto: 522 referências resolvidas (208 + 128 puras,
+    117 + 69 mencionadas), o mesmo número da Fase 2.
+  - Export de uma cópia do run do piloto: sem a chave na config, 0 nós Expression; com
+    `provenance.obra_expressao: true` na config do run e sem flag na linha de comando, os nós aparecem.
+  - `tests/unit/test_d12_deterministicos.py`.
+- **Constatação que afeta D07:** o corpus do piloto de dezembro (`data/pilot/docs_struct.json`, 395 janelas) foi
+  montado antes do limite de 3.000 caracteres por janela de tabela (`table_max_chars`). Com o código atual, mesmo
+  no commit-base do branch (`8c8ff5e`), os mesmos 10 documentos dão **599 janelas**. Os +40 a +50% não vêm dos
+  marcadores nem das remissões. O "395" do registro de decisões não é reproduzível sem voltar a partição antiga.
+
 ## Métricas-proxy
 
 | Métrica | Linha de base (piloto) | Janelas dev, legacy | Janelas dev, fase 1 | Janelas dev, fase 2 | Janelas dev, fase 4 |

@@ -174,6 +174,12 @@ class ProvenanceConfig:
     # §4.2 step 2: each chunk's resolved remissões (chunker.remissoes) and hierarquia go to the
     # window meta and Context; the extraction resolves bare references with them.
     remissoes: bool = False
+    # D12: resolve bare references in the triples with the chunker's remissões (remissoes.aplicar_remissoes),
+    # WITHOUT the Context line: the extraction prompt and the window count stay as they were.
+    resolver_remissoes: bool = False
+    # D12: export_kg_formats links occurrences to Work/Expression (--obra-expressao) by default for runs
+    # whose config turns this on.
+    obra_expressao: bool = False
 
 
 @dataclass

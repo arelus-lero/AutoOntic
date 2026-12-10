@@ -87,6 +87,8 @@ type_canonicalization:
     - [agente regulado, agente do setor elétrico]
 
 entity_canonicalization:
+  # D12 (registro de decisões, 10/12/2026): âncoras determinísticas de agentes (distribuidora, CCEE, ANEEL, ONS).
+  seed_anchors_path: configs/seeds/aneel_rag_pt_v2.yaml
   # Texto do embedding (laudo, item 9), probe ANEEL com mcontriever, entidades:
   #   label_type (padrão) 9/10 pares, 111 candidatos a 0.55
   #   label_bracket       9/10, 111 a 0.68 (empate)
@@ -145,3 +147,9 @@ constraints:
   signature_ceiling: seed_roots
   # min_secondary_support (padrão 3) vale aqui: no run 6, com o teto, tira 395 HINT de 1-2 triplas
   # (HINT 1.088 -> 687) e a cobertura das triplas só cai de 78,8% para 78,2%.
+
+# D12: partes determinísticas ligadas. Remissões só resolvidas nas triplas (sem a linha no Context, que
+# muda a extração: provenance.remissoes fica desligada até D10); Obra/Expressão no export.
+provenance:
+  resolver_remissoes: true
+  obra_expressao: true

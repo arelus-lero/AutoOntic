@@ -622,9 +622,10 @@ def main() -> None:
                              "provenance (a light ontology for Protégé/reasoners). Ignores --triplets.")
     parser.add_argument("--no-occurrences", action="store_true",
                         help="Keep individuals and deduplicated facts but drop Occurrence/Qualifier provenance.")
-    parser.add_argument("--obra-expressao", action="store_true",
+    parser.add_argument("--obra-expressao", action=argparse.BooleanOptionalAction, default=None,
                         help="Link each Occurrence to the Expression (dated version: PRODIST revision, PRORET "
-                             "version, REN as published) and Work of its source document (§4.2 step 3).")
+                             "version, REN as published) and Work of its source document (§4.2 step 3). "
+                             "Default: provenance.obra_expressao of the run's config (D12), else off.")
     parser.add_argument("--lang", default="pt",
                         help="Language tag for rdfs:label/skos:altLabel (default pt; empty string for none).")
     parser.add_argument("--format", action="append", choices=sorted(RDF_FORMATS), default=[],
@@ -643,6 +644,10 @@ def main() -> None:
                       if _has_checkpoint(run_dir, "relation_directions") else None)
         occurrences = resolve_statements(load_triplets(args.triplets), tv, rv, ev, directions)
     seeds = load_seed_labels_for_run(run_dir)
+    if args.obra_expressao is None:
+        meta_path = run_dir / "run_metadata.json"
+        cfg = json.loads(meta_path.read_text(encoding="utf-8")).get("config") or {} if meta_path.exists() else {}
+        args.obra_expressao = bool((cfg.get("provenance") or {}).get("obra_expressao"))
     graph = _build(tv, rv, h, ev, constraints, occurrences, seeds, args.typed_literals,
                    occurrences=not args.no_occurrences, versions=args.obra_expressao)
     scope = run_scope(run_dir)
