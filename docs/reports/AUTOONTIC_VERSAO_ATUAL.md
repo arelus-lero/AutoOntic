@@ -63,18 +63,18 @@ flowchart LR
 
 | Caminho | Conteúdo |
 |---|---|
-| `src/ontodisco/` | Núcleo: pipeline, deduplicação, hierarquia, entidades, restrições, métricas, extração |
-| `src/ontodisco/utils/` | Motor de dedup compartilhado, cliente LLM, logging, prompts (`en/`, `pt/`, `ru/`) |
-| `configs/`, `configs/seeds/` | Presets YAML do pipeline e árvores de sementes |
-| `scripts/` | Extração, filtros, exportação, visualização, benchmarks, avaliação PT, chunking regulatório, webapp |
-| `tests/` | Testes unitários e de integração, mais fixtures |
-| `docs/paper/` | Artigo ACL, figuras e testes de regressão do artigo |
-| `docs/demo/index.html` | Demonstração animada do método em um único arquivo; traduzida para pt-BR *(não commitado)* |
-| `audit/` *(não commitado)* | Saídas da auditoria de chunking ANEEL |
-| `nos-fontes/` *(não commitado)* | 8 PDFs-fonte da ANEEL |
-| `data/`, `output/` | Dados e execuções; ignorados pelo git |
+| `src/ontodisco/` | Biblioteca: `core/` (pipeline, proveniência, checkpoints), `dedup/`, `hierarchy/`, `normative/`, `corpus/`, `chunking/` (+ `chunking/audit/`), `graph/`, `metrics/`, `llm/`, `prompts/` (`en/`, `pt/`, `ru/`); `paths.py` (raízes de I/O) e `logging_config.py` |
+| `apps/webapp/` | Visualizador Streamlit e Ontology Lab (lê `output/runs/`) |
+| `configs/` | `experiments/`, `pt_aneel/`, `eval/` e `seeds/`; caminhos relativos à raiz do repositório |
+| `scripts/` | CLIs finos: `benchmarks/`, `eval/`, `export/`, `tools/` |
+| `resources/` | Gold e baselines curados (versionados; atualizados só por cópia deliberada) |
+| `tests/` | Testes unitários, de integração e de regressão, mais fixtures |
+| `docs/` | `reports/`, `paper/` (artigo ACL e figuras), `demo/index.html` (demonstração animada, pt-BR) |
+| `data/` *(ignorado)* | `raw/` (PDFs ANEEL, downloads de benchmark), `interim/<corpus>/`, `processed/<corpus>/`, `annotation/` |
+| `output/` *(ignorado)* | `runs/<família>/checkpoints/run_N/`, `eval/`, `audit/<corpus>/` |
+| `logs/`, `.cache/` *(ignorados)* | `logs/<corpus>/<etapa>.log` (opção `--log`); modelos salvos à mão |
 
-**Como importar:** sempre como `src.ontodisco.*` e `scripts.*`, rodando a partir da raiz (`python -m ...`). Não existe `pyproject.toml`, `setup.py` nem `__version__`.
+**Como instalar e importar:** `pip install -e .[dev]` na raiz instala `src.ontodisco` e `apps.webapp`, importáveis de qualquer diretório, sem edições de `sys.path`; os scripts rodam da raiz como `python -m scripts.<grupo>.<módulo>`. O `pyproject.toml` declara a versão (0.1.0), as dependências (`requirements.txt`) e o extra `dev` (`requirements-dev.txt`). Checkpoints gravados antes da divisão em subpacotes carregam pelo mapa de nomes antigos de `src/ontodisco/_legacy.py`.
 
 ---
 
@@ -508,9 +508,9 @@ python -m src.ontodisco.chunking --input nos-fontes --output audit/chunks_depois
 - `breadcrumb`, `contexto`, `texto` (só o texto que pertence ao chunk, na ordem do documento);
 - `remissoes`, `status_vigencia`, `pagina_inicio`, `pagina_fim`, `n_tokens`.
 
-**Ferramentas de apoio:**
+**Ferramentas de apoio** (em `src/ontodisco/chunking/audit/`; só leitura):
 
-- `audit.py`: critérios C1–C10 (mais C6b), aplicados às janelas antigas (`--before`) e aos chunks novos (`--after`).
+- `criteria.py` (`python -m src.ontodisco.chunking.audit`): critérios C1–C10 (mais C6b), aplicados às janelas antigas (`--before`) e aos chunks novos (`--after`).
   - C1: integridade da unidade.
   - C2: hierarquia.
   - C3: enumeração junto do seu enunciado.
@@ -524,6 +524,9 @@ python -m src.ontodisco.chunking --input nos-fontes --output audit/chunks_depois
 - `baseline.py`: reproduz as janelas atuais da extração em `audit/chunks_antes.jsonl`, para comparação.
 - `inspect_sources.py`: inspeção individual de cada PDF.
 - `triplas.py`: auditoria, em modo leitura, de como as triplas existentes se ligam aos novos dispositivos.
+- `fidelity.py`: checagem de fidelidade ao texto-fonte, executada em toda chamada de `python -m src.ontodisco.chunking`.
+
+Os gatilhos normativos e as primitivas de casamento de entidades que a proveniência por dispositivo usa ficam em `src/ontodisco/normative/dispositivos.py`.
 
 Resultados registrados em `audit/RELATORIO_CHUNKING.md`:
 
@@ -609,7 +612,7 @@ Os 47 testes do pacote PDF continuam passando, e há mais 10 em `tests/unit/test
 |---|---|
 | `scripts/export/export_kg_formats.py` *(não commitado)* | Gera `ontology.ttl` (OWL) e `graph.cypher` a partir dos checkpoints, sem LLM. Inclui nós de Occurrence (proveniência e qualificadores), nós de Signature (domínio/alcance conjunto) e orientação incerta como evidência. `--typed-literals` gera `owl:DatatypeProperty` e propriedades `val:` |
 | `scripts/export/export_refined_triplets.py` | Re-resolve as triplas brutas para IDs canônicos e grava `refined_triplets.jsonl` |
-| `scripts/tools/visualize_hierarchy.py` / `visualize_constraints.py` | HTML autocontido e pesquisável da hierarquia e das restrições |
+| `scripts/tools/visualize_hierarchy.py` / `visualize_constraints.py` | HTML autocontido e pesquisável da hierarquia e das restrições (lógica em `src/ontodisco/graph/`, que a webapp reaproveita) |
 | `apps/webapp/` (`streamlit run apps/webapp/app.py`) | Viewer Streamlit (ver abaixo) |
 
 **Páginas do webapp:**
@@ -680,11 +683,11 @@ O apoio fica em `apps/webapp/lib/` *(não commitado)*: `data.py`, `graph.py` e `
 - **Como rodar**, a partir da raiz, sem rede nem chave de API:
 
 ```powershell
-pip install -r tests/requirements-pt.txt
+pip install -e .[dev]
 python -m pytest
 ```
 
-Não há `pytest.ini`, `conftest.py` nem markers customizados. Alguns testes usam `skipif` quando falta o `pdftotext` ou o pacote `anthropic`.
+A configuração do pytest fica em `pyproject.toml` (`testpaths`, `pythonpath`). Não há `conftest.py` nem markers customizados. Alguns testes usam `skipif` quando falta o `pdftotext` ou o pacote `anthropic`.
 
 ---
 
@@ -694,7 +697,7 @@ Não há `pytest.ini`, `conftest.py` nem markers customizados. Alguns testes usa
   - `torch>=2.15`, `transformers>=5.25`, `safetensors>=0.8`;
   - **`numpy==2.3.5` e `scikit-learn==1.9.1` fixados**, porque o HDBSCAN do sklearn quebra com NumPy 2.5.5;
   - `openai>=3.63`, `anthropic>=1.0`, `httpx`, `tenacity`, `tqdm`, `PyYAML`, `python-dotenv`.
-- **`tests/requirements-pt.txt`:** inclui o anterior e acrescenta `pytest`, `rdflib`, `antlr4-cypher`, `streamlit`, `pandas`, `pyvis` e `networkx`.
+- **`requirements-dev.txt`** (extra `dev` do `pyproject.toml`; `pip install -e .[dev]` instala os dois arquivos): acrescenta `pytest`, `rdflib`, `antlr4-cypher`, `streamlit`, `pandas`, `pyvis` e `networkx`.
 - **Python:** a `.venv` usa 3.13.5. O código precisa de pelo menos 3.10 (hints `X | Y`).
 - **Binários e recursos externos:**
   - `pdftotext` (poppler), para `pdf_to_corpus` e `regulatory_chunking`;
