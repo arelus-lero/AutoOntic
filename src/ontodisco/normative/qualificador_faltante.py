@@ -1,4 +1,4 @@
-"""Missing-qualifier check (docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 7). Regex, no LLM.
+"""Missing-qualifier check (docs/reports/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 7). Regex, no LLM.
 
 A normative triple (obligation, permission, prohibition or right) whose source device says "desde que"
 (condição), "exceto / salvo / ressalvado" (exceção) or "em até N dias / no prazo de" (prazo), but which

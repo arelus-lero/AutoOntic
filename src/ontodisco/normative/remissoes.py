@@ -1,4 +1,4 @@
-"""Cross-references resolved for the triples (docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 2).
+"""Cross-references resolved for the triples (docs/reports/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 2).
 
 The chunker already resolves every cross-reference of a device (``chunker.remissoes()``, e.g.
 "REN 1.000/2021, art. 43", "PRODIST Módulo 5, item 6"). This module carries that resolution to the
@@ -14,7 +14,7 @@ triples, without LLM:
   ``*_remissao_mencionada`` / ``*_eli_mencionada`` when it is a phrase mentioning one; the original
   fields are kept as extracted.
 * ``triplas_remissao(chunks)``: one derived triple ``<device> remete a <target>`` per resolved
-  remissão of each chunk, with stable ELI-like ids (grammar in docs/GRAMATICA_ID_ELI.md).
+  remissão of each chunk, with stable ELI-like ids (grammar in docs/reports/GRAMATICA_ID_ELI.md).
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Seed entity anchors (docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 6).
+"""Seed entity anchors (docs/reports/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 6).
 
 The December run spread the sector's agents over many canonical entities (``distribuidora`` in 39 groups,
 ANEEL and CCEE in two each), and fused the operator ONS with the ONS cost component. A seed file may list

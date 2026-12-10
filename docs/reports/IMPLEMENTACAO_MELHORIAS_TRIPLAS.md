@@ -108,7 +108,7 @@ heurística de `triplas.py` sem duplicá-la. Até então nenhum módulo de `src`
     e depois as da janela. Se houver ambiguidade, devolve None.
   - `aplicar_remissoes` grava `*_remissao` / `*_eli`, e roda em `corpus_extraction` quando a janela traz remissões.
   - `triplas_remissao` gera as triplas derivadas `<dispositivo> remete a <alvo>`, com ids ELI-like.
-- Gramática dos ids: `docs/GRAMATICA_ID_ELI.md`.
+- Gramática dos ids: `docs/reports/GRAMATICA_ID_ELI.md`.
 
 **[Decisão] O sujeito e o objeto extraídos nunca são reescritos.** A forma resolvida vai para campos novos, porque o
 prompt proíbe renomear ou remover os campos existentes.

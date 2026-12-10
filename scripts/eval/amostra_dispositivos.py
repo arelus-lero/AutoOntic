@@ -1,4 +1,4 @@
-"""Stratified device sample and annotation template (docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.3).
+"""Stratified device sample and annotation template (docs/reports/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.3).
 
 The annotation unit is the device (chunk). The sample is drawn from the current corpus: the latest Expression of
 each Work (scripts/export/export_kg_formats.obra_expressao; 55 Works in December 2026), with a fixed seed and the

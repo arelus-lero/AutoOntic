@@ -68,8 +68,8 @@ flowchart LR
 | `configs/`, `configs/seeds/` | Presets YAML do pipeline e árvores de sementes |
 | `scripts/` | Extração, filtros, exportação, visualização, benchmarks, avaliação PT, chunking regulatório, webapp |
 | `tests/` | Testes unitários e de integração, mais fixtures |
-| `paper/` | Artigo ACL, figuras e testes de regressão do artigo |
-| `demo_animation/index.html` | Demonstração animada do método em um único arquivo; traduzida para pt-BR *(não commitado)* |
+| `docs/paper/` | Artigo ACL, figuras e testes de regressão do artigo |
+| `docs/demo/index.html` | Demonstração animada do método em um único arquivo; traduzida para pt-BR *(não commitado)* |
 | `audit/` *(não commitado)* | Saídas da auditoria de chunking ANEEL |
 | `nos-fontes/` *(não commitado)* | 8 PDFs-fonte da ANEEL |
 | `data/`, `output/` | Dados e execuções; ignorados pelo git |

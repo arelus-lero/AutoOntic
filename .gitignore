@@ -15,8 +15,8 @@ downloads/
 eggs/
 .eggs/
 lib/
-!scripts/webapp/lib/
-!scripts/webapp/lib/**
+!apps/webapp/lib/
+!apps/webapp/lib/**
 lib64/
 parts/
 sdist/

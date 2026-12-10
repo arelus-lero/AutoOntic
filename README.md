@@ -2,7 +2,7 @@
 
 AutoOntic builds an ontology and a canonical entity vocabulary from typed triplets extracted from text. It groups equivalent relations and types, organizes types into a subclass hierarchy, merges entity mentions, and infers which subject and object types each relation can connect. You can start with an empty hierarchy or supply seed classes to guide induction.
 
-The core pipeline lives in `src/ontodisco/`. It uses local transformer embeddings to propose candidate groups and an OpenAI-compatible chat model to verify semantic decisions. Open [the interactive demo](demo_animation/index.html) for a walkthrough.
+The core pipeline lives in `src/ontodisco/`. It uses local transformer embeddings to propose candidate groups and an OpenAI-compatible chat model to verify semantic decisions. Open [the interactive demo](docs/demo/index.html) for a walkthrough.
 
 ## Quick start
 
@@ -157,7 +157,7 @@ python -m scripts.eval.score_gold --predictions data/pt_gold_predictions.jsonl
 **Normas da ANEEL em PDF.** O [preset ANEEL](configs/pt_aneel.yaml) usa a [semente de domínio](configs/seeds/aneel_pt.yaml), que estende a DOLCE com `extends`/`attach` (distribuidora, unidade consumidora, indicadores, prazo, tarifa etc.). O conversor usa o `pdftotext` do poppler, remove cabeçalhos e rodapés repetidos e abre parágrafos antes de artigos, §, seções e itens numerados, para o fatiamento não cortar dispositivos ao meio. Arquivos `<família>_vN.pdf` são versões; `--versions latest` mantém só a maior (um arquivo sem sufixo conta como versão 0), e `all` mantém todas com `family`/`version` no registro. O filtro de suporte relê cada janela de origem e descarta, com o motivo, as triplas que o próprio trecho não sustenta (uma chamada ao juiz por janela, com cache para retomada):
 
 ```shell
-python -m src.ontodisco.corpus.pdf_to_corpus --input nos-fontes --output data/pt_aneel_docs.json --versions latest
+python -m src.ontodisco.corpus.pdf_to_corpus --input data/raw --output data/pt_aneel_docs.json --versions latest
 python -m scripts.benchmarks.mine.extract_triplets --essays data/pt_aneel_docs.json --output data/pt_aneel_triplets.raw.jsonl --config configs/pt_aneel.yaml
 python -m scripts.export.filter_grounded_triplets --triplets data/pt_aneel_triplets.raw.jsonl --documents data/pt_aneel_docs.json --output data/pt_aneel_triplets.jsonl --config configs/pt_aneel.yaml
 python -m src.ontodisco.core.pipeline --config configs/pt_aneel.yaml
@@ -173,7 +173,7 @@ python -m scripts.tools.pilot_checklist --run output/pt_aneel_rag_vigente/checkp
 python -m scripts.tools.diagnose_hierarchy --run output/pt_aneel_rag_vigente/checkpoints/run_1 --seed configs/seeds/aneel_rag_pt.yaml
 ```
 
-O checklist verifica se as raízes da semente continuam no topo, se a maior raiz concentra no máximo metade dos tipos e das entidades (é o tamanho do maior componente do estágio C), se houve clusters cortados sem stitching e quantas menções são enumerações ou só número. Termina com código 1 se algum item falhar. O [laudo da execução de dez/2026](docs/LAUDO_EXECUCAO_PT_ANEEL_RAG.md) explica cada item.
+O checklist verifica se as raízes da semente continuam no topo, se a maior raiz concentra no máximo metade dos tipos e das entidades (é o tamanho do maior componente do estágio C), se houve clusters cortados sem stitching e quantas menções são enumerações ou só número. Termina com código 1 se algum item falhar. O [laudo da execução de dez/2026](docs/reports/LAUDO_EXECUCAO_PT_ANEEL_RAG.md) explica cada item.
 
 **Gold do domínio.** `python -m scripts.eval.sample_gold_passages --documents data/pt_aneel_docs.json --n 80 --output data/pt_aneel_gold.json` sorteia trechos de forma equilibrada entre documentos e grava o modelo de anotação no formato do avaliador, com `triples` vazias. Depois de anotar, `score_gold --semantic --config configs/pt_aneel.yaml` acrescenta uma passada com o prompt `triple_match`, que aceita paráfrases e papéis invertidos; falhas do juiz são contadas à parte.
 
@@ -187,8 +187,11 @@ O checklist verifica se as raízes da semente continuam no topo, se a maior raiz
 
 | Path | Contents |
 | --- | --- |
-| [`src/ontodisco/`](src/ontodisco/) | Pipeline orchestration, canonicalization, hierarchy induction, constraints, metrics, and LLM prompts. |
-| [`configs/`](configs/) | Pipeline presets and reusable seed hierarchies. |
-| [`scripts/`](scripts/) | Extraction, evaluation, export, and visualization tools. |
-| [`tests/unit/`](tests/unit/) | Unit tests for the pipeline and viewer logic. |
-| [`demo_animation/`](demo_animation/) | Browser-based method walkthrough. |
+| [`src/ontodisco/`](src/ontodisco/) | Library: `core/` (pipeline, provenance, chunks), `dedup/`, `hierarchy/`, `normative/`, `corpus/`, `chunking/` (regulatory chunking), `metrics/`, `llm/`, `prompts/`, and `paths.py` (canonical I/O roots). |
+| [`apps/webapp/`](apps/webapp/) | Streamlit viewer and Ontology Lab. |
+| [`scripts/`](scripts/) | Thin CLIs: `benchmarks/` (MINE, BIE, MuSiQue, Text2KGBench, ClinRecs), `eval/`, `export/`, `tools/`. |
+| [`configs/`](configs/) | Pipeline presets, seed hierarchies, and evaluation pre-registrations. |
+| [`resources/`](resources/) | Versioned curated inputs: gold annotations and reference baselines. |
+| [`tests/`](tests/) | Unit, integration, and regression tests plus fixtures. |
+| [`docs/`](docs/) | `reports/` (technical reports), `paper/`, `demo/` (browser walkthrough). |
+| `data/`, `output/`, `logs/`, `.cache/` | Git-ignored inputs, run outputs, logs, and caches. Override with `AUTOONTIC_*_DIR` (see `src/ontodisco/paths.py`). |

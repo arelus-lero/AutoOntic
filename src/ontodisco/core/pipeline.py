@@ -161,7 +161,7 @@ class ExtractionConfig:
     table_max_chars: Optional[int] = None
     # "legacy": prompt_1_with_types_and_qualifiers (current behaviour);
     # "normativo": prompt_normativo with tipo_enunciado and a closed qualifier vocabulary
-    # (docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 3).
+    # (docs/reports/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 3).
     mode: str = "legacy"
 
 
@@ -208,7 +208,7 @@ class RelationCanonicalizationConfig:
 
 @dataclass
 class CanonicalizationConfig:
-    """§4.2 step 5 (docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md). All off: legacy behaviour.
+    """§4.2 step 5 (docs/reports/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md). All off: legacy behaviour.
     definitions: embed each relation form with an LLM definition (EDC) before clustering.
     veto: deterministic split of canonical relations that mix modality, polarity or direction
           (src/ontodisco/normative/veto_canonico.py), then the regência join; applied after relation_dedup.

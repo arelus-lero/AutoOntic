@@ -1,4 +1,4 @@
-# Piloto no modo normativo (docs/IMPLEMENTACAO_MELHORIAS_TRIPLAS.md, fases 1, 2 e 4): mesmos parâmetros de
+# Piloto no modo normativo (docs/reports/IMPLEMENTACAO_MELHORIAS_TRIPLAS.md, fases 1, 2 e 4): mesmos parâmetros de
 # configs/pt_aneel_rag_pilot.yaml; muda extraction.mode, liga proveniência por dispositivo e remissões, e
 # a saída vai para outro diretório. Rodada comparativa legacy x normativo só com autorização (custo).
 # Piloto do preset RAG (laudo pt_aneel_rag, item 2): o pipeline inteiro em 10

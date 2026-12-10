@@ -1,5 +1,5 @@
 """Paired, stratified bootstrap of legacy × normativo against a device-level gold
-(docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.3), applying the pre-registered criteria in
+(docs/reports/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.3), applying the pre-registered criteria in
 configs/eval/criterio_ganho_v2.yaml (D03; same criteria as v1).
 
 Gold: JSONL from amostra_dispositivos.py with ``fatos`` filled in. Predictions: extraction JSONL whose rows carry

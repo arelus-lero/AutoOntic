@@ -6,7 +6,7 @@
 
 Each call writes one section (``--label``) into ``--out``, keeping other sections, so the
 same file can hold the pilot and the full run. Accepts any triples JSONL (legacy or
-``schema_version`` >= 2). Metric definitions (see docs/IMPLEMENTACAO_MELHORIAS_TRIPLAS.md):
+``schema_version`` >= 2). Metric definitions (see docs/reports/IMPLEMENTACAO_MELHORIAS_TRIPLAS.md):
 
 * ``um_dispositivo``: triples whose ``source_dispositivos`` has exactly one entry, or that
   carry a valid ``dispositivo`` (per-device provenance, phase 1).

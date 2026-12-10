@@ -1,4 +1,4 @@
-# Development windows for the normative-extraction work (docs/IMPLEMENTACAO_MELHORIAS_TRIPLAS.md).
+# Development windows for the normative-extraction work (docs/reports/IMPLEMENTACAO_MELHORIAS_TRIPLAS.md).
 # At most 10 windows of the pilot corpus (data/pilot/docs_struct.json), chosen because they hold the
 # devices of the regression cases C1-C6 and N1-N4 (tests/regression/test_casos_relatorio.py).
 # Ids are "<doc_id>::<window index>", the source_chunk_id of the legacy triples.

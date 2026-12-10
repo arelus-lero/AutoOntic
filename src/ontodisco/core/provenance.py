@@ -1,4 +1,4 @@
-"""Per-device provenance of extracted triples (docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2, step 1).
+"""Per-device provenance of extracted triples (docs/reports/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2, step 1).
 
 A window built by ``to_corpus --marcadores-dispositivo`` precedes each chunk with a line
 ``[[Dn]]``; its meta maps ``Dn`` to the chunk_id (``dispositivo_marcadores``) and gives the

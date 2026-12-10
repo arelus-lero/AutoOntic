@@ -1,4 +1,4 @@
-"""Regression cases of docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md (§1.2, §1.3).
+"""Regression cases of docs/reports/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md (§1.2, §1.3).
 
 No LLM: every case reads recorded outputs in tests/fixtures/regressao/ (see ORIGEM.json and
 scripts/eval/build_regression_fixtures.py). The *current* output of each stage is the newest
@@ -46,7 +46,7 @@ def xfail(fase: int, motivo: str):
 
 def pendente(motivo: str):
     """The phase ran and the predicate still fails; whether the output or the predicate is wrong is a
-    human call (docs/IMPLEMENTACAO_MELHORIAS_TRIPLAS.md, pendências). The predicate is not relaxed."""
+    human call (docs/reports/IMPLEMENTACAO_MELHORIAS_TRIPLAS.md, pendências). The predicate is not relaxed."""
     return pytest.mark.xfail(strict=True, reason=f"pendente de decisão humana: {motivo}")
 
 

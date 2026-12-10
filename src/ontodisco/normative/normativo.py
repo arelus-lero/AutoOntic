@@ -1,4 +1,4 @@
-"""Normative extraction schema (docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 3).
+"""Normative extraction schema (docs/reports/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 3).
 
 ``extraction.mode: normativo`` swaps the extraction prompt for ``prompts/pt/prompt_normativo.txt``
 and validates each answer with ``validar_normativo``: the JSON Schema below (structure, the

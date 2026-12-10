@@ -1,6 +1,6 @@
 # configs/seeds/aneel_rag_pt_v2.yaml
 #
-# Semente do modo normativo (docs/IMPLEMENTACAO_MELHORIAS_TRIPLAS.md, Fase 6; §4.2 passo 6 do relatório).
+# Semente do modo normativo (docs/reports/IMPLEMENTACAO_MELHORIAS_TRIPLAS.md, Fase 6; §4.2 passo 6 do relatório).
 # Estende aneel_rag_pt.yaml sem alterá-la: as configurações que já usam aneel_rag_pt.yaml continuam iguais.
 #
 # 1. Classe "Campo de dicionário de dados" sob Informação, separada de "Obrigação" (Posição jurídica):

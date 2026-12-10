@@ -1,4 +1,4 @@
-"""Deterministic veto for relation canonicalization (docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 5).
+"""Deterministic veto for relation canonicalization (docs/reports/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 5).
 
 The embedding + LLM merge of ``relation_dedup`` fuses forms whose normative meaning differs. Examples from
 the December run, kept as regression cases C7-C11:
