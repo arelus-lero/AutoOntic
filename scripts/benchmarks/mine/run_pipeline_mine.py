@@ -3,7 +3,7 @@ Run the ontology discovery pipeline over the combined MINE triplets
 ======================================================================
 
 Thin wrapper around src.ontodisco.core.pipeline.run_pipeline(): loads a base
-config (configs/gpt_oss.yaml by default), overrides input_path/output_dir/
+config (configs/experiments/gpt_oss.yaml by default), overrides input_path/output_dir/
 corpus_id to point at the MINE corpus, and runs all five orchestrated steps
 (Relation Canonicalization -> Type Canonicalization -> Hierarchy Induction ->
 Entity Deduplication -> Constraint Induction).
@@ -16,9 +16,9 @@ whole MINE corpus -- not 101 separate per-essay graphs.
 
 Usage:
     python -m scripts.benchmarks.mine.run_pipeline_mine \\
-        --config configs/gpt_oss.yaml \\
+        --config configs/experiments/gpt_oss.yaml \\
         --input data/mine/triplets.jsonl \\
-        --output-dir output/mine \\
+        --output-dir output/runs/mine \\
         --corpus-id mine_benchmark_pilot
     # add --resume to continue the most recent run_<n> after a crash
 """
@@ -29,7 +29,7 @@ import argparse
 import logging
 
 from src.ontodisco.core.pipeline import load_config, run_pipeline
-from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
+from src.ontodisco.paths import DATA_DIR, RUNS_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -37,9 +37,9 @@ logger = logging.getLogger(__name__)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default="configs/gpt_oss.yaml")
+    parser.add_argument("--config", default="configs/experiments/gpt_oss.yaml")
     parser.add_argument("--input", default=str(DATA_DIR / "mine/triplets.jsonl"))
-    parser.add_argument("--output-dir", default=str(OUTPUT_DIR / "mine"))
+    parser.add_argument("--output-dir", default=str(RUNS_DIR / "mine"))
     parser.add_argument("--corpus-id", default="mine_benchmark")
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()

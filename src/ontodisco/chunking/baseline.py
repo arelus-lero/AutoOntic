@@ -6,7 +6,7 @@ model: ``pdf_to_corpus.build_corpus`` (all versions) and
 the ANEEL preset, with the provenance tags it attaches to each window.
 
     python -m src.ontodisco.chunking.baseline --input data/raw \
-        --config configs/pt_aneel.yaml --output output/audit/chunks_antes.jsonl
+        --config configs/pt_aneel/pt_aneel.yaml --output output/audit/chunks_antes.jsonl
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def baseline_chunks(input_dir: Path, max_chars: int, overlap: int) -> list[dict]
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--input", required=True)
-    parser.add_argument("--config", default="configs/pt_aneel.yaml")
+    parser.add_argument("--config", default="configs/pt_aneel/pt_aneel.yaml")
     parser.add_argument("--output", required=True)
     args = parser.parse_args(argv)
     extraction = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))["extraction"]

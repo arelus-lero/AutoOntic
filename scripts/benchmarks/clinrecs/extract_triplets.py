@@ -31,14 +31,14 @@ Usage:
     python -m scripts.benchmarks.clinrecs.extract_triplets \\
         --input data/clinrecs_chunked_converted.jsonl \\
         --output data/clinrecs_triplets.jsonl \\
-        --config configs/clinrecs_config.yaml \\
+        --config configs/experiments/clinrecs_config.yaml \\
         --limit 20
 
     # Full run
     python -m scripts.benchmarks.clinrecs.extract_triplets \\
         --input data/clinrecs_chunked_converted.jsonl \\
         --output data/clinrecs_triplets.jsonl \\
-        --config configs/clinrecs_config.yaml
+        --config configs/experiments/clinrecs_config.yaml
 """
 
 from __future__ import annotations
@@ -130,7 +130,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", default=str(DATA_DIR / "clinrecs_chunked_converted.jsonl"))
     parser.add_argument("--output", default=str(DATA_DIR / "clinrecs_triplets.jsonl"))
-    parser.add_argument("--config", default="configs/clinrecs_config.yaml",
+    parser.add_argument("--config", default="configs/experiments/clinrecs_config.yaml",
                          help="Pipeline YAML config to read the LLM client settings from "
                               "(model / api_key_env / base_url / proxy_key_env).")
     parser.add_argument("--max-workers", type=int, default=2)

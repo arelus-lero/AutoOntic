@@ -247,7 +247,7 @@ class LLMTripletExtractor:
         "Openai/Gpt-oss-120b": {"input": 0.05, "output": 0.2},
         "Qwen/Qwen3-32B": {"input": 0.05, "output": 0.2},
         "openai/gpt-oss-120b": {"input": 0.05, "output": 0.2},
-        "Qwen/Qwen3-Next-80B-A3B-Instruct": {"input": 0.05, "output": 0.2},  # configs/qwen.yaml, same AIRI-gateway placeholder rate as the other AIRI-served models above
+        "Qwen/Qwen3-Next-80B-A3B-Instruct": {"input": 0.05, "output": 0.2},  # configs/experiments/qwen.yaml, same AIRI-gateway placeholder rate as the other AIRI-served models above
         "openai/gpt-4o": {"input": 2.5, "output": 10},  # OpenRouter slug for the judge model -- same real per-token rate as "gpt-4o" above
         "openai/gpt-4o-mini": {"input": 0.15, "output": 0.6},  # OpenRouter slug; same rate as "gpt-4o-mini". Without
                                                                 # this entry the price lookup falls back to 0 and every

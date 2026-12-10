@@ -44,7 +44,7 @@ choice = st.selectbox(
     options=range(len(runs)),
     format_func=lambda i: labels[i],
     index=default_idx,
-    help="output/ and output/mine/ (etc.) number runs INDEPENDENTLY -- the same "
+    help="output/ and output/runs/mine/ (etc.) number runs INDEPENDENTLY -- the same "
          "'run_N' name can refer to two different runs, so the output_dir is always shown.",
 )
 st.session_state["run_dir"] = runs[choice]

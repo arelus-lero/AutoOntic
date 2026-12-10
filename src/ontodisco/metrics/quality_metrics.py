@@ -42,8 +42,8 @@ downstream quality:
                           guarantee, a measurable bound.
 
 Usage:
-    python -m src.ontodisco.metrics.quality_metrics --run-dir output/mine/checkpoints/run_7 \\
-        [--graph output/mine/kg_graph_qualifiers_gptoss_v3.json]
+    python -m src.ontodisco.metrics.quality_metrics --run-dir output/runs/mine/checkpoints/run_7 \\
+        [--graph output/runs/mine/kg_graph_qualifiers_gptoss_v3.json]
 
 run_pipeline() also calls compute_metrics() and folds the result into
 run_metadata.json under "quality_metrics".

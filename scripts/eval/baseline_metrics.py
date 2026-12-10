@@ -1,8 +1,8 @@
 """Proxy metrics of an extraction run, without LLM and without a gold set.
 
     python -m scripts.eval.baseline_metrics --label piloto \
-        --triplas data/pilot/triplets.jsonl --chunks data/pilot/chunks.jsonl \
-        [--checkpoints output/pt_aneel_rag/checkpoints/run_1] --out output/eval/baseline_v0.json
+        --triplas data/processed/pilot/triplets.jsonl --chunks data/interim/pilot/chunks.jsonl \
+        [--checkpoints output/runs/pt_aneel_rag/checkpoints/run_1] --out output/eval/baseline_v0.json
 
 Each call writes one section (``--label``) into ``--out``, keeping other sections, so the
 same file can hold the pilot and the full run. Accepts any triples JSONL (legacy or

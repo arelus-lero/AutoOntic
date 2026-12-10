@@ -40,7 +40,7 @@ def test_attach_to_unknown_label_fails(tmp_path):
 
 
 def test_aneel_seed_extends_dolce_pt():
-    config = load_config(ROOT / "configs" / "pt_aneel.yaml")
+    config = load_config(ROOT / "configs" / "pt_aneel" / "pt_aneel.yaml")
     assert config.language == "pt"
     roots = load_seed_roots(ROOT / config.hierarchy.seed_roots_path)
     assert [r["label"] for r in roots] == ["Endurante", "Perdurante", "Qualidade", "Abstrato"]

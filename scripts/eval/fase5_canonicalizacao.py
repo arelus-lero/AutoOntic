@@ -18,10 +18,10 @@ import json
 import pickle
 import random
 from pathlib import Path
-from src.ontodisco.paths import OUTPUT_DIR
+from src.ontodisco.paths import EVAL_DIR, processed, run_dir
 
-FULL = Path("output/pt_aneel_rag/checkpoints/run_1/relation_dedup.pkl")
-PILOT = Path("output/pt_aneel_rag_pilot/checkpoints/run_1/relation_dedup.pkl")
+FULL = run_dir("pt_aneel_rag") / "checkpoints/run_1/relation_dedup.pkl"
+PILOT = run_dir("pt_aneel_rag_pilot") / "checkpoints/run_1/relation_dedup.pkl"
 FIX = Path("tests/fixtures/regressao")
 BAD_PAIRS = [("obrigatório", "obrigação"), ("observação", "deve observar"),
              ("pode suspender fornecimento com aviso prévio", "pode suspender fornecimento sem aviso prévio"),
@@ -60,7 +60,7 @@ def _qualificadores(out: dict) -> None:
     from src.ontodisco.normative.veto_canonico import canonizar_qualificador
 
     labels = collections.Counter()
-    for line in open("data/pilot/triplets.jsonl", encoding="utf-8"):
+    for line in open(processed("pilot"), encoding="utf-8"):
         for q in json.loads(line).get("qualifiers") or ():
             if isinstance(q, dict) and q.get("relation"):
                 labels[q["relation"]] += 1
@@ -100,10 +100,10 @@ def _definicoes(out: dict, config: str, n: int, seed: int) -> None:
     rng = random.Random(seed)
     pool = sorted(set(pil.surface_to_id) - cited)
     forms = sorted(cited) + rng.sample(pool, min(n, len(pool)))
-    triplets = [json.loads(line) for line in open("data/pilot/triplets.jsonl", encoding="utf-8")]
+    triplets = [json.loads(line) for line in open(processed("pilot"), encoding="utf-8")]
     tipos = tipos_por_relacao(triplets)
     llm = LLMTripletExtractor(**llm_client_kwargs(cfg, model=stage_model(cfg.llm, "relation_dedup")))
-    defs = gerar_definicoes(forms, tipos, llm, cache_path=Path("output/eval/fase5_definicoes.json"))
+    defs = gerar_definicoes(forms, tipos, llm, cache_path=EVAL_DIR / "fase5_definicoes.json")
     emb = ContrieverEmbedder(model_name=cfg.embedding.contriever_model, device=cfg.embedding.device,
                              pooling=cfg.embedding.pooling, prefix=cfg.embedding.prefix)
 
@@ -137,8 +137,8 @@ def _definicoes(out: dict, config: str, n: int, seed: int) -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--out", type=Path, default=OUTPUT_DIR / "eval/fase5.json")
-    ap.add_argument("--config", default="configs/pt_aneel_rag_pilot.yaml")
+    ap.add_argument("--out", type=Path, default=EVAL_DIR / "fase5.json")
+    ap.add_argument("--config", default="configs/pt_aneel/pt_aneel_rag_pilot.yaml")
     ap.add_argument("--definicoes", action="store_true")
     ap.add_argument("--amostra", type=int, default=300)
     ap.add_argument("--seed", type=int, default=20261209)

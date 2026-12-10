@@ -1,7 +1,7 @@
 """Export a checkpointed run to ontology.ttl and graph.cypher (no model calls).
 
-    python -m scripts.export.export_kg_formats --output-dir output/pt --run 1 \
-        --triplets data/pt_triplets.jsonl
+    python -m scripts.export.export_kg_formats --output-dir output/runs/pt --run 1 \
+        --triplets data/processed/pt/triplets.jsonl
 
 Omit --triplets for a schema/vocabulary export; --schema-only also drops the
 individuals, and --no-occurrences keeps facts but drops provenance nodes.
@@ -35,7 +35,7 @@ from src.ontodisco.dedup.entity_dedup import _parse_compound
 from src.ontodisco.core.literals import TypedLiteral, parse_literal
 from src.ontodisco.core.pipeline import _has_checkpoint, _load_checkpoint, load_seed_labels_for_run, load_triplets
 from src.ontodisco.dedup.dedup_base import normalize_label
-from src.ontodisco.paths import OUTPUT_DIR
+from src.ontodisco.paths import RUNS_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -665,7 +665,7 @@ def convert_turtle(ttl_path: Path, fmt: str) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--triplets", help="Raw extraction JSONL. Omit for schema only.")
-    parser.add_argument("--output-dir", default=str(OUTPUT_DIR / "pt"))
+    parser.add_argument("--output-dir", default=str(RUNS_DIR / "pt"))
     parser.add_argument("--run", type=int)
     parser.add_argument("--ttl")
     parser.add_argument("--cypher")

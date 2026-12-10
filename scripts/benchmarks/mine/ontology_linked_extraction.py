@@ -72,7 +72,7 @@ Usage:
     python -m scripts.benchmarks.mine.ontology_linked_extraction \\
         --ontology-dir output-2/mine/checkpoints/run_13 \\
         --essays data/mine/essays.json \\
-        --output-dir output/mine/ontology_linked_graphs \\
+        --output-dir output/runs/mine/ontology_linked_graphs \\
         --model Openai/Gpt-oss-120b --base-url "$AIRI_BASE_URL" \\
         --api-key-env AIRI_KEY --proxy-key-env PROXY_URL \\
         --limit 5          # pilot on the first 5 essays before the full 101
@@ -98,7 +98,7 @@ from src.ontodisco.dedup.entity_dedup import _parent_key
 from src.ontodisco.hierarchy.hierarchy_induction import TypeHierarchy
 from src.ontodisco.dedup.dedup_base import ContrieverEmbedder, _parse_cluster_response, normalize_label
 from src.ontodisco.llm.openai_utils import LLMTripletExtractor
-from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
+from src.ontodisco.paths import DATA_DIR, RUNS_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -487,7 +487,7 @@ def main():
                               "(entity type linking, relation linking, per-essay entity dedup) run. "
                               "This isolates per-essay-scoping + re-linking cost from the added "
                               "variance of a second, independent extraction pass.")
-    parser.add_argument("--output-dir", default=str(OUTPUT_DIR / "mine/ontology_linked_graphs"))
+    parser.add_argument("--output-dir", default=str(RUNS_DIR / "mine/ontology_linked_graphs"))
     parser.add_argument("--model", default="Openai/Gpt-oss-120b")
     parser.add_argument("--base-url", default=os.environ.get("AIRI_BASE_URL",
                          "https://inference.airi.net:46783/v1"),

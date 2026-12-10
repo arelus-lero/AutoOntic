@@ -18,7 +18,7 @@ searching another threshold on holdout. This small, curated test does not run
 later verifier-driven rounds, induce a hierarchy or estimate final
 corpus/ontology quality.
 
-    python -m scripts.tools.calibrate_embedding_thresholds --config configs/pt.yaml
+    python -m scripts.tools.calibrate_embedding_thresholds --config configs/pt_aneel/pt.yaml
 
 Output is JSON. Neither the config nor the model is trained/updated. Tested
 with scikit-learn 1.9.1 and NumPy 2.3.5; with NumPy 2.5.5 the same sklearn
@@ -235,7 +235,7 @@ def run_probe(probe, embedder, batch_size):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default="configs/pt.yaml")
+    parser.add_argument("--config", default="configs/pt_aneel/pt.yaml")
     parser.add_argument("--probe", default=str(DEFAULT_PROBE))
     parser.add_argument(
         "--model", nargs="+", default=None,

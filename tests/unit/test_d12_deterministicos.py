@@ -28,7 +28,7 @@ def test_offline_resolution_never_rewrites_subject_or_object():
 
 def test_flags_default_off_and_on_in_production_configs():
     assert ProvenanceConfig() == ProvenanceConfig(False, False, False, False)
-    for f in ("configs/pt_aneel_rag.yaml", "configs/pt_aneel_rag_pilot.yaml"):
+    for f in ("configs/pt_aneel/pt_aneel_rag.yaml", "configs/pt_aneel/pt_aneel_rag_pilot.yaml"):
         c = load_config(f)
         assert c.provenance.resolver_remissoes and c.provenance.obra_expressao
         assert not c.provenance.remissoes and c.extraction.mode == "legacy"

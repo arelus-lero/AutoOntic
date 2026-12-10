@@ -26,8 +26,8 @@ for the strict subset.
 Usage:
     python -m scripts.export.export_refined_triplets \
         --triplets data/mine/triplets_gptoss_v2.jsonl \
-        --output-dir output/mine --run 13 \
-        --output output/mine/refined_triplets_run13.jsonl
+        --output-dir output/runs/mine --run 13 \
+        --output output/runs/mine/refined_triplets_run13.jsonl
 
     # most recent run under ./output, include the hierarchy's primary type
     python -m scripts.export.export_refined_triplets \
@@ -157,8 +157,8 @@ def export(triplets, type_vocab, relation_vocab, entity_vocab, out_path: Path,
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--triplets", required=True, help="raw extraction JSONL the run was built from")
-    p.add_argument("--output-dir", default="output",
-                   help="pipeline output_dir holding checkpoints/ (NOTE: output/ and output/mine/ "
+    p.add_argument("--output-dir", default="output/runs/musique",
+                   help="pipeline output_dir holding checkpoints/ (NOTE: output/ and output/runs/mine/ "
                         "number runs INDEPENDENTLY -- run_13 exists under both and they are "
                         "different runs)")
     p.add_argument("--run", type=int, default=None, help="run number (default: most recent)")

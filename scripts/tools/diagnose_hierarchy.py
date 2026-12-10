@@ -10,7 +10,7 @@ tree, tagging every edge on the way with its probable origin:
 
 It also lists the largest roots by number of descendants.
 
-    python -m scripts.tools.diagnose_hierarchy --run output/pt_aneel_rag/checkpoints/run_1 \
+    python -m scripts.tools.diagnose_hierarchy --run output/runs/pt_aneel_rag/checkpoints/run_1 \
         --seed configs/seeds/aneel_rag_pt.yaml
 """
 

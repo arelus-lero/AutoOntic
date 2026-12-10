@@ -43,7 +43,7 @@ Usage:
         --ontology-id ont_2_music \\
         --ground-truth data/text2kgbench/wikidata_tekgen/ont_2_music/ground_truth.jsonl \\
         --output data/text2kgbench/wikidata_tekgen/ont_2_music/triplets.jsonl \\
-        --config configs/gpt_oss.yaml
+        --config configs/experiments/gpt_oss.yaml
 """
 
 from __future__ import annotations
@@ -114,7 +114,7 @@ def _extract_one(record: dict, get_extractor) -> tuple[str, list[dict] | None, s
 
     # Not every model wraps its output in {"triplets": [...]} the way the
     # prompt asks -- observed empirically: gpt-oss does, but Qwen3
-    # (configs/qwen.yaml) consistently returns a bare JSON list instead.
+    # (configs/experiments/qwen.yaml) consistently returns a bare JSON list instead.
     # Accept either shape rather than silently skipping (and therefore
     # losing) every sentence for models that return a list.
     if isinstance(result, dict) and "triplets" in result:
@@ -135,7 +135,7 @@ def main():
                               "tagged onto every triplet as source_ontology_id.")
     parser.add_argument("--ground-truth", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--config", default="configs/gpt_oss.yaml",
+    parser.add_argument("--config", default="configs/experiments/gpt_oss.yaml",
                          help="Pipeline YAML config to read the LLM client settings from "
                               "(model / api_key_env / base_url).")
     parser.add_argument("--max-workers", type=int, default=8,

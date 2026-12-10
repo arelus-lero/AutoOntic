@@ -40,7 +40,7 @@ def test_pt_document_to_graph(tmp_path, monkeypatch):
     root = Path(__file__).resolve().parents[2]
     monkeypatch.chdir(root)
     monkeypatch.setenv("OPENAI_API_KEY", "not-a-real-key")
-    config_path = root / "configs/pt.yaml"
+    config_path = root / "configs/pt_aneel/pt.yaml"
     config = pipeline.load_config(config_path)
     config.input_path = str(tmp_path / "predictions.jsonl")
     config.output_dir = str(tmp_path / "out")

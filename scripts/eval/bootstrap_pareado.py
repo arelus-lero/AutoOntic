@@ -28,7 +28,7 @@ import yaml
 
 from src.ontodisco.dedup.dedup_base import normalize_label
 from src.ontodisco.normative.veto_canonico import canonizar_qualificador
-from src.ontodisco.paths import OUTPUT_DIR
+from src.ontodisco.paths import EVAL_DIR
 
 QUAL_TIPOS = {"prazo", "condição", "exceção"}
 
@@ -167,7 +167,7 @@ def main(argv=None) -> int:
     ap.add_argument("--custo-novo", type=float)
     ap.add_argument("--duplicatas", help="JSON {estrato: {piora_alem_do_ic: bool}} from score_merge_gold runs")
     ap.add_argument("--reamostras", type=int)
-    ap.add_argument("--out", default=str(OUTPUT_DIR / "eval/comparacao_pareada.json"))
+    ap.add_argument("--out", default=str(EVAL_DIR / "comparacao_pareada.json"))
     args = ap.parse_args(argv)
     criterio = yaml.safe_load(Path(args.criterio).read_text(encoding="utf-8"))
     cmp_ = criterio["comparacao"]

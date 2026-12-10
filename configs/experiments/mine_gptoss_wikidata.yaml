@@ -1,6 +1,6 @@
-# configs/mine_gptoss_wikidata.yaml
+# configs/experiments/mine_gptoss_wikidata.yaml
 #
-# Identical to configs/mine_gptoss.yaml (same MINE corpus, same gpt-oss-120b
+# Identical to configs/experiments/mine_gptoss.yaml (same MINE corpus, same gpt-oss-120b
 # LLM settings, same tuned hierarchy/entity-dedup/constraint parameters) --
 # the only difference is hierarchy.seed_roots_path, pointing at the
 # Wikidata-derived seed tree (configs/seeds/wikidata.yaml: 8 root categories
@@ -21,7 +21,7 @@
 
 corpus_id: "mine_gptoss_wikidata"
 input_path: "./data/mine/triplets_gptoss_v2.jsonl"
-output_dir: "./output/mine"
+output_dir: "output/runs/mine"
 language: "en"
 include_qualifiers: true
 

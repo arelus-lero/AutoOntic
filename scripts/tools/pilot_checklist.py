@@ -14,7 +14,7 @@ optionally, its pipeline log) and prints each check with PASS/FAIL:
 4. clusters over ``max_cluster_size`` in the log, and how many skipped stitching;
 5. entity labels that are enumerations or only a number (with a sample).
 
-    python -m scripts.tools.pilot_checklist --run output/pt_aneel_rag_vigente/checkpoints/run_1 \
+    python -m scripts.tools.pilot_checklist --run output/runs/pt_aneel_rag_vigente/checkpoints/run_1 \
         --seed configs/seeds/aneel_rag_pt.yaml --log data/rag_pipeline.log
 
 Exit code 0 when every check passes, 1 otherwise.

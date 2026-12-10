@@ -3,8 +3,8 @@
 Deterministic, no LLM: src/ontodisco/normative/remissoes.aplicar_remissoes over each row's
 ``source_regulatory_chunk_ids``. Adds ``*_remissao``/``*_eli`` fields; never rewrites subject/object.
 
-    python -m scripts.export.aplicar_remissoes_triplas --triplets data/pilot/triplets.jsonl \
-        --chunks data/pilot/chunks.jsonl --output data/pilot/triplets.remissoes.jsonl
+    python -m scripts.export.aplicar_remissoes_triplas --triplets data/processed/pilot/triplets.jsonl \
+        --chunks data/interim/pilot/chunks.jsonl --output data/pilot/triplets.remissoes.jsonl
 """
 
 from __future__ import annotations

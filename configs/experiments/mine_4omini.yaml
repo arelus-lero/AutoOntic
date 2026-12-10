@@ -1,7 +1,7 @@
-# configs/mine_4omini.yaml
+# configs/experiments/mine_4omini.yaml
 #
 # MINE benchmark, gpt-4o-mini via OpenRouter. Pinned to exactly the effective
-# config of output/mine/checkpoints/run_11 (the 71.07% baseline) so that a
+# config of output/runs/mine/checkpoints/run_11 (the 71.07% baseline) so that a
 # re-run isolates CODE changes -- the hierarchy root-registry / same_class
 # reparent+respawn work -- rather than config drift. Reuses run_11's already-
 # extracted triplets: extraction is unchanged, so re-extracting would only add
@@ -9,7 +9,7 @@
 
 corpus_id: "mine_gpt4omini"
 input_path: "./data/mine/triplets_4omini.jsonl"
-output_dir: "./output/mine"
+output_dir: "output/runs/mine"
 language: "en"
 include_qualifiers: true
 

@@ -112,8 +112,8 @@ def test_cli_table_pack_chars(tmp_path):
     assert windows("--pack-chars", "6000") == 1  # no flag, no config: no separate limit
     assert windows("--pack-chars", "6000", "--table-pack-chars", "3000") == 2
     # pt_aneel_rag.yaml sets table_max_chars: 3000; pt.yaml sets nothing
-    assert windows("--pack-chars", "6000", "--config", "configs/pt_aneel_rag.yaml") == 2
-    assert windows("--pack-chars", "6000", "--config", "configs/pt.yaml") == 1
+    assert windows("--pack-chars", "6000", "--config", "configs/pt_aneel/pt_aneel_rag.yaml") == 2
+    assert windows("--pack-chars", "6000", "--config", "configs/pt_aneel/pt.yaml") == 1
 
 
 def test_cli_reads_jsonl_and_writes_corpus(tmp_path):

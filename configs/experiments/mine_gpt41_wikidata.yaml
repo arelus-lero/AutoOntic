@@ -1,22 +1,19 @@
-# configs/mine_gpt41.yaml
+# configs/experiments/mine_gpt41_wikidata.yaml
 #
-# MINE benchmark, gpt-4.1 via OpenRouter -- same tuned settings as
-# configs/mine_gptoss.yaml, differing ONLY in the LLM used for extraction
-# and all subsequent ontology/KG-construction LLM calls. Motivated by a
-# traced failure-mode investigation (essay 85, "The History of Human Space
-# Travel"): gpt-oss-120b's Step-0 extraction silently dropped one conjunct
-# of a shared-predicate list ("private companies such as SpaceX and Blue
-# Origin" -> only Blue Origin got the "private company" typing) and an
-# entire participial-clause fact ("revolutionized space travel by providing
-# a reusable spacecraft"). A side-by-side single-essay extraction with
-# gpt-4.1 fixed the first gap (caught both SpaceX AND Blue Origin, plus two
-# disaster facts gpt-oss missed entirely) but NOT the second (still missed
-# "reusable spacecraft") -- so this run tests how much of the recall gap is
-# model capability vs. extraction-prompt phrasing, corpus-wide.
+# Combines the two independently-tested improvements: gpt-4.1 extraction
+# (configs/experiments/mine_gpt41.yaml -- fixed most of the Step-0 recall gap vs
+# gpt-oss-120b) and the Wikidata 2-level seed hierarchy
+# (configs/seeds/wikidata.yaml, as used in configs/experiments/mine_gptoss_wikidata.yaml
+# -- on its own, on top of gpt-oss extraction, this moved accuracy by only
+# +/-1pt, within noise). Reuses the already-extracted gpt-4.1 triplets
+# (data/mine/triplets_gpt41.jsonl) -- seeding only affects hierarchy
+# induction, not extraction, so no need to re-run Step 0.
+#
+# Otherwise identical tuned settings to configs/experiments/mine_gpt41.yaml.
 
-corpus_id: "mine_gpt41"
+corpus_id: "mine_gpt41_wikidata"
 input_path: "./data/mine/triplets_gpt41.jsonl"
-output_dir: "./output/mine"
+output_dir: "output/runs/mine"
 language: "en"
 include_qualifiers: true
 
@@ -47,7 +44,7 @@ hierarchy:
   relation_signature_weighting: "ppmi"
   weeds_containment_threshold: 0.75
   priority_band_tolerance: 10
-  seed_roots: []
+  seed_roots_path: "./configs/seeds/wikidata.yaml"   # resolved by run_pipeline() at run time
   candidate_batch_size: 50      # cap on a level's size AND the trigger threshold for regrouping it
   max_regroup_input: 90
   max_regroup_rounds: 3

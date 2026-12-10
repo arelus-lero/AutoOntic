@@ -15,7 +15,7 @@ for the same domain.
 
 Usage:
     python -m scripts.benchmarks.text2kgbench.run_pipeline_text2kgbench \\
-        --config configs/gpt_oss.yaml \\
+        --config configs/experiments/gpt_oss.yaml \\
         --input data/text2kgbench/ont_2_music/triplets.jsonl \\
         --output-dir output/text2kgbench/ont_2_music \\
         --corpus-id text2kgbench_ont_2_music
@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default="configs/gpt_oss.yaml")
+    parser.add_argument("--config", default="configs/experiments/gpt_oss.yaml")
     parser.add_argument("--input", required=True)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--corpus-id", default="text2kgbench")

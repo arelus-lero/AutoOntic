@@ -14,7 +14,7 @@ Usage:
     python -m scripts.benchmarks.mine.extract_triplets \\
         --essays data/documents.json \\
         --output data/document_triplets.jsonl \\
-        --config configs/pt.yaml
+        --config configs/pt_aneel/pt.yaml
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--essays", default=str(DATA_DIR / "mine/essays.json"))
     parser.add_argument("--output", default=str(DATA_DIR / "mine/triplets.jsonl"))
-    parser.add_argument("--config", default="configs/gpt_oss.yaml",
+    parser.add_argument("--config", default="configs/experiments/gpt_oss.yaml",
                          help="Pipeline YAML config to read the LLM client settings from "
                               "(model / api_key_env / base_url / language / extraction).")
     add_extraction_options(parser)

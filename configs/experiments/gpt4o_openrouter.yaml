@@ -1,6 +1,6 @@
-# configs/gpt4o_openrouter.yaml
+# configs/experiments/gpt4o_openrouter.yaml
 #
-# Same hyperparameters as configs/gpt_oss.yaml, with the LLM client swapped
+# Same hyperparameters as configs/experiments/gpt_oss.yaml, with the LLM client swapped
 # to gpt-4o via OpenRouter (+ PROXY_URL) instead of gpt-oss-120b via AIRI --
 # used to isolate backbone model as the only variable in the MINE
 # AutoOntic-vs-KGGen extraction-density comparison (see chat: does gpt-4o's
@@ -9,7 +9,7 @@
 
 corpus_id: "mine_benchmark_gpt4o"
 input_path: "./data/mine/triplets_gpt4o_rerun.jsonl"   # JSONL file, one raw triplet dict per line
-output_dir: "./output/mine"
+output_dir: "output/runs/mine"
 
 # ── LLM client ────────────────────────────────────────────────────────────────
 llm:

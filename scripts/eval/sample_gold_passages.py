@@ -13,7 +13,7 @@ reproducible with --seed. Annotate each triple as
 {"subject", "relation", "object", "subject_type", "object_type"} using only
 what the passage states.
 
-    python -m scripts.eval.sample_gold_passages --documents data/pt_aneel_docs.json \\
+    python -m scripts.eval.sample_gold_passages --documents data/interim/pt_aneel/docs.json \\
         --n 80 --output data/pt_aneel_gold_template.json
 """
 

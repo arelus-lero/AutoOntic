@@ -1,26 +1,23 @@
-# configs/mine_gpt41_wikidata.yaml
+# configs/experiments/mine_4omini.yaml
 #
-# Combines the two independently-tested improvements: gpt-4.1 extraction
-# (configs/mine_gpt41.yaml -- fixed most of the Step-0 recall gap vs
-# gpt-oss-120b) and the Wikidata 2-level seed hierarchy
-# (configs/seeds/wikidata.yaml, as used in configs/mine_gptoss_wikidata.yaml
-# -- on its own, on top of gpt-oss extraction, this moved accuracy by only
-# +/-1pt, within noise). Reuses the already-extracted gpt-4.1 triplets
-# (data/mine/triplets_gpt41.jsonl) -- seeding only affects hierarchy
-# induction, not extraction, so no need to re-run Step 0.
-#
-# Otherwise identical tuned settings to configs/mine_gpt41.yaml.
+# MINE benchmark, gpt-oss-120b via the AIRI gateway. Same settings as
+# configs/experiments/mine_4omini.yaml so the two arms differ only in model. Fresh
+# extraction (not a reuse) so this run also answers the qualifier-rate
+# question, which was previously confounded: triplets_v4 (19.4% qualifiers)
+# was gpt-oss on an EARLIER prompt revision, while triplets_4omini (3.8%)
+# was gpt-4o-mini on the final one -- model and prompt both differed.
 
-corpus_id: "mine_gpt41_wikidata"
-input_path: "./data/mine/triplets_gpt41.jsonl"
-output_dir: "./output/mine"
+corpus_id: "mine_gptoss"
+input_path: "./data/mine/triplets_gptoss_v2.jsonl"
+output_dir: "output/runs/mine"
 language: "en"
 include_qualifiers: true
 
 llm:
-  model: "openai/gpt-4.1"
-  api_key_env: "OPENROUTER_KEY"
-  base_url: "https://openrouter.ai/api/v1"
+  model: "Openai/Gpt-oss-120b"
+  api_key_env: "AIRI_KEY"
+  base_url: "https://inference.airi.net/v1"
+  proxy_key_env: "PROXY_URL"
 
 embedding:
   contriever_model: "facebook/contriever"
@@ -44,7 +41,7 @@ hierarchy:
   relation_signature_weighting: "ppmi"
   weeds_containment_threshold: 0.75
   priority_band_tolerance: 10
-  seed_roots_path: "./configs/seeds/wikidata.yaml"   # resolved by run_pipeline() at run time
+  seed_roots: []
   candidate_batch_size: 50      # cap on a level's size AND the trigger threshold for regrouping it
   max_regroup_input: 90
   max_regroup_rounds: 3

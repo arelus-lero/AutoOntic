@@ -28,7 +28,7 @@ Usage:
     python -m scripts.benchmarks.bie.extract_triplets \\
         --source data/BIE_test_extracted.json \\
         --output data/bie/triplets_pilot.jsonl \\
-        --config configs/mine_gptoss.yaml \\
+        --config configs/experiments/mine_gptoss.yaml \\
         --sample-per-task 3
 
     # Full run (all 33998 items) -- only after the pilot's density/cost/time
@@ -36,7 +36,7 @@ Usage:
     python -m scripts.benchmarks.bie.extract_triplets \\
         --source data/BIE_test_extracted.json \\
         --output data/bie/triplets.jsonl \\
-        --config configs/mine_gptoss.yaml
+        --config configs/experiments/mine_gptoss.yaml
 """
 
 from __future__ import annotations
@@ -90,7 +90,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", default=str(DATA_DIR / "BIE_test_extracted.json"))
     parser.add_argument("--output", default=str(DATA_DIR / "bie/triplets.jsonl"))
-    parser.add_argument("--config", default="configs/mine_gptoss.yaml",
+    parser.add_argument("--config", default="configs/experiments/mine_gptoss.yaml",
                          help="Pipeline YAML config to read the LLM client settings from.")
     parser.add_argument("--sample-per-task", type=int, default=None,
                          help="If set, sample this many items per task_name (task-stratified pilot) "

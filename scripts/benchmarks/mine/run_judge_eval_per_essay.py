@@ -16,9 +16,9 @@ kg-gen installed (this repo's own venv is 3.8).
 
 Usage:
     python -m scripts.benchmarks.mine.run_judge_eval_per_essay \\
-        --graphs-dir output/mine/ontology_linked_graphs \\
+        --graphs-dir output/runs/mine/ontology_linked_graphs \\
         --queries data/mine/queries.json \\
-        --output output/mine/judge_results_per_essay.json \\
+        --output output/runs/mine/judge_results_per_essay.json \\
         --judge-model Openai/Gpt-oss-120b \\
         --judge-base-url https://inference.airi.net:46783/v1 \\
         --judge-api-key-env AIRI_KEY
@@ -41,7 +41,7 @@ from kg_gen.models import Graph
 # Reuse run_judge_eval.py's own judge client / judge_one -- identical
 # methodology, only the retrieval scope differs in this script.
 from scripts.benchmarks.mine.run_judge_eval import build_judge_client, judge_one
-from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
+from src.ontodisco.paths import DATA_DIR, RUNS_DIR
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -60,11 +60,11 @@ def load_graph(graph_path: Path) -> Graph:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--graphs-dir", default=str(OUTPUT_DIR / "mine/ontology_linked_graphs"),
+    parser.add_argument("--graphs-dir", default=str(RUNS_DIR / "mine/ontology_linked_graphs"),
                          help="Directory holding one essay_<id>.json Graph file per essay "
                               "(as written by ontology_linked_extraction.py).")
     parser.add_argument("--queries", default=str(DATA_DIR / "mine/queries.json"))
-    parser.add_argument("--output", default=str(OUTPUT_DIR / "mine/judge_results_per_essay.json"))
+    parser.add_argument("--output", default=str(RUNS_DIR / "mine/judge_results_per_essay.json"))
     parser.add_argument("--retrieval-model", default="all-MiniLM-L6-v2",
                          help="sentence-transformers model for KGGen.retrieve() node embeddings "
                               "(matches kg-gen's own MINE eval default).")

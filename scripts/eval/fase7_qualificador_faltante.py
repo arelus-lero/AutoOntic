@@ -14,16 +14,17 @@ import random
 from pathlib import Path
 
 from src.ontodisco.normative.qualificador_faltante import marcar, normativa
+from src.ontodisco.paths import EVAL_DIR, interim, processed
 
 CASOS = {18490: "condição", 17814: "exceção", 21342: "prazo"}
 
 
 def main() -> None:
     chunks = {}
-    for line in open("data/pilot/chunks.jsonl", encoding="utf-8"):
+    for line in open(interim("pilot", "chunks.jsonl"), encoding="utf-8"):
         c = json.loads(line)
         chunks[c["chunk_id"]] = c
-    rows = [json.loads(line) for line in open("data/pilot/triplets.jsonl", encoding="utf-8")]
+    rows = [json.loads(line) for line in open(processed("pilot"), encoding="utf-8")]
     out, fila = marcar(rows, chunks)
     marked = [i for i, t in enumerate(out) if "qualificador_faltante" in t]
     rng = random.Random(7)
@@ -40,9 +41,9 @@ def main() -> None:
                                    "qualificadores": [q.get("relation") for q in out[i].get("qualifiers") or []]}
                                   for i in sorted(rng.sample(marked, min(30, len(marked))))],
     }
-    Path("output/eval").mkdir(parents=True, exist_ok=True)
-    Path("output/eval/fase7.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
-    with open("output/eval/fila_reextracao_piloto.jsonl", "w", encoding="utf-8") as f:
+    EVAL_DIR.mkdir(parents=True, exist_ok=True)
+    (EVAL_DIR / "fase7.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    with open(EVAL_DIR / "fila_reextracao_piloto.jsonl", "w", encoding="utf-8") as f:
         for e in fila:
             f.write(json.dumps(e, ensure_ascii=False) + chr(10))
     print(json.dumps({k: v for k, v in res.items() if k != "amostra_para_anotacao"}, ensure_ascii=False))

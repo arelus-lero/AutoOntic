@@ -21,11 +21,12 @@ from pathlib import Path
 from src.ontodisco.normative.ancoras import _FORM, _fold, aplicar_ancoras, carregar_ancoras
 from src.ontodisco.hierarchy.constraints import ConstraintStrength, validate_constraints
 from src.ontodisco.core.pipeline import _merge_synthesized_types_into_vocab
+from src.ontodisco.paths import EVAL_DIR, processed, run_dir
 
 SEED = Path("configs/seeds/aneel_rag_pt_v2.yaml")
 FIX = Path("tests/fixtures/regressao")
-RUNS = {"run_completo": (Path("output/pt_aneel_rag/checkpoints/run_1"), Path("data/pt_aneel_rag_triplets.jsonl")),
-        "piloto": (Path("output/pt_aneel_rag_pilot/checkpoints/run_1"), Path("data/pilot/triplets.jsonl"))}
+RUNS = {"run_completo": (run_dir("pt_aneel_rag") / "checkpoints/run_1", processed("pt_aneel_rag")),
+        "piloto": (run_dir("pt_aneel_rag_pilot") / "checkpoints/run_1", processed("pilot"))}
 
 
 def _load(run: Path, name: str):
@@ -82,8 +83,8 @@ def main() -> None:
     out: dict = {"schema_version": "fase6.v1"}
     _ancoras(out)
     _enforce(out)
-    Path("output/eval").mkdir(parents=True, exist_ok=True)
-    Path("output/eval/fase6.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    EVAL_DIR.mkdir(parents=True, exist_ok=True)
+    (EVAL_DIR / "fase6.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({k: v for k, v in out.items() if k != "enforce"}, ensure_ascii=False)[:1500])
     for k, v in out["enforce"].items():
         print(k, {x: y for x, y in v.items() if x != "amostra"})

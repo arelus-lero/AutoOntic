@@ -1,7 +1,7 @@
 # configs/seeds/dolce_pt.yaml
 #
 # Hierarquia semente DOLCE com rótulos e descrições em português, para
-# hierarchy.seed_roots_path em configs/pt.yaml. A árvore espelha
+# hierarchy.seed_roots_path em configs/pt_aneel/pt.yaml. A árvore espelha
 # configs/seeds/dolce.yaml. O encaixe com os tipos do corpus é por rótulo
 # normalizado, então a semente fica na mesma língua dos tipos extraídos.
 #

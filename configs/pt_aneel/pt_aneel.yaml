@@ -1,10 +1,10 @@
 # Portuguese ontology induction over ANEEL regulation (PRODIST, PRORET, RENs).
 #
-# Same as configs/pt.yaml except the seed (configs/seeds/aneel_pt.yaml, a
+# Same as configs/pt_aneel/pt.yaml except the seed (configs/seeds/aneel_pt.yaml, a
 # domain extension of the Portuguese DOLCE seed) and the corpus paths.
 # Build the corpus with src/ontodisco/corpus/pdf_to_corpus.py, then extract triplets.
 # Candidate thresholds from calibration-pool HDBSCAN pair metrics:
-#   python -m scripts.tools.calibrate_embedding_thresholds --config configs/pt.yaml
+#   python -m scripts.tools.calibrate_embedding_thresholds --config configs/pt_aneel/pt.yaml
 # Relations/types: maximize micro candidate-pair F1 (0.90 / 0.80).
 # Entities: maximize gold-pair recall on calibration, ties by fewer candidate
 # pairs; freeze before holdout. Holdout recovers 8/8 gold pairs (110
@@ -21,7 +21,7 @@
 #
 # ANEEL-domain probe (tests/fixtures/pt_aneel_embedding_probe.json: acronym
 # <-> expansion, inverse relations, hard negatives like TUSD/TUST, DEC/FEC):
-#   python -m scripts.tools.calibrate_embedding_thresholds --config configs/pt_aneel.yaml \
+#   python -m scripts.tools.calibrate_embedding_thresholds --config configs/pt_aneel/pt_aneel.yaml \
 #     --probe tests/fixtures/pt_aneel_embedding_probe.json --model <ids...>
 # Holdout F1 relations / types, entities gold pairs (candidates):
 #   mcontriever           0.080 / 0.092, 9/10 (111) at 0.55
@@ -33,8 +33,8 @@
 # Thresholds below are still the pt.yaml calibration, not the ANEEL picks.
 
 corpus_id: pt_aneel
-input_path: data/pt_aneel_triplets.jsonl
-output_dir: output/pt_aneel
+input_path: data/processed/pt_aneel/triplets.jsonl
+output_dir: output/runs/pt_aneel
 
 language: pt
 

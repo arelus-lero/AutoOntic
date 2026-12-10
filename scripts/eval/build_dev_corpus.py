@@ -3,7 +3,7 @@
     python -m scripts.eval.build_dev_corpus --output output/eval/dev/docs_struct.json [--marcadores]
 
 Each dev window of the pilot corpus becomes one record ``<doc_id>@<window index>`` holding exactly
-that window's chunks (from data/pilot/chunks.jsonl), packed again by ``to_corpus.build_document``
+that window's chunks (from data/interim/pilot/chunks.jsonl), packed again by ``to_corpus.build_document``
 with the pilot budget (6000 / 3000 chars). With markers a window may split in two; the record id
 keeps the legacy window it came from, so outputs stay comparable with the legacy triples.
 """

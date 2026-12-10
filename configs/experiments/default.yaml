@@ -1,19 +1,13 @@
-# configs/default_ru.yaml
+# configs/experiments/default.yaml
 #
-# Same as configs/default.yaml, for a Russian-language corpus. Contriever
-# (facebook/contriever) has no meaningful Russian coverage, so every step
-# that embeds surface forms -- relation/type/entity canonicalization and
-# hierarchy induction -- switches to ai-forever/FRIDA, a T5-encoder model
-# with native Russian support. This is the only change from default.yaml:
-# ContrieverEmbedder (src/ontodisco/dedup/dedup_base.py) picks its pooling
-# method and "paraphrase: " prefix automatically from this model name, so
-# no other config or code changes are needed. The LLM extraction/verification
-# prompts themselves are not localized -- point `llm.model` at a model that
-# reads/writes Russian well; the prompts are language-agnostic instructions.
+# Config for src/ontodisco/core/pipeline.py -- covers all five orchestrated steps:
+# Relation Canonicalization, Type Canonicalization, Hierarchy Induction,
+# Entity Deduplication, Constraint Induction. Extraction / Serialization are
+# not implemented yet and have no config section here.
 
-corpus_id: "my_corpus_ru"
+corpus_id: "my_corpus"
 input_path: "./data/musique_initial_triplets.jsonl"   # JSONL file, one raw triplet dict per line
-output_dir: "./output"
+output_dir: "./output/runs/musique"
 
 # ── LLM client ────────────────────────────────────────────────────────────────
 llm:
@@ -26,9 +20,9 @@ llm:
 
 # ── Embedding client ──────────────────────────────────────────────────────────
 embedding:
-  contriever_model: "ai-forever/FRIDA"   # Russian-capable; see the module note above
+  contriever_model: "facebook/contriever"
   device: null                        # "cuda" | "cpu" | null (auto)
-  embed_batch_size: 32                # FRIDA is larger than Contriever -- lower the batch if this OOMs
+  embed_batch_size: 64
 
 # ── Relation Canonicalization ─────────────────────────────────────────────────
 # Candidate clustering is HDBSCAN (dedup_base.cluster_hdbscan) over the full
@@ -63,7 +57,7 @@ hierarchy:
   label_collision_threshold: 0.90
   max_child_claim_share: 0.6
   max_depth: null                # null (YAML) / None (Python) means uncapped -- see hierarchy_induction.HierarchyConfig
-  embed_batch_size: 32
+  embed_batch_size: 64
   context_max_examples: 10      # real corpus entity examples shown per type
   context_max_subclasses: 5     # already-placed subclasses shown per type
   max_parallel_workers: 8      # thread pool size for band 2+ (band 1 always runs sequentially)

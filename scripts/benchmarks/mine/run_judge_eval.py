@@ -3,7 +3,7 @@ LLM-as-a-judge evaluation of a constructed KG against MINE's generated queries
 ==================================================================================
 
 Standalone / independent of build_kg_graph.py on purpose: this script only
-reads the plain kg-gen-format graph JSON that script wrote (output/mine/
+reads the plain kg-gen-format graph JSON that script wrote (output/runs/mine/
 kg_graph.json by default) plus data/mine/queries.json -- it has NO
 dependency on ontodisco's pickled dataclasses (no torch/transformers/sklearn
 import needed), so it can be re-run any number of times against an
@@ -30,9 +30,9 @@ without needing dspy's provider-string conventions.
 
 Usage:
     python -m scripts.benchmarks.mine.run_judge_eval \\
-        --graph output/mine/kg_graph.json \\
+        --graph output/runs/mine/kg_graph.json \\
         --queries data/mine/queries.json \\
-        --output output/mine/judge_results.json \\
+        --output output/runs/mine/judge_results.json \\
         --judge-model Openai/Gpt-oss-120b \\
         --judge-base-url https://inference.airi.net:46783/v1 \\
         --judge-api-key-env AIRI_KEY
@@ -54,7 +54,7 @@ import httpx
 
 from kg_gen.kg_gen import KGGen
 from kg_gen.models import Graph
-from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
+from src.ontodisco.paths import DATA_DIR, RUNS_DIR
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -138,9 +138,9 @@ def judge_one(client: openai.OpenAI, model: str, context_text: str, correct_answ
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--graph", default=str(OUTPUT_DIR / "mine/kg_graph.json"))
+    parser.add_argument("--graph", default=str(RUNS_DIR / "mine/kg_graph.json"))
     parser.add_argument("--queries", default=str(DATA_DIR / "mine/queries.json"))
-    parser.add_argument("--output", default=str(OUTPUT_DIR / "mine/judge_results.json"))
+    parser.add_argument("--output", default=str(RUNS_DIR / "mine/judge_results.json"))
     parser.add_argument("--retrieval-model", default="all-MiniLM-L6-v2",
                          help="sentence-transformers model for KGGen.retrieve() node embeddings "
                               "(matches kg-gen's own MINE eval default).")
@@ -149,7 +149,7 @@ def main():
                          help="Chat-completions model name for the judge LLM (must match the "
                               "exact casing the endpoint expects -- the AIRI gateway rejects "
                               "'openai/gpt-oss-120b', it wants 'Openai/Gpt-oss-120b', see "
-                              "configs/gpt_oss.yaml).")
+                              "configs/experiments/gpt_oss.yaml).")
     parser.add_argument("--judge-base-url", default=os.environ.get("AIRI_BASE_URL",
                          "https://inference.airi.net:46783/v1"))
     parser.add_argument("--judge-api-key-env", default="AIRI_KEY",

@@ -22,7 +22,7 @@ from src.ontodisco.corpus.pdf_to_corpus import (
 from src.ontodisco.corpus.pdf_to_corpus import latest_amendment as _latest_act
 
 MIN_PAGE_CHARS = 40          # fewer non-space characters in the raw page = no text layer
-EMBEDDING_MODEL = "facebook/mcontriever"  # configs/pt_aneel.yaml: embedding.contriever_model
+EMBEDDING_MODEL = "facebook/mcontriever"  # configs/pt_aneel/pt_aneel.yaml: embedding.contriever_model
 EMBEDDING_MAX_TOKENS = 512   # BertTokenizer.model_max_length of the model above
 
 # Noise that the edge-repetition heuristic of pdf_to_corpus does not always catch.

@@ -5,10 +5,10 @@
 # Esse acervo é dominado pelo PRODIST, cujos módulos 6 e 10 (SIG-R, BDGD)
 # são, em boa parte, dicionários de dados, e pelo PRORET (tarifação). Com a
 # semente aneel_pt.yaml sozinha, as âncoras cobriam 35,8% das menções de tipo
-# das triplas filtradas (data/pt_aneel_rag_triplets.jsonl, dez/2026).
+# das triplas filtradas (data/processed/pt_aneel_rag/triplets.jsonl, dez/2026).
 #
 # Só acrescenta classes; não renomeia nem remove as de aneel_pt.yaml (que
-# continua sendo a semente do run de 6 PDFs, configs/pt_aneel.yaml). Os
+# continua sendo a semente do run de 6 PDFs, configs/pt_aneel/pt_aneel.yaml). Os
 # rótulos estão na grafia exata dos tipos mais frequentes do corpus, para
 # que o tipo seja adotado por casamento de rótulo. Contagem de menções no
 # comentário de cada classe.

@@ -9,7 +9,7 @@
 #    entity_canonicalization.seed_anchors_path aponta para este arquivo. O carregador da hierarquia ignora
 #    esta chave. Cada alias é uma forma que existe no corpus: o número entre parênteses é a quantidade de
 #    formas "<nome> [<tipo>]" com esse nome no entity_dedup do run completo de dez/2026
-#    (output/pt_aneel_rag/checkpoints/run_1), conferida por scripts/eval/fase6_restricoes.py.
+#    (output/runs/pt_aneel_rag/checkpoints/run_1), conferida por scripts/eval/fase6_restricoes.py.
 #    O filtro de tipo evita os homônimos de tabela: "Distribuidora [valor padrão]", "Distribuidora
 #    [domínio de valores]" e "ONS [componente de custo]" são valores e componentes da BDGD/PRORET, não o agente.
 

@@ -370,7 +370,7 @@ def render_html(groups: list[dict]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", default="output", help="Pipeline output_dir containing checkpoints/")
+    parser.add_argument("--output-dir", default="output/runs/musique", help="Pipeline output_dir containing checkpoints/")
     parser.add_argument("--run", type=int, default=None, help="Run number under checkpoints/run_<n> (default: most recent)")
     parser.add_argument("--out", default=None, help="Path to write the HTML file (default: <output-dir>/constraints_viz.html)")
     args = parser.parse_args()

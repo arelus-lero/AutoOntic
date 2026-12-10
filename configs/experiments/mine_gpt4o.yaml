@@ -1,27 +1,26 @@
-# configs/mine_gptoss_dolce.yaml
+# configs/experiments/mine_gpt4o.yaml
 #
-# Identical to configs/mine_gptoss.yaml (same MINE corpus, same gpt-oss-120b
-# LLM settings, same tuned hierarchy/entity-dedup/constraint parameters) --
-# the only difference is hierarchy.seed_roots_path, pointing at DOLCE's
-# basic-category tree (configs/seeds/dolce.yaml). Endurant/Perdurant/
-# Quality/Abstract are pinned as roots; everything nested under them is a
-# trusted, non-LLM seed edge (HierarchyEdge.is_seed=True) -- only where a
-# real T* type attaches under one of these does the ordinary LLM-adjudicated
-# placement happen. Reuses the already-extracted MINE triplets
-# (data/mine/triplets_gptoss_v2.jsonl), same as run_13/14/15 -- no
-# re-extraction needed.
+# MINE benchmark, gpt-4o via OpenRouter -- full pipeline (fresh extraction
+# included), same tuned settings as configs/experiments/mine_gpt41.yaml/mine_gptoss.yaml,
+# differing only in which LLM runs every step (extraction, canonicalization,
+# hierarchy induction, entity dedup, constraints). gpt-4o is the model
+# wikontic's own kg-gen MINE results (experiments/MINE/results/wikontic_gpt4o)
+# and its judge were both built with -- this run isolates "same model
+# throughout, including extraction" as a third arm alongside gpt-oss-120b
+# (configs/experiments/mine_gptoss.yaml) and gpt-4.1 (configs/experiments/mine_gpt41.yaml). No
+# wikidata seeding here -- plain baseline, matching mine_gpt41.yaml's own
+# no-seed arm for a clean one-variable comparison.
 
-corpus_id: "mine_gptoss_dolce"
-input_path: "./data/mine/triplets_gptoss_v2.jsonl"
-output_dir: "./output/mine"
+corpus_id: "mine_gpt4o"
+input_path: "./data/mine/triplets_gpt4o_v2.jsonl"
+output_dir: "output/runs/mine"
 language: "en"
 include_qualifiers: true
 
 llm:
-  model: "Openai/Gpt-oss-120b"
-  api_key_env: "AIRI_KEY"
-  base_url: "https://inference.airi.net/v1"
-  proxy_key_env: "PROXY_URL"
+  model: "openai/gpt-4o"
+  api_key_env: "OPENROUTER_KEY"
+  base_url: "https://openrouter.ai/api/v1"
 
 embedding:
   contriever_model: "facebook/contriever"
@@ -45,7 +44,7 @@ hierarchy:
   relation_signature_weighting: "ppmi"
   weeds_containment_threshold: 0.75
   priority_band_tolerance: 10
-  seed_roots_path: "./configs/seeds/dolce.yaml"   # resolved by run_pipeline() at run time
+  seed_roots: []
   candidate_batch_size: 50      # cap on a level's size AND the trigger threshold for regrouping it
   max_regroup_input: 90
   max_regroup_rounds: 3

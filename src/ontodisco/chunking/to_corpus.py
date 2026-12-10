@@ -2,7 +2,7 @@
 
     python -m src.ontodisco.chunking --input data/raw --output data/pt_aneel_chunks.jsonl
     python -m src.ontodisco.chunking.to_corpus --chunks data/pt_aneel_chunks.jsonl \\
-        --output data/pt_aneel_docs_struct.json --config configs/pt_aneel.yaml
+        --output data/pt_aneel_docs_struct.json --config configs/pt_aneel/pt_aneel.yaml
 
 Writes the ``[{id, topic, content, windows}]`` JSON read by
 ``scripts.benchmarks.mine.extract_triplets`` and ``scripts.export.filter_grounded_triplets``:

@@ -82,7 +82,7 @@ def test_overlap_never_expands_a_full_pt_window():
 
 
 def test_pt_config_loads_mcontriever_and_portuguese_dolce_seed():
-    config = load_config(ROOT / "configs" / "pt.yaml")
+    config = load_config(ROOT / "configs" / "pt_aneel" / "pt.yaml")
     assert config.language == "pt"
     assert config.embedding.contriever_model == "facebook/mcontriever"
     assert config.llm.model == "gpt-4o-mini"
