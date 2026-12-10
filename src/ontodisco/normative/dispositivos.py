@@ -11,7 +11,7 @@ provenance fallback of ``corpus_extraction`` and the missing-qualifier check of
 * A triple *covers* a trigger when it carries a qualifier whose label belongs to the
   trigger's kind (``QUALIFIER_KINDS``), or (prazo only) when the qualifier object
   holds the deadline itself.
-* A triple is *in scope* of a trigger when its object occurs (``triplas.present``)
+* A triple is *in scope* of a trigger when its object occurs (``present``)
   in the same sentence as the trigger. Sentences end at ``.``, ``;`` or ``:``
   followed by whitespace, so "…desde que atendidos os seguintes critérios:" keeps
   the condition with its main clause.
@@ -19,10 +19,63 @@ provenance fallback of ``corpus_extraction`` and the missing-qualifier check of
 
 from __future__ import annotations
 
+import math
 import re
+import unicodedata
 from dataclasses import dataclass
 
-from src.ontodisco.chunking.triplas import Entity, Text, fold, present
+# ───────────────────────────── matching primitives ─────────────────────────────
+# Accent-folded token matching of an entity in a text, also used by the chunk audit
+# (chunking/audit/triplas.py), which measures triple -> device attribution with it.
+
+STOP = frozenset(
+    "das dos nos nas para por com sem sob sobre entre aos uns umas que seu sua seus suas pelo pela pelos "
+    "pelas ate apos como quando onde cujo cuja cujos cujas este esta esse essa estes estas esses essas "
+    "deste desta neste nesta nesse nessa qual quais mais menos nao ser sao foi tem ter caso cada".split()
+)
+
+
+def fold(s: str) -> str:
+    s = s.replace("°", "o")
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c)).lower()
+
+
+def tokens(s: str) -> list[str]:
+    return re.findall(r"§|[a-z0-9]+", fold(s))
+
+
+class Text:
+    __slots__ = ("seq", "stems")
+
+    def __init__(self, s: str):
+        toks = tokens(s)
+        self.seq = " " + " ".join(toks) + " "
+        self.stems = {t[:5] for t in toks if len(t) >= 3}
+
+
+class Entity:
+    __slots__ = ("raw", "seq", "stems")
+
+    def __init__(self, s: str):
+        toks = tokens(s)
+        self.raw = s
+        self.seq = " " + " ".join(toks) + " " if toks else ""
+        self.stems = sorted({t[:5] for t in toks if len(t) >= 3 and t not in STOP and not t.isdigit()})
+
+
+def present(e: Entity, t: Text, mode: str) -> int:
+    """2 = exact token sequence, 1 = content tokens, 0 = absent."""
+    if not e.seq:
+        return 0
+    if e.seq in t.seq:
+        return 2
+    if mode == "exato" or len(e.stems) < 2:
+        return 0
+    need = len(e.stems) if mode == "tokens" else math.ceil(0.8 * len(e.stems))
+    return 1 if sum(s in t.stems for s in e.stems) >= need else 0
+
+
+# ───────────────────────────── triggers ─────────────────────────────
 
 TRIGGERS: dict[str, re.Pattern] = {
     "condição": re.compile(r"\bdesde que\b"),
@@ -95,7 +148,7 @@ def attribute(t: dict, chunks: list[dict]) -> str | None:
     """chunk_id of the device that best holds subject and object of ``t``, else None.
 
     Score per chunk = presence of object, subject, relation and each qualifier object
-    (0..2 each, ``triplas.present`` in "tokens" mode); the object must be present. Only a
+    (0..2 each, ``present`` in "tokens" mode); the object must be present. Only a
     single best chunk is returned; a tie returns None.
     """
     o = Entity(t.get("object", ""))

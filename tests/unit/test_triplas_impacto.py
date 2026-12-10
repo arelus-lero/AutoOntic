@@ -1,4 +1,4 @@
-"""Tests for src/ontodisco/chunking/triplas.py (triple -> RAG chunk impact audit).
+"""Tests for src/ontodisco/chunking/audit/triplas.py (triple -> RAG chunk impact audit).
 
 Synthetic documents built from the device shapes of the ANEEL fixtures (revoked article,
 superseded + current wording, quoted article of another act), so they need no PDFs.
@@ -6,7 +6,8 @@ superseded + current wording, quoted article of another act), so they need no PD
 
 from __future__ import annotations
 
-from src.ontodisco.chunking.triplas import Analysis, Entity, Text, _cite, present, quoted_target
+from src.ontodisco.chunking.audit.triplas import Analysis, _cite, quoted_target
+from src.ontodisco.normative.dispositivos import Entity, Text, present
 
 DOC = "ren_1000_2021_consolidada"
 

@@ -206,7 +206,7 @@ def test_prodist_items_nest_under_numbered_headings():
 
 
 def test_prodist_cover_lines_are_not_lost():
-    from src.ontodisco.chunking.fidelity import check
+    from src.ontodisco.chunking.audit.fidelity import check
 
     _, parsed, chunks = _run("p.md", PRODIST_MD)
     result = check(parsed, chunks)
@@ -242,7 +242,7 @@ def test_proret_paragraphs_are_numbered_through_headings():
 
 
 def test_proret_fidelity():
-    from src.ontodisco.chunking.fidelity import check
+    from src.ontodisco.chunking.audit.fidelity import check
 
     _, parsed, chunks = _run("r.md", PRORET_MD)
     result = check(parsed, chunks)
@@ -352,7 +352,7 @@ A estrutura identifica o suporte físico da rede de distribuição.
 
 
 def test_bdgd_entity_name_enters_hierarquia():
-    from src.ontodisco.chunking.fidelity import check
+    from src.ontodisco.chunking.audit.fidelity import check
 
     _, parsed, chunks = _run("m10.md", BDGD_MD)
     related = {tuple(c.hierarquia) for c in chunks if "UCBT; RAMLIG" in c.texto or "SSDBT; SSDMT" in c.texto

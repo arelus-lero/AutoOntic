@@ -19,7 +19,7 @@ same file can hold the pilot and the full run. Accepts any triples JSONL (legacy
 * ``entidades_agentes``: canonical entities holding a surface form of each agent
   (``AGENTES``). Needs ``--checkpoints``.
 * ``cobertura_gatilhos``: over deontic triples attributed to one device, the fraction of
-  (triple, trigger) pairs in scope that the triple covers (``gatilhos.scope``).
+  (triple, trigger) pairs in scope that the triple covers (``dispositivos.scope``).
 """
 
 from __future__ import annotations
@@ -32,8 +32,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from src.ontodisco.chunking.gatilhos import TRIGGERS, attribute, is_deontic, scope
-from src.ontodisco.chunking.triplas import fold, ref_kind
+from src.ontodisco.chunking.audit.triplas import ref_kind
+from src.ontodisco.normative.dispositivos import TRIGGERS, attribute, fold, is_deontic, scope
 
 _PRAZO = re.compile(r"\bprazo|antecedenc")
 _VIGENCIA = re.compile(r"vigenc|vigor\b|revogad|revoga")

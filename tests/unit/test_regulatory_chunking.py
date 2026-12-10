@@ -177,7 +177,7 @@ def test_c6_status_reaches_the_descendants_of_a_superseded_device():
 
 
 def test_c6b_audit_flags_current_chunk_under_superseded_device():
-    from src.ontodisco.chunking.audit import audit_after
+    from src.ontodisco.chunking.audit.criteria import audit_after
 
     rows = [c.to_dict() for c in chunks(REN1000)]
     assert audit_after(rows)["violacoes_por_criterio"]["C6b"] == 0
@@ -262,7 +262,7 @@ def test_c10_relative_reference_resolved_to_absolute():
 
 
 def test_c10_audit_reports_no_violation_on_fixtures():
-    from src.ontodisco.chunking.audit import audit_after
+    from src.ontodisco.chunking.audit.criteria import audit_after
 
     rows = [c.to_dict() for name in ALL for c in chunks(name)]
     nulls = {name: _run(name)[0].meta.nulos for name in ALL}
@@ -353,7 +353,7 @@ def test_page_without_text_is_reported_not_chunked():
 
 @pytest.mark.parametrize("name", ALL)
 def test_fidelity_sequence_identical(name):
-    from src.ontodisco.chunking.fidelity import check
+    from src.ontodisco.chunking.audit.fidelity import check
 
     src, parsed, cks = _run(name)
     result = check(parsed, cks)
@@ -386,7 +386,7 @@ def test_b4_paragraph_after_citation_ending_in_paragraph_label():
 
 # ── Fidelity diagnostics (laudo pt_aneel_rag, crítica 5) ──────────────────────
 
-from src.ontodisco.chunking.fidelity import _classify, _reconstruct_indexed
+from src.ontodisco.chunking.audit.fidelity import _classify, _reconstruct_indexed
 from src.ontodisco.chunking.schema import RegulatoryChunk as _Chunk
 
 
@@ -412,7 +412,7 @@ def test_repeated_heading_under_same_parent_is_classified_harmless():
 def test_lost_body_text_equal_to_a_heading_is_not_harmless():
     """Laudo §6.1: a lost passage that merely equals some heading of the
     document, away from a chunk boundary that repeats it, is real loss."""
-    from src.ontodisco.chunking.fidelity import _boundary_headings
+    from src.ontodisco.chunking.audit.fidelity import _boundary_headings
 
     chunks = [_ck("c1", ["Anexo", "Entidades relacionadas:"], "UCBT; UCMT"),
               _ck("c2", ["Anexo", "Entidades relacionadas:"], "EQSE; UNTRD")]

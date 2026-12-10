@@ -19,8 +19,7 @@ from pathlib import Path
 import pytest
 
 from src.ontodisco.paths import CONFIGS_DIR
-from src.ontodisco.chunking.gatilhos import attribute, qualifier_kinds
-from src.ontodisco.chunking.triplas import fold
+from src.ontodisco.normative.dispositivos import attribute, fold, qualifier_kinds
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "regressao"
 REN = "REN_1000_2021-12-07::"

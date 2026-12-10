@@ -2,7 +2,7 @@
 
 Read-only audit tool: it never writes to the triples, the corpus or the chunks.
 
-    python -m src.ontodisco.chunking.triplas \
+    python -m src.ontodisco.chunking.audit.triplas \
         --triplas data/processed/pt_aneel/triplets.jsonl --corpus data/interim/pt_aneel/docs.json \
         --chunks output/audit/chunks_depois.jsonl --out output/audit/impacto_triplas.json \
         --anotadas output/audit/triplas_anotadas.jsonl [--rotulos resources/gold/triplas_rotulos.jsonl] \
@@ -36,11 +36,11 @@ import math
 import random
 import re
 import sys
-import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
 from src.ontodisco.chunking.structure import find_quotes
+from src.ontodisco.normative.dispositivos import Entity, Text, fold, present, tokens
 from src.ontodisco.paths import RESOURCES_DIR, AUDIT_DIR, interim, processed
 
 SEED = 20261205
@@ -48,11 +48,6 @@ SAMPLE_PER_STRATUM = 15
 EXHAUSTIVE_UP_TO = 60
 ANCHOR = 60
 
-STOP = frozenset(
-    "das dos nos nas para por com sem sob sobre entre aos uns umas que seu sua seus suas pelo pela pelos "
-    "pelas ate apos como quando onde cujo cuja cujos cujas este esta esse essa estes estas esses essas "
-    "deste desta neste nesta nesse nessa qual quais mais menos nao ser sao foi tem ter caso cada".split()
-)
 MODES = ("tokens", "exato", "tokens80")  # first one is the main analysis
 
 _TARGET = re.compile(r"\b(?:da|de) ((?:REN|Resolução Normativa) [\d.]+/\d{4}(?:, Anexo [IVXLC]+)?)")
@@ -74,15 +69,6 @@ _ACT = re.compile(r"\b(?:resolucao|ren|lei|decreto|prodist|modulo|portaria|despa
 
 # ───────────────────────────── normalization ─────────────────────────────
 
-def fold(s: str) -> str:
-    s = s.replace("°", "o")
-    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c)).lower()
-
-
-def tokens(s: str) -> list[str]:
-    return re.findall(r"§|[a-z0-9]+", fold(s))
-
-
 def _alnum(s: str) -> tuple[str, list[int]]:
     out, idx = [], []
     for i, ch in enumerate(s):
@@ -90,37 +76,6 @@ def _alnum(s: str) -> tuple[str, list[int]]:
             out.append(ch.lower())
             idx.append(i)
     return "".join(out), idx
-
-
-class Text:
-    __slots__ = ("seq", "stems")
-
-    def __init__(self, s: str):
-        toks = tokens(s)
-        self.seq = " " + " ".join(toks) + " "
-        self.stems = {t[:5] for t in toks if len(t) >= 3}
-
-
-class Entity:
-    __slots__ = ("raw", "seq", "stems")
-
-    def __init__(self, s: str):
-        toks = tokens(s)
-        self.raw = s
-        self.seq = " " + " ".join(toks) + " " if toks else ""
-        self.stems = sorted({t[:5] for t in toks if len(t) >= 3 and t not in STOP and not t.isdigit()})
-
-
-def present(e: Entity, t: Text, mode: str) -> int:
-    """2 = exact token sequence, 1 = content tokens, 0 = absent."""
-    if not e.seq:
-        return 0
-    if e.seq in t.seq:
-        return 2
-    if mode == "exato" or len(e.stems) < 2:
-        return 0
-    need = len(e.stems) if mode == "tokens" else math.ceil(0.8 * len(e.stems))
-    return 1 if sum(s in t.stems for s in e.stems) >= need else 0
 
 
 # ───────────────────────────── chunk index ─────────────────────────────

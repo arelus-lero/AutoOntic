@@ -5,7 +5,7 @@ model: ``pdf_to_corpus.build_corpus`` (all versions) and
 ``iter_chunks(content, extraction.max_chars, extraction.overlap_chars)`` from
 the ANEEL preset, with the provenance tags it attaches to each window.
 
-    python -m src.ontodisco.chunking.baseline --input data/raw \
+    python -m src.ontodisco.chunking.audit.baseline --input data/raw \
         --config configs/pt_aneel/pt_aneel.yaml --output output/audit/chunks_antes.jsonl
 """
 

@@ -26,7 +26,7 @@ from pathlib import Path
 from src.ontodisco.chunking.chunker import Assembler
 from src.ontodisco.chunking.extract import load_source
 from src.ontodisco.chunking.extract_md import load_md_source, read_front_matter
-from src.ontodisco.chunking.fidelity import check
+from src.ontodisco.chunking.audit.fidelity import check
 from src.ontodisco.chunking.schema import RegulatoryChunk
 from src.ontodisco.chunking.structure import parse
 from src.ontodisco.chunking.tables import find_md_tables, find_tables

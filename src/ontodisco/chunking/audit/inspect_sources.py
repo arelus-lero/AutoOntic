@@ -1,6 +1,6 @@
 """Etapa 2: per-PDF inspection (pages, text layer, structure, tables, annexes).
 
-    python -m src.ontodisco.chunking.inspect_sources --input data/raw --output output/audit/inspecao_fontes.json
+    python -m src.ontodisco.chunking.audit.inspect_sources --input data/raw --output output/audit/inspecao_fontes.json
 """
 
 from __future__ import annotations
