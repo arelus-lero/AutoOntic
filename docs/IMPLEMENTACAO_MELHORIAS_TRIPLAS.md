@@ -472,7 +472,8 @@ registra (vale sem mudança de código ou cabe a pessoas).
 
 - **Janelas.** Os 10 documentos do piloto dão hoje 599 a 614 janelas, e não 395. O corpus de dezembro foi montado
   antes do limite de 3.000 caracteres por janela de tabela, e o commit-base do branch já dá 599 (ver D12). Nos
-  corpora de D07, com o chunk do D14: normativo 614 janelas, legacy com marcadores 604.
+  corpora de D07, montados antes do D14: normativo 614 janelas, legacy com marcadores 604. Antes de rodar, o normativo
+  precisa ser remontado com `data/pilot_d14/chunks.jsonl`; as remissões a mais podem mudar algumas janelas.
 - **Custo de extração medido:**
   - piloto legacy de dezembro: US$ 29,84 em 395 janelas, US$ 0,0755 por janela, sobre o mesmo conteúdo;
   - janelas dev (D06, 3 rodadas): legacy marcado US$ 0,058 por janela, normativo US$ 0,050 por janela.
