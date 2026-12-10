@@ -321,3 +321,58 @@ def test_unanswered_direction_neither_inverts_nor_asserts_a_fact(schema, rows, r
     assert [(s.domain_type_id, s.range_type_id, s.support, s.total) for s in signatures] == [("P", "F", 1, 1)]
     _, unclassified = export.resolve_statements(rows, tv, rv, ev, directions)
     assert unclassified["direction"] == "unknown" and unclassified["subject_id"] is None
+
+
+# ───────────── §4.2 step 3: Work / Expression ─────────────
+
+@pytest.mark.parametrize("doc, obra, expr", [
+    ("PRODIST_M03_r10_2018-12-28", "prodist/mod_3", "prodist/mod_3/rev_10@2018-12-28"),
+    ("PRODIST_M03_r11_2021-01-01", "prodist/mod_3", "prodist/mod_3/rev_11@2021-01-01"),
+    ("REN_1000_2021-12-07", "ren/2021/1000", "ren/2021/1000@2021-12-07"),
+    ("PRORET_S8.1_v2.0_2016-03-28", "proret/sub_8_1", "proret/sub_8_1/v_2_0@2016-03-28"),
+    ("REN_1000_2021-12-07@8", "ren/2021/1000", "ren/2021/1000@2021-12-07"),
+    ("PRODIST_M03_r04-ret2_2012-09-20", "prodist/mod_3", "prodist/mod_3/rev_4/ret_2@2012-09-20"),
+    ("PRORET_S2.1_v1.0-ret1_2012-02-17", "proret/sub_2_1", "proret/sub_2_1/v_1_0/ret_1@2012-02-17"),
+])
+def test_obra_expressao_grammar(doc, obra, expr):
+    assert export.obra_expressao(doc) == (obra, expr)
+
+
+def test_obra_expressao_outside_grammar_is_none():
+    assert export.obra_expressao(SOURCE["source_essay_id"]) is None
+
+
+def _versioned_rows(rows):
+    docs = [("PRODIST_M03_r10_2018-12-28", "revogado"), ("PRODIST_M03_r11_2021-01-01", "vigente")]
+    return [{**r, "source_essay_id": d, "source_status_vigencia": st} for r, (d, st) in zip(rows, docs)]
+
+
+def test_versions_flag_off_is_unchanged(schema, rows):
+    tv, rv, h, ev, _ = schema
+    records = export.resolve_statements(_versioned_rows(rows), tv, rv, ev, DIRECTIONS)
+    assert export.render_turtle(*schema, records) == export.render_turtle(*schema, records, versions=False)
+    assert "Expression" not in export.render_turtle(*schema, records)
+
+
+def test_versions_link_occurrences_to_distinct_expressions_of_one_work(schema, rows):
+    tv, rv, h, ev, _ = schema
+    records = export.resolve_statements(_versioned_rows(rows), tv, rv, ev, DIRECTIONS)
+    graph, ns = parse_ttl(export.render_turtle(*schema, records, versions=True))
+    works = set(graph.subjects(RDF.type, A.Work))
+    exprs = set(graph.subjects(RDF.type, A.Expression))
+    assert len(works) == 1 and len(exprs) == 2
+    assert {graph.value(e, A.realizes) for e in exprs} == works
+    assert {str(graph.value(e, A.statusVigencia)) for e in exprs} == {"revogado", "vigente"}
+    last = {str(graph.value(e, A.documento)): graph.value(e, A.ultimaExpressao).toPython() for e in exprs}
+    assert last == {"PRODIST_M03_r10_2018-12-28": False, "PRODIST_M03_r11_2021-01-01": True}
+    for occ in graph.subjects(RDF.type, A.Occurrence):
+        assert graph.value(occ, A.expression) in exprs
+    # the deduplicated fact stays one fact across both versions; the versions live on its occurrences
+    assert len(set(graph.subject_objects(ns["rel"].R))) == 1
+
+    cypher = export.render_cypher(*schema, records, versions=True)
+    from tests.integration.test_pt_document_to_graph import _validate_cypher
+    for statement in cypher.splitlines():
+        _validate_cypher(statement)
+    assert sum(line.startswith("MERGE (n:Expression ") for line in cypher.splitlines()) == 2
+    assert sum("[:REALIZES]" in line for line in cypher.splitlines()) == 2

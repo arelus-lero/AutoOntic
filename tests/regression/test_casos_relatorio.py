@@ -207,7 +207,6 @@ def test_c13_agentes_convergem(formas):
     assert None not in grupos and len(grupos) == 1
 
 
-@xfail(3, "ent_37476 funde a 'seção 3.1 do módulo 3' de todas as revisões do M03")
 def test_c14_revisoes_m03_distintas():
     from scripts.export_kg_formats import obra_expressao
 

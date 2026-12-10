@@ -42,6 +42,7 @@ _BASE = "https://autoontic.local/"
 _PREFIX = {
     "Class": "cls", "Relation": "rel", "Entity": "ent",
     "Occurrence": "occ", "Qualifier": "qual", "Signature": "sig", "DataRelation": "drel",
+    "Work": "obra", "Expression": "expr",
 }
 # RDF schema vocabulary, separate from the per-run instances below.
 _ANNOTATIONS = (
@@ -51,6 +52,72 @@ _ANNOTATIONS = (
     "rawJson", "subject", "predicate", "object", "objectType",
     "rawSubjectValue", "rawObjectValue", "objectValue", "unit",
 )
+# declared only when the graph has Work/Expression nodes, so the default export is unchanged
+_VERSION_ANNOTATIONS = ("expression", "realizes", "dataVersao", "statusVigencia", "documento", "ultimaExpressao")
+
+
+# ───────────── Work / Expression (FRBR-like), §4.2 step 3 ─────────────
+# doc ids of scripts/regulatory_chunking: REN_1000_2021-12-07, PRODIST_M03_r10_2018-12-28,
+# PRORET_S8.1_v2.0_2016-03-28. The Work is the act or module; the Expression is one dated
+# version of it (a PRODIST revision, a PRORET version, a REN as published).
+_DOC_ID = re.compile(
+    r"^(?:(?P<ren>REN)_(?P<num>\d+)"
+    r"|PRODIST_M(?P<mod>\d+)_r(?P<rev>\d+)"
+    r"|PRORET_S(?P<sub>[\d.]+)_v(?P<ver>[\d.]+))"
+    r"(?:-ret(?P<ret>\d+))?"
+    r"_(?P<data>\d{4}-\d{2}-\d{2})$")
+
+
+def obra_expressao(doc_id: str) -> tuple[str, str] | None:
+    """(Work id, Expression id) of a corpus doc id; None for an id outside the grammar.
+    Window suffixes of the dev corpus ("…@8") are ignored."""
+    m = _DOC_ID.match(doc_id.split("@", 1)[0])
+    if not m:
+        return None
+    data = m["data"]
+    ret = f"/ret_{int(m['ret'])}" if m["ret"] else ""  # a retificação is its own Expression
+    if m["ren"]:
+        obra = f"ren/{data[:4]}/{int(m['num'])}"
+        return obra, f"{obra}{ret}@{data}"
+    if m["mod"]:
+        obra = f"prodist/mod_{int(m['mod'])}"
+        return obra, f"{obra}/rev_{int(m['rev'])}{ret}@{data}"
+    obra = "proret/sub_" + m["sub"].replace(".", "_")
+    return obra, f"{obra}/v_{m['ver'].replace('.', '_')}{ret}@{data}"
+
+
+def _link_versions(g: "_Graph") -> int:
+    """Occurrence -expression-> Expression -realizes-> Work, from each occurrence's source doc id.
+    Returns the number of occurrences linked."""
+    linked, realized = 0, {}
+    for ref, props in list(g.nodes.items()):
+        if ref[0] != "Occurrence":
+            continue
+        src = json.loads(props.get("sourceJson") or "{}")
+        doc = src.get("source_essay_id") or src.get("source_doc_id") or ""
+        ids = obra_expressao(str(doc))
+        if not ids:
+            continue
+        obra, expr = ids
+        g.node("Work", obra, label=obra)
+        e = g.node("Expression", expr, label=expr, documento=str(doc).split("@", 1)[0], dataVersao=expr[-10:])
+        status = src.get("source_status_vigencia")
+        if isinstance(status, str):
+            g.nodes[e]["statusVigencia"] = status
+        if e not in realized:
+            realized[e] = obra
+            g.link(e, "realizes", ("Work", obra))
+        g.link(ref, "expression", e)
+        linked += 1
+    # [Decisão] the corpus marks every revision "vigente"; the latest Expression of each Work
+    # *present in this graph* is flagged, without overwriting statusVigencia
+    latest = {}
+    for e, obra in realized.items():
+        if obra not in latest or e[1].rsplit("@", 1)[1] > latest[obra][1].rsplit("@", 1)[1]:
+            latest[obra] = e
+    for e in realized:
+        g.nodes[e]["ultimaExpressao"] = e in latest.values()
+    return linked
 
 
 def _json(value) -> str:
@@ -271,11 +338,17 @@ def _alt_labels(label: str, surface_forms, strip_type=False) -> list[str]:
 
 
 def _build(type_vocab, relation_vocab, hierarchy_result, entity_vocab, constraints, statements, seed_labels,
-           typed_literals=False, occurrences=True):
+           typed_literals=False, occurrences=True, versions=False):
     """occurrences=False keeps the deduplicated facts but drops the Occurrence
-    and Qualifier provenance nodes (a much smaller ontology)."""
+    and Qualifier provenance nodes (a much smaller ontology). versions=True links each
+    Occurrence to the Expression (dated version) and Work of its source document."""
     g = _build_full(type_vocab, relation_vocab, hierarchy_result, entity_vocab, constraints, statements,
                     seed_labels, typed_literals)
+    if versions:
+        if not occurrences:
+            logger.warning("--obra-expressao needs occurrences: no Work/Expression nodes without them")
+        else:
+            logger.info("Linked %d occurrence(s) to a Work/Expression", _link_versions(g))
     vocabs = (("Class", type_vocab, False), ("Relation", relation_vocab, False), ("Entity", entity_vocab, True))
     for kind, vocab, strip in vocabs:
         for key, item in (vocab.items.items() if vocab else ()):
@@ -393,16 +466,19 @@ def _turtle(g: _Graph, run_id: str, lang: str | None = None) -> str:
         return turtle_string(value) + tag
 
     base = f"{_BASE}runs/{_local(run_id)}/"
+    versioned = any(ref[0] == "Work" for ref in g.nodes)
     rows = [f"@prefix {prefix}: <{iri}> ." for prefix, iri in {
         "owl": "http://www.w3.org/2002/07/owl#", "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
         "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#", "autoontic": _BASE + "vocab#",
         "xsd": "http://www.w3.org/2001/XMLSchema#", "skos": "http://www.w3.org/2004/02/skos/core#",
-        **{v: base + k + "/" for k, v in _PREFIX.items()},
+        **{v: base + k + "/" for k, v in _PREFIX.items() if versioned or k not in ("Work", "Expression")},
     }.items()]
     rows += ["", f"<{base}> a owl:Ontology ."]
-    rows.extend(f"autoontic:{p} a owl:AnnotationProperty ." for p in _ANNOTATIONS)
+    rows.extend(f"autoontic:{p} a owl:AnnotationProperty ."
+                for p in _ANNOTATIONS + (_VERSION_ANNOTATIONS if versioned else ()))
     rows.append("skos:altLabel a owl:AnnotationProperty .")
-    rows.extend(f"autoontic:{k} a owl:Class ." for k in ("Occurrence", "Qualifier", "Signature"))
+    rows.extend(f"autoontic:{k} a owl:Class ." for k in ("Occurrence", "Qualifier", "Signature")
+                + (("Work", "Expression") if versioned else ()))
     types = {"Class": "owl:Class", "Relation": "owl:ObjectProperty", "Entity": "owl:NamedIndividual",
              "DataRelation": "owl:DatatypeProperty"}
     data_types, data_units = defaultdict(set), defaultdict(set)
@@ -447,6 +523,7 @@ def _turtle(g: _Graph, run_id: str, lang: str | None = None) -> str:
 _EDGES = {
     "subClassOf": "SUBCLASS_OF", "instanceOf": "INSTANCE_OF", "signature": "HAS_SIGNATURE",
     "rawSubject": "RAW_SUBJECT", "rawObject": "RAW_OBJECT", "objectType": "OBJECT_TYPE",
+    "expression": "EXPRESSION", "realizes": "REALIZES",
 }
 
 
@@ -495,16 +572,16 @@ def _cypher_values(values: list[TypedLiteral]) -> str:
 
 def render_turtle(type_vocab, relation_vocab, hierarchy_result, entity_vocab, constraints,
                   statements=None, *, run_id="standalone", seed_labels=(), typed_literals=False,
-                  occurrences=True, lang=None) -> str:
+                  occurrences=True, lang=None, versions=False) -> str:
     return _turtle(_build(type_vocab, relation_vocab, hierarchy_result, entity_vocab, constraints,
-                          statements, seed_labels, typed_literals, occurrences), run_id, lang)
+                          statements, seed_labels, typed_literals, occurrences, versions), run_id, lang)
 
 
 def render_cypher(type_vocab, relation_vocab, hierarchy_result, entity_vocab, constraints,
                   statements=None, *, run_id="standalone", seed_labels=(), typed_literals=False,
-                  occurrences=True) -> str:
+                  occurrences=True, versions=False) -> str:
     return _cypher(_build(type_vocab, relation_vocab, hierarchy_result, entity_vocab, constraints,
-                          statements, seed_labels, typed_literals, occurrences), run_id)
+                          statements, seed_labels, typed_literals, occurrences, versions), run_id)
 
 
 # --format value -> (rdflib serializer, file suffix). Turtle is always written.
@@ -536,6 +613,9 @@ def main() -> None:
                              "provenance (a light ontology for Protégé/reasoners). Ignores --triplets.")
     parser.add_argument("--no-occurrences", action="store_true",
                         help="Keep individuals and deduplicated facts but drop Occurrence/Qualifier provenance.")
+    parser.add_argument("--obra-expressao", action="store_true",
+                        help="Link each Occurrence to the Expression (dated version: PRODIST revision, PRORET "
+                             "version, REN as published) and Work of its source document (§4.2 step 3).")
     parser.add_argument("--lang", default="pt",
                         help="Language tag for rdfs:label/skos:altLabel (default pt; empty string for none).")
     parser.add_argument("--format", action="append", choices=sorted(RDF_FORMATS), default=[],
@@ -555,7 +635,7 @@ def main() -> None:
         occurrences = resolve_statements(load_triplets(args.triplets), tv, rv, ev, directions)
     seeds = load_seed_labels_for_run(run_dir)
     graph = _build(tv, rv, h, ev, constraints, occurrences, seeds, args.typed_literals,
-                   occurrences=not args.no_occurrences)
+                   occurrences=not args.no_occurrences, versions=args.obra_expressao)
     scope = run_scope(run_dir)
     ttl_path = Path(args.ttl or run_dir / "ontology.ttl")
     for path, text in ((ttl_path, lambda: _turtle(graph, scope, args.lang or None)),

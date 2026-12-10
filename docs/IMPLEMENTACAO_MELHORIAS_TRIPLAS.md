@@ -13,6 +13,7 @@ bate com o repositório.
 | — | 0 linha de base | feito | métricas-proxy, suíte de regressão, pré-registro |
 | 1 proveniência por dispositivo | 1 | feito | 100% das triplas das janelas dev com 1 dispositivo, todas atribuídas pelo LLM |
 | 2 remissões | 2 | feito | C5 passa; referências nuas nas janelas dev: 73 → 23; 2.061 triplas `remete a` no piloto |
+| 3 vigência e versões | 3 | feito | Obra/Expressão no export (flag); 100% das ocorrências do piloto ligadas; C14 passa no teste, mas a fusão de entidades entre revisões continua (ver texto) |
 
 ## Fase 0 — linha de base e suíte de regressão
 
@@ -129,6 +130,48 @@ referência e recebe `object_remissao`. "suspender os prazos do art. 89" é um f
 o § 6º" não está em `remissoes`. O LLM resolveu esse caso corretamente pelo Context hierárquico. Não alterei o chunker,
 porque o §1.3 manda mantê-lo; fica como pendência.
 
+## Fase 3 — vigência e versões (§4.2, passo 3)
+
+- `scripts/export_kg_formats.py`:
+  - `obra_expressao(doc_id)` → (Obra, Expressão). A Obra é o ato ou módulo; a Expressão é uma versão datada:
+    `PRODIST_M03_r10_2018-12-28` → (`prodist/mod_3`, `prodist/mod_3/rev_10@2018-12-28`). Retificações
+    (`-retN`) são Expressões próprias.
+  - `--obra-expressao` (desligado por padrão): cada Occurrence ganha a aresta `expression` para sua Expressão, e cada
+    Expressão a aresta `realizes` para a Obra. A Expressão traz `documento`, `dataVersao`, `statusVigencia` e
+    `ultimaExpressao`.
+- Com a flag desligada, o TTL e o Cypher são idênticos byte a byte aos da versão anterior. Conferi importando o
+  exportador do commit anterior e renderizando a mesma fixture; as declarações de prefixo, classe e anotação só
+  aparecem quando há nós de versão.
+
+**[Decisão] A versão fica na Occurrence, não no fato deduplicado.** O fato `(s, r, o)` continua único. Cada ocorrência
+diz de qual Expressão veio, e quem consulta filtra por versão ou por `ultimaExpressao`. Fatiar o fato por versão
+multiplicaria os fatos por 6 a 11 revisões e é uma mudança de semântica do grafo que pede autorização.
+
+**[Decisão] `ultimaExpressao` é derivado e não sobrescreve `statusVigencia`.** É a Expressão mais recente de cada Obra
+presente no grafo, pela data do doc_id.
+
+**[Divergência] `status_vigencia` é "vigente" em todos os 153 documentos do corpus de chunks,** inclusive nas
+revisões substituídas do M03 (rev. 0 a 7). O relatório trata a vigência como dado de entrada confiável, e ela não é.
+A causa provável é o acervo `rag/docs` marcar como vigente tudo o que contém. Fica como pendência humana: confirmar a
+fonte da vigência.
+
+**[Divergência] C14 passa, mas só em parte.** O teste pré-registrado verifica que duas revisões do M03 têm a mesma
+Obra e Expressões distintas, e isso foi feito. O problema de fundo do relatório (ent_37476 junta a "seção 3.1 do módulo
+3" de todas as revisões) não muda nesta fase: a deduplicação de entidades continua fundindo os nomes. O que muda é que
+cada ocorrência agora diz de que revisão veio. Separar as entidades por revisão fica para a Fase 5 (veto
+determinístico), se o critério de ganho pedir.
+
+**Verificação:**
+- Export do run 1 do piloto com `--obra-expressao`:
+  - 486.033 triplas RDF lidas pelo rdflib, 10 Obras, 10 Expressões;
+  - 23.907 de 23.907 ocorrências ligadas a uma Expressão;
+  - 5.000 linhas Cypher validadas pela gramática antlr4-cypher (todas as 23.937 linhas de versão estão no universo
+    amostrado, e 3.000 delas na amostra);
+  - o export completo (260 MB) não foi versionado.
+- O piloto só tem a última revisão de cada ato. No corpus completo (`data/pt_aneel_rag_chunks.jsonl`), a gramática
+  reconhece 153 de 153 doc_ids: 55 Obras, 27 com mais de uma Expressão, 125 Expressões nessas 27.
+- Esta fase não chamou o LLM.
+
 ## Métricas-proxy
 
 | Métrica | Linha de base (piloto) | Janelas dev, legacy | Janelas dev, fase 1 | Janelas dev, fase 2 |
@@ -151,6 +194,7 @@ piloto, com o critério pré-registrado.
 | 0 | 0 | — | 0 |
 | 1 | 10 janelas (+ reparos) | 63.258 / 47.168 | 0,61 |
 | 2 | 12 janelas (+ reparos) | 74.830 / 54.038 | 0,69 |
+| 3 | 0 | — | 0 |
 
 ## Status dos casos de regressão
 
@@ -160,3 +204,5 @@ Estado após a Fase 0: 8 passam (C1-controle, C3-controle, N1, N2, N3, N4 × 3) 
 
 - Anotação do gold de 600 dispositivos e guia de anotação (§4.3).
 - Leitura manual do PDF do NORKE (KGCW 2026), que não foi verificado no relatório.
+- Fonte da vigência: `status_vigencia` é "vigente" em todos os 153 documentos, inclusive revisões substituídas (Fase 3).
+- Remissão a parágrafo irmão ("o § 6º", dentro do art. 96) não é capturada por `chunker.remissoes()` (Fase 2).
