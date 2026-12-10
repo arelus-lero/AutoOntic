@@ -437,7 +437,11 @@ registra (vale sem mudança de código ou cabe a pessoas).
 | D01 | feito: C3 v2 = obrigação da âncora distribuidora no art. 565 com prazo "30 dias" e objeto com "alteração" ou "retorno+modalidade+convencional" | `55b4258` | `test_c3_prazo_art565_v2` passa na saída normativa; o controle negativo (permissão do consumidor + prazo no nome da relação, forma da linha 19437) não passa |
 | D02 | feito: C4 v2 = `alteração` + fato com `nova redação de` no mesmo item da REN 956; vigência fora (L1) | `55b4258` | `test_c4_*_v2` passam nos arts. 2º e 3º da REN 1.137; com só uma das duas triplas, falham |
 | D03 | feito: `configs/eval/criterio_ganho_v2.yaml` (mesmos 5 critérios e limiares da v1, mais os predicados v2 e L1); `bootstrap_pareado.py` usa a v2 por padrão | `55b4258` | teste confere que os critérios e a comparação da v2 são iguais aos da v1, e que o sha256 da v1 não mudou; os testes v1 de C3/C4 continuam `xfail`, agora com o motivo "decidido em D01/D02"; pytest: 595 passed, 3 xfailed |
-<!-- D-ROWS -->
+| D05 | feito (regra provisória). A fonte oficial fica com Lero | `1159111` | `tests/unit/test_vigencia_derivada.py`; export do corpus completo (cópia do run): 55 Expressões vigentes (uma por Obra) e 98 substituídas, todas com `vigenciaOrigem "derivada"` e `statusVigencia` intacto. 53 RENs revogadas por "revoga" da REN 1.000, entre elas 414, 470 e 901, mas nenhuma está no acervo, então nenhuma Expressão ficou "revogada" |
+| D14 | feito | `c48417e` | teste com o texto literal do art. 96, § 7º → § 6º; amostra de 20 casos com 19 corretos, e o único erro (lista "§ 5º e § 6º do Art. 162") virou exclusão e teste. Rechunk do acervo: mesmos ids e textos; remissões só acrescentadas, de 2.089 para 2.237, em 121 chunks |
+| D06 | feito, US$ 2,25 (previsto ~2,60) | `4aaa7a9` | 3 rodadas por modo nas mesmas janelas dev (`output/eval/d06_variacao.json`). Triplas: legacy marcado 426–466 (média 447), normativo 267–274 (média 270). Cobertura de gatilhos: legacy 39–63% (média 51,8), normativo 74–78% (média 76,4). **Os dois efeitos do modo ficam fora da amplitude entre rodadas.** A queda de triplas é real, e não ruído; o legacy oscila muito mais na cobertura. Saída máxima por janela: 7.564 tokens |
+| D07 | **parada antes de rodar**: a estimativa passa do teto de US$ 60 | — | ver "D07 — estimativa" abaixo |
+
 
 ### D12 — partes determinísticas ligadas
 
@@ -463,6 +467,30 @@ registra (vale sem mudança de código ou cabe a pessoas).
   montado antes do limite de 3.000 caracteres por janela de tabela (`table_max_chars`). Com o código atual, mesmo
   no commit-base do branch (`8c8ff5e`), os mesmos 10 documentos dão **599 janelas**. Os +40 a +50% não vêm dos
   marcadores nem das remissões. O "395" do registro de decisões não é reproduzível sem voltar a partição antiga.
+
+### D07 — estimativa (nenhuma chamada feita)
+
+- **Janelas.** Os 10 documentos do piloto dão hoje 599 a 614 janelas, e não 395. O corpus de dezembro foi montado
+  antes do limite de 3.000 caracteres por janela de tabela, e o commit-base do branch já dá 599 (ver D12). Nos
+  corpora de D07, com o chunk do D14: normativo 614 janelas, legacy com marcadores 604.
+- **Custo de extração medido:**
+  - piloto legacy de dezembro: US$ 29,84 em 395 janelas, US$ 0,0755 por janela, sobre o mesmo conteúdo;
+  - janelas dev (D06, 3 rodadas): legacy marcado US$ 0,058 por janela, normativo US$ 0,050 por janela.
+- **Custo de canonicalização medido no piloto:** US$ 6,08 (hierarquia 0,33, entidades 5,68, restrições 0,07). O dedup
+  de relações e de tipos não ficou registrado, porque o run foi retomado de checkpoint; logo, US$ 6,08 é o mínimo.
+
+| Braço | Janelas | Extração (custo dev / custo do piloto de dez.) | Canonicalização | Total |
+|---|---|---|---|---|
+| Legacy com marcadores | 604 | 35 / ≥ 30 | ≥ 6 | ≥ 36–41 |
+| Normativo | 614 | 31 / ≥ 30 | ≥ 6 | ≥ 36–37 |
+| **Dois braços** | 1.218 | **60–66** | **≥ 12** | **≥ 72–78** |
+
+Pelas duas estimativas, a soma passa de US$ 60. Por D07, a rodada fica parada até nova autorização. Opções:
+1. **Dois braços completos:** ~US$ 75–80.
+2. **Subconjunto pareado dentro do teto:** cerca de 400 janelas por braço, dos mesmos documentos e com a mesma
+   semente: ~US$ 43 de extração + ~US$ 8 de canonicalização.
+3. **Só o normativo:** ~US$ 37, comparado com o legacy de dezembro. Esse legacy não tem `dispositivo` e usa outra
+   partição, o que enfraquece o pareamento por dispositivo.
 
 ## Métricas-proxy
 
