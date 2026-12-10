@@ -151,6 +151,10 @@ porque o §1.3 manda mantê-lo; fica como pendência.
 diz de qual Expressão veio, e quem consulta filtra por versão ou por `ultimaExpressao`. Fatiar o fato por versão
 multiplicaria os fatos por 6 a 11 revisões e é uma mudança de semântica do grafo que pede autorização.
 
+**Complemento (commit posterior à Fase 4):** a aresta `substituidaPor` liga cada Expressão à seguinte da mesma Obra
+presente no grafo (`SUBSTITUIDA_POR` no Cypher), como o passo 4 do relatório pede (`substituida_por`). A ordem é a da
+data do doc_id. O teste usa duas revisões do M03.
+
 **[Decisão] `ultimaExpressao` é derivado e não sobrescreve `statusVigencia`.** É a Expressão mais recente de cada Obra
 presente no grafo, pela data do doc_id.
 

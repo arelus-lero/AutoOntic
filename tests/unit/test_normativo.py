@@ -14,7 +14,8 @@ from src.ontodisco.pipeline import ExtractionConfig
 from src.ontodisco.utils.openai_utils import PROMPT_FOLDER
 
 ROOT = Path(__file__).parents[2]
-PROMPT = (PROMPT_FOLDER / "pt" / "prompt_normativo.txt").read_text(encoding="utf-8")
+# core.autocrlf may check the prompt out with CRLF; the recorded literal text uses LF
+PROMPT = (PROMPT_FOLDER / "pt" / "prompt_normativo.txt").read_text(encoding="utf-8").replace("\r\n", "\n")
 ORIGEM = json.loads((PROMPT_FOLDER / "pt" / "prompt_normativo.origem.json").read_text(encoding="utf-8"))
 ROW = {"subject": "distribuidora", "subject_type": "agente", "relation": "fornecer", "object": "cópia",
        "object_type": "documento", "tipo_enunciado": "obrigação"}

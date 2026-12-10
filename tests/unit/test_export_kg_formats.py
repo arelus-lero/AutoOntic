@@ -365,6 +365,9 @@ def test_versions_link_occurrences_to_distinct_expressions_of_one_work(schema, r
     assert {str(graph.value(e, A.statusVigencia)) for e in exprs} == {"revogado", "vigente"}
     last = {str(graph.value(e, A.documento)): graph.value(e, A.ultimaExpressao).toPython() for e in exprs}
     assert last == {"PRODIST_M03_r10_2018-12-28": False, "PRODIST_M03_r11_2021-01-01": True}
+    by_doc = {str(graph.value(e, A.documento)): e for e in exprs}
+    assert graph.value(by_doc["PRODIST_M03_r10_2018-12-28"], A.substituidaPor) == by_doc["PRODIST_M03_r11_2021-01-01"]
+    assert graph.value(by_doc["PRODIST_M03_r11_2021-01-01"], A.substituidaPor) is None
     for occ in graph.subjects(RDF.type, A.Occurrence):
         assert graph.value(occ, A.expression) in exprs
     # the deduplicated fact stays one fact across both versions; the versions live on its occurrences
@@ -376,3 +379,4 @@ def test_versions_link_occurrences_to_distinct_expressions_of_one_work(schema, r
         _validate_cypher(statement)
     assert sum(line.startswith("MERGE (n:Expression ") for line in cypher.splitlines()) == 2
     assert sum("[:REALIZES]" in line for line in cypher.splitlines()) == 2
+    assert sum("[:SUBSTITUIDA_POR]" in line for line in cypher.splitlines()) == 1

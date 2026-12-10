@@ -53,7 +53,8 @@ _ANNOTATIONS = (
     "rawSubjectValue", "rawObjectValue", "objectValue", "unit",
 )
 # declared only when the graph has Work/Expression nodes, so the default export is unchanged
-_VERSION_ANNOTATIONS = ("expression", "realizes", "dataVersao", "statusVigencia", "documento", "ultimaExpressao")
+_VERSION_ANNOTATIONS = ("expression", "realizes", "dataVersao", "statusVigencia", "documento", "ultimaExpressao",
+                        "substituidaPor")
 
 
 # ───────────── Work / Expression (FRBR-like), §4.2 step 3 ─────────────
@@ -117,6 +118,14 @@ def _link_versions(g: "_Graph") -> int:
             latest[obra] = e
     for e in realized:
         g.nodes[e]["ultimaExpressao"] = e in latest.values()
+    # §4.2 step 4: each Expression points to the next one of its Work present in the graph
+    by_work = defaultdict(list)
+    for e, obra in realized.items():
+        by_work[obra].append(e)
+    for exprs in by_work.values():
+        exprs.sort(key=lambda e: (e[1].rsplit("@", 1)[1], e[1]))
+        for older, newer in zip(exprs, exprs[1:]):
+            g.link(older, "substituidaPor", newer)
     return linked
 
 
@@ -523,7 +532,7 @@ def _turtle(g: _Graph, run_id: str, lang: str | None = None) -> str:
 _EDGES = {
     "subClassOf": "SUBCLASS_OF", "instanceOf": "INSTANCE_OF", "signature": "HAS_SIGNATURE",
     "rawSubject": "RAW_SUBJECT", "rawObject": "RAW_OBJECT", "objectType": "OBJECT_TYPE",
-    "expression": "EXPRESSION", "realizes": "REALIZES",
+    "expression": "EXPRESSION", "realizes": "REALIZES", "substituidaPor": "SUBSTITUIDA_POR",
 }
 
 
