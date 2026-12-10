@@ -14,9 +14,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-!apps/webapp/lib/
-!apps/webapp/lib/**
+/lib/
 lib64/
 parts/
 sdist/
@@ -42,7 +40,6 @@ htmlcov/
 .nox/
 .coverage
 .coverage.*
-.cache
 nosetests.xml
 coverage.xml
 *.cover
@@ -117,20 +114,32 @@ Thumbs.db
 
 
 # ── Project-specific ──
-# Dados e artefatos gerados (versiona-se só o esqueleto)
+# Dados (insumos e corpora derivados): versiona-se só o esqueleto
 /data/**
 !/data/README.md
 !/data/**/
 !/data/**/.gitkeep
-/output/
-/outputs/
-/logs/
-/onto_artifacts/
-*.log
 
-# Caches de pipeline/modelos
+# Saídas, logs e caches gerados
+/output/
+/logs/
 /.cache/
+*.log
 *.groundedness-cache.jsonl
+*.state.sqlite3
+*.sqlite3
+*.pkl
+
+# Defesa: insumos/saídas fora de data/ e output/
+/nos-fontes/
+/audit/
+/[0-9]*
+*.pdf
+!docs/paper/**/*.pdf
+
+# Claude Code (estado local)
+.claude/worktrees/
+.claude/settings.local.json
 
 # Saídas de pytest capturadas
 *_saida.txt
