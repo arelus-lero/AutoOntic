@@ -10,7 +10,7 @@
 # Wikidata's own item description). This is the first real-corpus run of
 # CLAUDE.md §15.3's Wikidata seed candidates (§15.5 previously listed this
 # as untried). Reuses the already-extracted MINE triplets
-# (data/mine/triplets_gptoss_v2.jsonl), same as run_13/14/15/18/19 -- no
+# (data/processed/mine/triplets_gptoss_v2.jsonl), same as run_13/14/15/18/19 -- no
 # re-extraction needed.
 #
 # Caveat carried over from configs/seeds/wikidata.yaml's own header:
@@ -20,7 +20,7 @@
 # DOLCE's four philosophically-motivated basic categories were.
 
 corpus_id: "mine_gptoss_wikidata"
-input_path: "./data/mine/triplets_gptoss_v2.jsonl"
+input_path: "data/processed/mine/triplets_gptoss_v2.jsonl"
 output_dir: "output/runs/mine"
 language: "en"
 include_qualifiers: true
@@ -53,7 +53,7 @@ hierarchy:
   relation_signature_weighting: "ppmi"
   weeds_containment_threshold: 0.75
   priority_band_tolerance: 10
-  seed_roots_path: "./configs/seeds/wikidata.yaml"   # resolved by run_pipeline() at run time
+  seed_roots_path: "configs/seeds/wikidata.yaml"   # resolved by run_pipeline() at run time
   candidate_batch_size: 50      # cap on a level's size AND the trigger threshold for regrouping it
   max_regroup_input: 90
   max_regroup_rounds: 3

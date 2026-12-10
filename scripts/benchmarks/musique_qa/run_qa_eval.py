@@ -25,7 +25,7 @@ opt-in via --multi-step-qa; both accept the same fidelity trade-off.)
 AutoOnto canonicalizes entities/types/relations GLOBALLY across the whole
 corpus, not per-sample -- there is no per-sample vector index the way
 Wikontic's MongoDB/Qdrant triplets_db has one. So instead this script:
-  - resolves every raw triplet (data/musique_initial_triplets.jsonl, tagged
+  - resolves every raw triplet (data/processed/musique/musique_initial_triplets.jsonl, tagged
     with "sample_id") to its canonical entity/relation ids using a
     pipeline run's relation_dedup.pkl / type_dedup.pkl / entity_dedup.pkl
     checkpoints (same surface_to_id lookup pattern as
@@ -82,7 +82,7 @@ from unidecode import unidecode
 from src.ontodisco.dedup.dedup_base import ContrieverEmbedder, normalize_label
 from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 from src.ontodisco.dedup.entity_dedup import _make_compound, _normalize_compound, _parse_compound
-from src.ontodisco.paths import DATA_DIR
+from src.ontodisco.paths import processed, raw
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -468,9 +468,9 @@ def main():
     parser.add_argument("--run-number", type=int, help="Explicit run_<n> under --output-dir/checkpoints.")
     parser.add_argument("--checkpoints-dir", help="Explicit output_dir/checkpoints/run_<n> dir "
                                                      "(overrides --output-dir/--run-number).")
-    parser.add_argument("--triplets", default=str(DATA_DIR / "musique_initial_triplets.jsonl"),
+    parser.add_argument("--triplets", default=str(processed("musique", "musique_initial_triplets.jsonl")),
                          help="Raw triplets JSONL, one dict per line, tagged with sample_id.")
-    parser.add_argument("--qa-dataset", default=str(DATA_DIR / "musique_qa_test.json"),
+    parser.add_argument("--qa-dataset", default=str(raw("musique", "musique_qa_test.json")),
                          help="MuSiQue QA test set: JSON list of {id, question, answer, answer_aliases, ...}.")
     parser.add_argument("--output", required=True)
     parser.add_argument("--num-samples", type=int, default=None,

@@ -15,7 +15,7 @@
 # model capability vs. extraction-prompt phrasing, corpus-wide.
 
 corpus_id: "mine_gpt41"
-input_path: "./data/mine/triplets_gpt41.jsonl"
+input_path: "data/processed/mine/triplets_gpt41.jsonl"
 output_dir: "output/runs/mine"
 language: "en"
 include_qualifiers: true

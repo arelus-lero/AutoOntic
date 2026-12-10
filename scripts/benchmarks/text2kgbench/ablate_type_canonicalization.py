@@ -21,9 +21,9 @@ run_judge_eval.py originally used.
 
 Usage:
     python -m scripts.benchmarks.text2kgbench.ablate_type_canonicalization \\
-        --judge-results output/text2kgbench/wikidata_tekgen/gpt_oss/ont_2_music/judge_results.json \\
-        --triplets data/text2kgbench/wikidata_tekgen/ont_2_music/gpt_oss/triplets.jsonl \\
-        --output output/text2kgbench/wikidata_tekgen/gpt_oss/ont_2_music/judge_results_raw_types.json \\
+        --judge-results output/runs/text2kgbench/wikidata_tekgen/gpt_oss/ont_2_music/judge_results.json \\
+        --triplets data/processed/text2kgbench/wikidata_tekgen/ont_2_music/gpt_oss/triplets.jsonl \\
+        --output output/runs/text2kgbench/wikidata_tekgen/gpt_oss/ont_2_music/judge_results_raw_types.json \\
         --judge-model openai/gpt-4o --judge-base-url https://openrouter.ai/api/v1 --judge-api-key-env MY_OPENROUTER_KEY
 """
 from __future__ import annotations

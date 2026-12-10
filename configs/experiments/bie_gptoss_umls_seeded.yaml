@@ -1,7 +1,7 @@
 # configs/experiments/bie_gptoss_umls_seeded.yaml
 #
 # Same corpus and LLM/dedup/hierarchy settings as the unseeded BIE pilot run
-# (output/runs/bie/checkpoints/run_1 -- 797 triplets from data/bie/triplets_pilot.jsonl,
+# (output/runs/bie/checkpoints/run_1 -- 797 triplets from data/processed/bie/triplets_pilot.jsonl,
 # Openai/Gpt-oss-120b via the AIRI gateway), but hierarchy induction is
 # seeded with 18 biomedical top-level categories (configs/seeds/bie_umls.yaml,
 # drawn from the UMLS Semantic Network -- Chemical or Drug, Disease or
@@ -17,7 +17,7 @@
 # Reuses the already-extracted BIE pilot triplets -- no re-extraction needed.
 
 corpus_id: "bie_umls_seeded"
-input_path: "./data/bie/triplets_pilot.jsonl"
+input_path: "data/processed/bie/triplets_pilot.jsonl"
 output_dir: "output/runs/bie"
 language: "en"
 include_qualifiers: true
@@ -50,7 +50,7 @@ hierarchy:
   relation_signature_weighting: "ppmi"
   weeds_containment_threshold: 0.75
   priority_band_tolerance: 10
-  seed_roots_path: "./configs/seeds/bie_umls.yaml"   # resolved by run_pipeline() at run time
+  seed_roots_path: "configs/seeds/bie_umls.yaml"   # resolved by run_pipeline() at run time
   candidate_batch_size: 30      # cap on a level's size AND the trigger threshold for regrouping it
   max_regroup_input: 90
   max_regroup_rounds: 3

@@ -6,12 +6,12 @@
 # not implemented yet and have no config section here.
 
 corpus_id: "clinrecs"
-input_path: "./data/clinrecs_triplets.jsonl"   # JSONL file, one raw triplet dict per line -- produced by
+input_path: "data/processed/clinrecs/clinrecs_triplets.jsonl"   # JSONL file, one raw triplet dict per line -- produced by
                                                 # scripts/benchmarks/clinrecs/extract_triplets.py, NOT the raw
                                                 # data/clinrecs_chunked.jsonl (that's pre-extraction text
                                                 # chunks; see scripts/benchmarks/clinrecs/convert_ids.py + extract_triplets.py)
 language: "ru"                                 # Use Russian prompts for extraction and the pipeline.
-output_dir: "./output/runs/musique"
+output_dir: "output/runs/clinrecs"
 
 
 # ── LLM client ────────────────────────────────────────────────────────────────

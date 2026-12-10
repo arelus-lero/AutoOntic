@@ -36,7 +36,7 @@ Resumable per sentence id, same pattern as extract_triplets.py.
 
 Usage:
     python -m scripts.benchmarks.text2kgbench.check_groundedness \\
-        --data-dir data/text2kgbench/wikidata_tekgen \\
+        --data-dir data/raw/text2kgbench/wikidata_tekgen \\
         --ontology-ids ont_1_movie ont_2_music ont_3_sport ont_4_book ont_5_military \\
                        ont_6_computer ont_7_space ont_8_politics ont_9_nature ont_10_culture \\
         --judge-model openai/gpt-4o --judge-base-url https://openrouter.ai/api/v1 --judge-api-key-env OPENROUTER_KEY

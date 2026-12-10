@@ -37,7 +37,8 @@ LIMIT=""
 RESUME=""
 CONFIG="configs/experiments/gpt_oss.yaml"
 CORPUS_ID="mine_benchmark"
-DATA_DIR="data/mine"
+RAW_DIR="data/raw/mine"              # download: essays.json, queries.json
+PROCESSED_DIR="data/processed/mine"  # triplas extraídas
 OUTPUT_DIR="output/runs/mine"
 JUDGE_MODEL="Openai/gpt-4o"
 JUDGE_API_KEY_ENV="OPENROUTER_KEY"
@@ -59,25 +60,25 @@ done
 
 echo "=== [venv] 1/4: Downloading MINE essays + queries ==="
 source venv/bin/activate
-python -m scripts.benchmarks.mine.download_mine --output-dir "$DATA_DIR" $LIMIT
+python -m scripts.benchmarks.mine.download_mine --output-dir "$RAW_DIR" $LIMIT
 
 echo "=== [venv] 2/4: Extracting triplets (Step 0) into a single combined corpus ==="
 python -m scripts.benchmarks.mine.extract_triplets \
-  --essays "$DATA_DIR/essays.json" \
-  --output "$DATA_DIR/triplets.jsonl" \
+  --essays "$RAW_DIR/essays.json" \
+  --output "$PROCESSED_DIR/triplets.jsonl" \
   --config "$CONFIG"
 
 echo "=== [venv] 3/4: Running the ontology discovery pipeline (single ontology + KG) ==="
 python -m scripts.benchmarks.mine.run_pipeline_mine \
   --config "$CONFIG" \
-  --input "$DATA_DIR/triplets.jsonl" \
+  --input "$PROCESSED_DIR/triplets.jsonl" \
   --output-dir "$OUTPUT_DIR" \
   --corpus-id "$CORPUS_ID" \
   $RESUME
 
 echo "=== [venv] 4/4: Building the kg-gen-format KG graph ==="
 python -m scripts.benchmarks.mine.build_kg_graph \
-  --triplets "$DATA_DIR/triplets.jsonl" \
+  --triplets "$PROCESSED_DIR/triplets.jsonl" \
   --output-dir "$OUTPUT_DIR" \
   --graph-output "$OUTPUT_DIR/$GRAPH_FILENAME" \
   $USE_QUALIFIERS
@@ -98,7 +99,7 @@ RESULTS_FILENAME="judge_results.json"
 [[ -n "$USE_QUALIFIERS" ]] && RESULTS_FILENAME="judge_results_qualifiers.json"
 python -m scripts.benchmarks.mine.run_judge_eval \
   --graph "$OUTPUT_DIR/$GRAPH_FILENAME" \
-  --queries "$DATA_DIR/queries.json" \
+  --queries "$RAW_DIR/queries.json" \
   --output "$OUTPUT_DIR/$RESULTS_FILENAME" \
   --judge-model "$JUDGE_MODEL" \
   --judge-api-key-env "$JUDGE_API_KEY_ENV" \

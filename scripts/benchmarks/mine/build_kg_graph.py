@@ -37,7 +37,7 @@ type never resolved.
 
 Usage:
     python -m scripts.benchmarks.mine.build_kg_graph \\
-        --triplets data/mine/triplets.jsonl \\
+        --triplets data/processed/mine/triplets.jsonl \\
         --output-dir output/runs/mine \\
         --graph-output output/runs/mine/kg_graph.json
     # --run picks a specific run_<n>; default is the most recent run.
@@ -62,7 +62,7 @@ from pathlib import Path
 from src.ontodisco.dedup.entity_dedup import _make_compound, _normalize_compound, _parse_compound
 from src.ontodisco.core.pipeline import _existing_run_numbers, _load_checkpoint, load_triplets
 from src.ontodisco.dedup.dedup_base import normalize_label
-from src.ontodisco.paths import DATA_DIR, RUNS_DIR
+from src.ontodisco.paths import RUNS_DIR, processed
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -280,7 +280,7 @@ def build_graph(triplets: list[dict], type_vocab, relation_vocab, entity_vocab,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--triplets", default=str(DATA_DIR / "mine/triplets.jsonl"))
+    parser.add_argument("--triplets", default=str(processed("mine")))
     parser.add_argument("--output-dir", default=str(RUNS_DIR / "mine"),
                          help="Same output_dir passed to run_pipeline_mine.py")
     parser.add_argument("--run", type=int, default=None,

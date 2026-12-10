@@ -75,20 +75,20 @@ fraction of the total.
 Usage:
     # Single domain, judged by gpt-4o via OpenRouter regardless of what built the KG
     python -m scripts.benchmarks.text2kgbench.run_judge_eval \\
-        --triplets data/text2kgbench/wikidata_tekgen/ont_2_music/triplets.jsonl \\
-        --data-dir data/text2kgbench/wikidata_tekgen \\
+        --triplets data/processed/text2kgbench/wikidata_tekgen/ont_2_music/triplets.jsonl \\
+        --data-dir data/raw/text2kgbench/wikidata_tekgen \\
         --ontology-ids ont_2_music \\
-        --output-dir output/text2kgbench/wikidata_tekgen/ont_2_music \\
-        --output output/text2kgbench/wikidata_tekgen/ont_2_music/judge_results.json \\
+        --output-dir output/runs/text2kgbench/wikidata_tekgen/ont_2_music \\
+        --output output/runs/text2kgbench/wikidata_tekgen/ont_2_music/judge_results.json \\
         --judge-model openai/gpt-4o --judge-base-url https://openrouter.ai/api/v1 --judge-api-key-env OPENROUTER_KEY
 
     # Multiple domains scored against one combined pipeline run
     python -m scripts.benchmarks.text2kgbench.run_judge_eval \\
-        --triplets data/text2kgbench/wikidata_tekgen/_combined/triplets.jsonl \\
-        --data-dir data/text2kgbench/wikidata_tekgen \\
+        --triplets data/processed/text2kgbench/wikidata_tekgen/_combined/triplets.jsonl \\
+        --data-dir data/raw/text2kgbench/wikidata_tekgen \\
         --ontology-ids ont_2_music ont_1_movie \\
-        --output-dir output/text2kgbench/wikidata_tekgen/_combined \\
-        --output output/text2kgbench/wikidata_tekgen/_combined/judge_results.json \\
+        --output-dir output/runs/text2kgbench/wikidata_tekgen/_combined \\
+        --output output/runs/text2kgbench/wikidata_tekgen/_combined/judge_results.json \\
         --judge-model openai/gpt-4o --judge-base-url https://openrouter.ai/api/v1 --judge-api-key-env OPENROUTER_KEY
 """
 
@@ -541,7 +541,7 @@ def main():
                               "tagging for how a multi-domain corpus stays one file).")
     parser.add_argument("--data-dir", required=True,
                          help="Parent dir containing <ontology-id>/{ground_truth.jsonl,ontology.ttl} "
-                              "for each requested domain, e.g. data/text2kgbench/wikidata_tekgen.")
+                              "for each requested domain, e.g. data/raw/text2kgbench/wikidata_tekgen.")
     parser.add_argument("--ontology-ids", nargs="+", required=True,
                          help="One or more ontology ids to evaluate, e.g. ont_2_music ont_1_movie. "
                               "Each sentence is scored against ITS OWN domain's ontology (tracked via "

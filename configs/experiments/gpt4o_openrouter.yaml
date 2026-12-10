@@ -8,7 +8,7 @@
 # and does that change the MINE accuracy gap against KGGen).
 
 corpus_id: "mine_benchmark_gpt4o"
-input_path: "./data/mine/triplets_gpt4o_rerun.jsonl"   # JSONL file, one raw triplet dict per line
+input_path: "data/processed/mine/triplets_gpt4o_rerun.jsonl"   # JSONL file, one raw triplet dict per line
 output_dir: "output/runs/mine"
 
 # ── LLM client ────────────────────────────────────────────────────────────────

@@ -12,8 +12,8 @@ from an interrupted extraction: its last row cannot prove chunk completion.
 
 Usage:
     python -m scripts.benchmarks.mine.extract_triplets \\
-        --essays data/documents.json \\
-        --output data/document_triplets.jsonl \\
+        --essays data/raw/docs/documents.json \\
+        --output data/processed/docs/triplets.jsonl \\
         --config configs/pt_aneel/pt.yaml
 """
 
@@ -26,7 +26,7 @@ from pathlib import Path
 
 from src.ontodisco.corpus.corpus_extraction import Document, add_extraction_options, run_driver, windows_from_json
 from src.ontodisco.logging_config import add_log_argument, add_log_file, log_path
-from src.ontodisco.paths import CONFIGS_DIR, DATA_DIR
+from src.ontodisco.paths import CONFIGS_DIR, processed, raw
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -41,8 +41,8 @@ def _document(e: dict) -> Document:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--essays", default=str(DATA_DIR / "mine/essays.json"))
-    parser.add_argument("--output", default=str(DATA_DIR / "mine/triplets.jsonl"))
+    parser.add_argument("--essays", default=str(raw("mine", "essays.json")))
+    parser.add_argument("--output", default=str(processed("mine")))
     parser.add_argument("--config", default=str(CONFIGS_DIR / "experiments/gpt_oss.yaml"),
                          help="Pipeline YAML config to read the LLM client settings from "
                               "(model / api_key_env / base_url / language / extraction).")

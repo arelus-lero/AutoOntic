@@ -23,9 +23,9 @@ without anyone noticing.
 
 Usage:
     python -m scripts.benchmarks.text2kgbench.apply_groundedness_filter \\
-        --judge-results output/text2kgbench/wikidata_tekgen/qwen/ont_2_music/judge_results.json \\
-        --data-dir data/text2kgbench/wikidata_tekgen \\
-        --output output/text2kgbench/wikidata_tekgen/qwen/ont_2_music/judge_results_grounded_only.json
+        --judge-results output/runs/text2kgbench/wikidata_tekgen/qwen/ont_2_music/judge_results.json \\
+        --data-dir data/raw/text2kgbench/wikidata_tekgen \\
+        --output output/runs/text2kgbench/wikidata_tekgen/qwen/ont_2_music/judge_results_grounded_only.json
 """
 
 from __future__ import annotations

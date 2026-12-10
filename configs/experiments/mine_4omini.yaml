@@ -8,7 +8,7 @@
 # LLM sampling noise to the comparison.
 
 corpus_id: "mine_gpt4omini"
-input_path: "./data/mine/triplets_4omini.jsonl"
+input_path: "data/processed/mine/triplets_4omini.jsonl"
 output_dir: "output/runs/mine"
 language: "en"
 include_qualifiers: true

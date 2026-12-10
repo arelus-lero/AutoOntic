@@ -12,7 +12,7 @@
 # no-seed arm for a clean one-variable comparison.
 
 corpus_id: "mine_gpt4o"
-input_path: "./data/mine/triplets_gpt4o_v2.jsonl"
+input_path: "data/processed/mine/triplets_gpt4o_v2.jsonl"
 output_dir: "output/runs/mine"
 language: "en"
 include_qualifiers: true

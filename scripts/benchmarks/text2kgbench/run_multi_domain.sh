@@ -44,7 +44,8 @@ JUDGE_MODEL="openai/gpt-4o"
 JUDGE_BASE_URL="https://openrouter.ai/api/v1"
 JUDGE_API_KEY_ENV="OPENROUTER_KEY"
 MODE="both"
-DATA_DIR="data/text2kgbench"
+RAW_DIR="data/raw/text2kgbench"              # download: textos, ground truth, ontologias
+PROCESSED_DIR="data/processed/text2kgbench"  # triplas extraídas, por modelo
 OUTPUT_DIR="output/runs/text2kgbench"
 
 while [[ $# -gt 0 ]]; do
@@ -88,7 +89,7 @@ FAILED_DOMAINS=()
 
 echo "=== Downloading ${#IDS[@]} domains from $SOURCE ==="
 for ID in "${IDS[@]}"; do
-  python -m scripts.benchmarks.text2kgbench.download_text2kgbench --source "$SOURCE" --ontology-id "$ID" --output-dir "$DATA_DIR" \
+  python -m scripts.benchmarks.text2kgbench.download_text2kgbench --source "$SOURCE" --ontology-id "$ID" --output-dir "$RAW_DIR" \
     || { echo "!!! Download failed for $ID, skipping it entirely for this run" >&2; FAILED_DOMAINS+=("download:$ID"); }
 done
 
@@ -104,7 +105,7 @@ fi
 
 if [[ "$MODE" == "combined" || "$MODE" == "both" ]]; then
   echo "=== COMBINED mode ($MODEL_TAG): one pipeline run across all domains (${IDS[*]}) ==="
-  COMBINED_DATA_DIR="$DATA_DIR/$SOURCE/$COMBINED_ID/$MODEL_TAG"
+  COMBINED_DATA_DIR="$PROCESSED_DIR/$SOURCE/$COMBINED_ID/$MODEL_TAG"
   COMBINED_OUTPUT_DIR="$OUTPUT_DIR/$SOURCE/$MODEL_TAG/$COMBINED_ID"
   mkdir -p "$COMBINED_DATA_DIR"
 
@@ -115,7 +116,7 @@ if [[ "$MODE" == "combined" || "$MODE" == "both" ]]; then
     # on) every sentence's extraction twice. Dedup-aware append (checks
     # source_sentence_id already in the combined file) so this is also safe
     # to re-run under --resume without duplicating rows.
-    PER_DOMAIN_TRIPLETS="$DATA_DIR/$SOURCE/$ID/$MODEL_TAG/triplets.jsonl"
+    PER_DOMAIN_TRIPLETS="$PROCESSED_DIR/$SOURCE/$ID/$MODEL_TAG/triplets.jsonl"
     if [[ -f "$PER_DOMAIN_TRIPLETS" ]]; then
       echo "--- Seeding combined corpus with already-extracted $ID triplets ---"
       python3 - "$PER_DOMAIN_TRIPLETS" "$COMBINED_DATA_DIR/triplets.jsonl" <<'PYEOF'
@@ -142,7 +143,7 @@ PYEOF
     echo "--- Extracting $ID with $MODEL_TAG into the combined corpus (skips sentences already seeded above) ---"
     python -m scripts.benchmarks.text2kgbench.extract_triplets \
       --ontology-id "$ID" \
-      --ground-truth "$DATA_DIR/$SOURCE/$ID/ground_truth.jsonl" \
+      --ground-truth "$RAW_DIR/$SOURCE/$ID/ground_truth.jsonl" \
       --output "$COMBINED_DATA_DIR/triplets.jsonl" \
       --config "$CONFIG" \
       || { echo "!!! Extraction failed for $ID in combined corpus, continuing with remaining domains" >&2; FAILED_DOMAINS+=("combined-extract:$ID"); }
@@ -161,7 +162,7 @@ PYEOF
     echo "--- Judging the combined KG, scored per-domain ---"
     python -m scripts.benchmarks.text2kgbench.run_judge_eval \
       --triplets "$COMBINED_DATA_DIR/triplets.jsonl" \
-      --data-dir "$DATA_DIR/$SOURCE" \
+      --data-dir "$RAW_DIR/$SOURCE" \
       --ontology-ids "${IDS[@]}" \
       --output-dir "$COMBINED_OUTPUT_DIR" \
       --output "$COMBINED_OUTPUT_DIR/judge_results.json" \

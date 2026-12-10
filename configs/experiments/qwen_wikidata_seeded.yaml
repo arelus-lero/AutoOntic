@@ -6,8 +6,8 @@
 # not implemented yet and have no config section here.
 
 corpus_id: "my_corpus"
-input_path: "./data/musique_initial_triplets.jsonl"   # JSONL file, one raw triplet dict per line
-output_dir: "./output/runs/musique"
+input_path: "data/processed/musique/musique_initial_triplets.jsonl"   # JSONL file, one raw triplet dict per line
+output_dir: "output/runs/musique"
 
 # ── LLM client ────────────────────────────────────────────────────────────────
 llm:
@@ -42,7 +42,7 @@ hierarchy:
   relation_signature_weighting: "ppmi"
   weeds_containment_threshold: 0.75
   priority_band_tolerance: 10  # nodes within this many in-degree units of a band's top score share it
-  seed_roots_path: "./configs/seeds/wikidata.yaml"              # e.g. ["Endurant", "Perdurant", "Quality", "Abstract"] for a DOLCE-seeded run
+  seed_roots_path: "configs/seeds/wikidata.yaml"              # e.g. ["Endurant", "Perdurant", "Quality", "Abstract"] for a DOLCE-seeded run
   candidate_batch_size: 30
   max_escalation_batches: 3
   max_depth: 10                # null (YAML) / None (Python) means uncapped -- see hierarchy_induction.HierarchyConfig

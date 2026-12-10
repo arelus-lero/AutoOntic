@@ -71,7 +71,7 @@ deliberately, to bound scope -- noted here rather than silently differing):
 Usage:
     python -m scripts.benchmarks.mine.ontology_linked_extraction \\
         --ontology-dir output-2/mine/checkpoints/run_13 \\
-        --essays data/mine/essays.json \\
+        --essays data/raw/mine/essays.json \\
         --output-dir output/runs/mine/ontology_linked_graphs \\
         --model Openai/Gpt-oss-120b --base-url "$AIRI_BASE_URL" \\
         --api-key-env AIRI_KEY --proxy-key-env PROXY_URL \\
@@ -98,7 +98,7 @@ from src.ontodisco.dedup.entity_dedup import _parent_key
 from src.ontodisco.hierarchy.hierarchy_induction import TypeHierarchy
 from src.ontodisco.dedup.dedup_base import ContrieverEmbedder, _parse_cluster_response, normalize_label
 from src.ontodisco.llm.openai_utils import LLMTripletExtractor
-from src.ontodisco.paths import DATA_DIR, RUNS_DIR
+from src.ontodisco.paths import RUNS_DIR, raw
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -462,7 +462,7 @@ def process_existing_triplets(
     essay_id, triplets: list[dict], context_text: str, linker: OntologyLinker, llm: LLMTripletExtractor,
 ) -> tuple[dict, dict]:
     """Steps 2-4 only, over triplets ALREADY extracted (e.g. the exact ones
-    the base ontology was built from, data/mine/triplets_gptoss_v2.jsonl) --
+    the base ontology was built from, data/processed/mine/triplets_gptoss_v2.jsonl) --
     no fresh LLM extraction call. This is the right mode for isolating the
     cost of per-essay scoping + ontology re-linking alone, without also
     confounding it with a second, independent extraction pass's own
@@ -477,10 +477,10 @@ def main():
                          help="A pipeline run_<n> checkpoint dir holding type_dedup.pkl / "
                               "relation_dedup.pkl / hierarchy_induction.pkl, e.g. "
                               "output-2/mine/checkpoints/run_13 (unseeded gpt-oss MINE ontology).")
-    parser.add_argument("--essays", default=str(DATA_DIR / "mine/essays.json"))
+    parser.add_argument("--essays", default=str(raw("mine", "essays.json")))
     parser.add_argument("--existing-triplets", default=None,
                          help="Path to an already-extracted triplets JSONL (e.g. "
-                              "data/mine/triplets_gptoss_v2.jsonl, the EXACT triplets --ontology-dir "
+                              "data/processed/mine/triplets_gptoss_v2.jsonl, the EXACT triplets --ontology-dir "
                               "was built from) with a 'source_essay_id' field per row. When given, "
                               "step 1 (fresh LLM extraction) is SKIPPED entirely -- each essay's "
                               "triplets are sliced from this file instead, and only steps 2-4 "

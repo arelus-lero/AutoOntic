@@ -17,8 +17,8 @@
 # types in most corpora; they still function as valid attachment points.
 
 corpus_id: "my_corpus"
-input_path: "./data/musique_initial_triplets.jsonl"   # JSONL file, one raw triplet dict per line
-output_dir: "./output/runs/musique"
+input_path: "data/processed/musique/musique_initial_triplets.jsonl"   # JSONL file, one raw triplet dict per line
+output_dir: "output/runs/musique"
 
 # ── LLM client ────────────────────────────────────────────────────────────────
 llm:
@@ -60,7 +60,7 @@ hierarchy:
   # run_pipeline() at run time; leave `seed_roots:` above unset/empty when
   # `seed_roots_path` is given (an inline value here would be ignored, with
   # a warning logged, in favor of the file).
-  seed_roots_path: "./configs/seeds/wikidata.yaml"
+  seed_roots_path: "configs/seeds/wikidata.yaml"
 
   candidate_batch_size: 30
   max_escalation_batches: 3

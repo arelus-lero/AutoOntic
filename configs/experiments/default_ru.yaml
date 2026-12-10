@@ -12,8 +12,8 @@
 # reads/writes Russian well; the prompts are language-agnostic instructions.
 
 corpus_id: "my_corpus_ru"
-input_path: "./data/musique_initial_triplets.jsonl"   # JSONL file, one raw triplet dict per line
-output_dir: "./output/runs/musique"
+input_path: "data/processed/musique/musique_initial_triplets.jsonl"   # JSONL file, one raw triplet dict per line
+output_dir: "output/runs/musique"
 
 # ── LLM client ────────────────────────────────────────────────────────────────
 llm:

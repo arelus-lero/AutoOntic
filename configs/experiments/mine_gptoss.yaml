@@ -8,7 +8,7 @@
 # was gpt-4o-mini on the final one -- model and prompt both differed.
 
 corpus_id: "mine_gptoss"
-input_path: "./data/mine/triplets_gptoss_v2.jsonl"
+input_path: "data/processed/mine/triplets_gptoss_v2.jsonl"
 output_dir: "output/runs/mine"
 language: "en"
 include_qualifiers: true

@@ -18,10 +18,10 @@ discovery separate unrelated domains correctly" experiment is asking.
 
 Usage:
     python -m scripts.benchmarks.text2kgbench.compare_domain_reports \\
-        --separate output/text2kgbench/wikidata_tekgen/ont_2_music/judge_results.json \\
-                   output/text2kgbench/wikidata_tekgen/ont_1_movie/judge_results.json \\
-        --combined output/text2kgbench/wikidata_tekgen/_combined_ont_2_music_ont_1_movie/judge_results.json \\
-        --output output/text2kgbench/wikidata_tekgen/multi_domain_comparison.json
+        --separate output/runs/text2kgbench/wikidata_tekgen/ont_2_music/judge_results.json \\
+                   output/runs/text2kgbench/wikidata_tekgen/ont_1_movie/judge_results.json \\
+        --combined output/runs/text2kgbench/wikidata_tekgen/_combined_ont_2_music_ont_1_movie/judge_results.json \\
+        --output output/runs/text2kgbench/wikidata_tekgen/multi_domain_comparison.json
 """
 
 from __future__ import annotations

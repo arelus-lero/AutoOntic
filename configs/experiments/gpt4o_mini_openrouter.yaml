@@ -6,8 +6,8 @@
 # not implemented yet and have no config section here.
 
 corpus_id: "mine_gpt4omini"
-input_path: "./data/musique_initial_triplets.jsonl"   # JSONL file, one raw triplet dict per line
-output_dir: "./output/runs/musique"
+input_path: "data/processed/musique/musique_initial_triplets.jsonl"   # JSONL file, one raw triplet dict per line
+output_dir: "output/runs/musique"
 
 # ── LLM client ────────────────────────────────────────────────────────────────
 llm:

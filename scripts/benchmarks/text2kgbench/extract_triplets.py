@@ -41,8 +41,8 @@ summed across all worker extractors at the end instead.
 Usage:
     python -m scripts.benchmarks.text2kgbench.extract_triplets \\
         --ontology-id ont_2_music \\
-        --ground-truth data/text2kgbench/wikidata_tekgen/ont_2_music/ground_truth.jsonl \\
-        --output data/text2kgbench/wikidata_tekgen/ont_2_music/triplets.jsonl \\
+        --ground-truth data/raw/text2kgbench/wikidata_tekgen/ont_2_music/ground_truth.jsonl \\
+        --output data/processed/text2kgbench/wikidata_tekgen/ont_2_music/triplets.jsonl \\
         --config configs/experiments/gpt_oss.yaml
 """
 

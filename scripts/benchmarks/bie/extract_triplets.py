@@ -26,16 +26,16 @@ verbosity, making a blind full run a multi-week commitment.
 Usage:
     # Pilot: 3 items from each of the 29 tasks (~87 items)
     python -m scripts.benchmarks.bie.extract_triplets \\
-        --source data/BIE_test_extracted.json \\
-        --output data/bie/triplets_pilot.jsonl \\
+        --source data/raw/bie/BIE_test_extracted.json \\
+        --output data/processed/bie/triplets_pilot.jsonl \\
         --config configs/experiments/mine_gptoss.yaml \\
         --sample-per-task 3
 
     # Full run (all 33998 items) -- only after the pilot's density/cost/time
     # numbers are in hand and scope is confirmed:
     python -m scripts.benchmarks.bie.extract_triplets \\
-        --source data/BIE_test_extracted.json \\
-        --output data/bie/triplets.jsonl \\
+        --source data/raw/bie/BIE_test_extracted.json \\
+        --output data/processed/bie/triplets.jsonl \\
         --config configs/experiments/mine_gptoss.yaml
 """
 
@@ -48,7 +48,7 @@ import random
 import re
 
 from src.ontodisco.corpus.corpus_extraction import Document, add_extraction_options, run_driver
-from src.ontodisco.paths import CONFIGS_DIR, DATA_DIR
+from src.ontodisco.paths import CONFIGS_DIR, processed, raw
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -88,8 +88,8 @@ def _select_items(items: list[dict], sample_per_task: int | None, seed: int) -> 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", default=str(DATA_DIR / "BIE_test_extracted.json"))
-    parser.add_argument("--output", default=str(DATA_DIR / "bie/triplets.jsonl"))
+    parser.add_argument("--source", default=str(raw("bie", "BIE_test_extracted.json")))
+    parser.add_argument("--output", default=str(processed("bie")))
     parser.add_argument("--config", default=str(CONFIGS_DIR / "experiments/mine_gptoss.yaml"),
                          help="Pipeline YAML config to read the LLM client settings from.")
     parser.add_argument("--sample-per-task", type=int, default=None,

@@ -1,9 +1,9 @@
 """
-Convert data/clinrecs_chunked.jsonl's field names to this codebase's
+Convert data/raw/clinrecs/clinrecs_chunked.jsonl's field names to this codebase's
 standard sample-scoped provenance convention
 ================================================================================
 
-data/clinrecs_chunked.jsonl uses dataset-specific field names (cr_id,
+data/raw/clinrecs/clinrecs_chunked.jsonl uses dataset-specific field names (cr_id,
 section_id) for what the rest of this codebase calls sample_id /
 source_text_id elsewhere -- e.g. MuSiQue's musique_initial_triplets.jsonl
 tags every raw triplet with sample_id, the exact MuSiQue instance id
@@ -17,8 +17,8 @@ clinrecs-specific field-name knowledge baked into it.
 
 Usage:
     python -m scripts.benchmarks.clinrecs.convert_ids \\
-        --input data/clinrecs_chunked.jsonl \\
-        --output data/clinrecs_chunked_converted.jsonl
+        --input data/raw/clinrecs/clinrecs_chunked.jsonl \\
+        --output data/interim/clinrecs/clinrecs_chunked_converted.jsonl
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ import argparse
 import json
 import logging
 from pathlib import Path
-from src.ontodisco.paths import DATA_DIR
+from src.ontodisco.paths import interim, raw
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -55,8 +55,8 @@ def convert(input_path: str, output_path: str) -> int:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", default=str(DATA_DIR / "clinrecs_chunked.jsonl"))
-    parser.add_argument("--output", default=str(DATA_DIR / "clinrecs_chunked_converted.jsonl"))
+    parser.add_argument("--input", default=str(raw("clinrecs", "clinrecs_chunked.jsonl")))
+    parser.add_argument("--output", default=str(interim("clinrecs", "clinrecs_chunked_converted.jsonl")))
     args = parser.parse_args()
 
     n = convert(args.input, args.output)

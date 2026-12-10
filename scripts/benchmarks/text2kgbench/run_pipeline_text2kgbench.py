@@ -16,8 +16,8 @@ for the same domain.
 Usage:
     python -m scripts.benchmarks.text2kgbench.run_pipeline_text2kgbench \\
         --config configs/experiments/gpt_oss.yaml \\
-        --input data/text2kgbench/ont_2_music/triplets.jsonl \\
-        --output-dir output/text2kgbench/ont_2_music \\
+        --input data/processed/text2kgbench/ont_2_music/triplets.jsonl \\
+        --output-dir output/runs/text2kgbench/ont_2_music \\
         --corpus-id text2kgbench_ont_2_music
     # add --resume to continue the most recent run_<n> after a crash
 """

@@ -33,7 +33,8 @@ CONFIG="configs/experiments/gpt_oss.yaml"
 JUDGE_MODEL="openai/gpt-4o"
 JUDGE_BASE_URL="https://openrouter.ai/api/v1"
 JUDGE_API_KEY_ENV="OPENROUTER_KEY"
-DATA_DIR="data/text2kgbench"
+RAW_DIR="data/raw/text2kgbench"              # download: textos, ground truth, ontologias
+PROCESSED_DIR="data/processed/text2kgbench"  # triplas extraídas, por modelo
 OUTPUT_DIR="output/runs/text2kgbench"
 
 while [[ $# -gt 0 ]]; do
@@ -50,14 +51,14 @@ while [[ $# -gt 0 ]]; do
 done
 
 MODEL_TAG="$(basename "$CONFIG" .yaml)"
-ONT_DATA_DIR="$DATA_DIR/$SOURCE/$ONTOLOGY_ID"
-MODEL_DATA_DIR="$ONT_DATA_DIR/$MODEL_TAG"
+ONT_DATA_DIR="$RAW_DIR/$SOURCE/$ONTOLOGY_ID"
+MODEL_DATA_DIR="$PROCESSED_DIR/$SOURCE/$ONTOLOGY_ID/$MODEL_TAG"
 ONT_OUTPUT_DIR="$OUTPUT_DIR/$SOURCE/$MODEL_TAG/$ONTOLOGY_ID"
 
 source venv/bin/activate
 
 echo "=== 1/4: Downloading Text2KGBench ontology + ground truth ($SOURCE/$ONTOLOGY_ID) ==="
-python -m scripts.benchmarks.text2kgbench.download_text2kgbench --source "$SOURCE" --ontology-id "$ONTOLOGY_ID" --output-dir "$DATA_DIR"
+python -m scripts.benchmarks.text2kgbench.download_text2kgbench --source "$SOURCE" --ontology-id "$ONTOLOGY_ID" --output-dir "$RAW_DIR"
 
 echo "=== 2/4: Extracting triplets with $MODEL_TAG (Step 0), tagged per source sentence ==="
 python -m scripts.benchmarks.text2kgbench.extract_triplets \
@@ -77,7 +78,7 @@ python -m scripts.benchmarks.text2kgbench.run_pipeline_text2kgbench \
 echo "=== 4/4: LLM-as-a-judge evaluation ($JUDGE_MODEL) against gold triples + ontology ==="
 python -m scripts.benchmarks.text2kgbench.run_judge_eval \
   --triplets "$MODEL_DATA_DIR/triplets.jsonl" \
-  --data-dir "$DATA_DIR/$SOURCE" \
+  --data-dir "$RAW_DIR/$SOURCE" \
   --ontology-ids "$ONTOLOGY_ID" \
   --output-dir "$ONT_OUTPUT_DIR" \
   --output "$ONT_OUTPUT_DIR/judge_results.json" \

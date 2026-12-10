@@ -8,11 +8,11 @@
 # trusted, non-LLM seed edge (HierarchyEdge.is_seed=True) -- only where a
 # real T* type attaches under one of these does the ordinary LLM-adjudicated
 # placement happen. Reuses the already-extracted MINE triplets
-# (data/mine/triplets_gptoss_v2.jsonl), same as run_13/14/15 -- no
+# (data/processed/mine/triplets_gptoss_v2.jsonl), same as run_13/14/15 -- no
 # re-extraction needed.
 
 corpus_id: "mine_gptoss_dolce"
-input_path: "./data/mine/triplets_gptoss_v2.jsonl"
+input_path: "data/processed/mine/triplets_gptoss_v2.jsonl"
 output_dir: "output/runs/mine"
 language: "en"
 include_qualifiers: true
@@ -45,7 +45,7 @@ hierarchy:
   relation_signature_weighting: "ppmi"
   weeds_containment_threshold: 0.75
   priority_band_tolerance: 10
-  seed_roots_path: "./configs/seeds/dolce.yaml"   # resolved by run_pipeline() at run time
+  seed_roots_path: "configs/seeds/dolce.yaml"   # resolved by run_pipeline() at run time
   candidate_batch_size: 50      # cap on a level's size AND the trigger threshold for regrouping it
   max_regroup_input: 90
   max_regroup_rounds: 3
