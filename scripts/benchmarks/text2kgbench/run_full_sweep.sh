@@ -14,12 +14,12 @@
 # grained version of the same policy.
 #
 # Usage:
-#   nohup ./scripts/text2kgbench_eval/run_full_sweep.sh > logs/text2kgbench_sweep/_top.log 2>&1 &
+#   nohup ./scripts/benchmarks/text2kgbench/run_full_sweep.sh > logs/text2kgbench_sweep/_top.log 2>&1 &
 #   disown
 #   # then monitor: tail -f logs/text2kgbench_sweep/*.log
 
 set -uo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."  # scripts/benchmarks/<bench>/ -> raiz do repo
 
 JUDGE_MODEL="openai/gpt-4o"
 JUDGE_BASE_URL="https://openrouter.ai/api/v1"
@@ -30,7 +30,7 @@ mkdir -p "$LOG_DIR"
 WIKIDATA_IDS="ont_1_movie ont_2_music ont_3_sport ont_4_book ont_5_military ont_6_computer ont_7_space ont_8_politics ont_9_nature ont_10_culture"
 DBPEDIA_IDS="ont_1_university ont_2_musicalwork ont_3_airport ont_4_building ont_5_athlete ont_6_politician ont_7_company ont_8_celestialbody ont_9_astronaut ont_10_comicscharacter ont_11_meanoftransportation ont_12_monument ont_13_food ont_14_writtenwork ont_15_sportsteam ont_16_city ont_17_artist ont_18_scientist ont_19_film"
 
-CONFIGS="configs/qwen.yaml configs/gpt_oss.yaml"
+CONFIGS="configs/experiments/qwen.yaml configs/experiments/gpt_oss.yaml"
 SOURCES_AND_IDS=(
   "wikidata_tekgen|$WIKIDATA_IDS"
   "dbpedia_webnlg|$DBPEDIA_IDS"
@@ -47,7 +47,7 @@ for CONFIG in $CONFIGS; do
     LOG_FILE="$LOG_DIR/${SOURCE}_${MODEL_TAG}.log"
 
     echo "=== [$( date +%H:%M:%S )] Starting $SOURCE / $MODEL_TAG -- log: $LOG_FILE ==="
-    ./scripts/text2kgbench_eval/run_multi_domain.sh \
+    ./scripts/benchmarks/text2kgbench/run_multi_domain.sh \
       --source "$SOURCE" \
       --ontology-ids "$IDS" \
       --config "$CONFIG" \
@@ -66,4 +66,4 @@ done
 END_TS=$(date +%s)
 echo "=== Full sweep finished at $(date) (elapsed: $(( (END_TS - START_TS) / 60 )) minutes) ==="
 echo "Per-combination logs: $LOG_DIR/*.log"
-echo "Per-combination comparison reports: output/text2kgbench/<source>/<model_tag>/multi_domain_comparison.json"
+echo "Per-combination comparison reports: output/runs/text2kgbench/<source>/<model_tag>/multi_domain_comparison.json"

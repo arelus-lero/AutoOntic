@@ -18,9 +18,9 @@
 # --ontology-ids never silently reuses another model's extracted triplets.
 #
 # Usage:
-#   ./scripts/text2kgbench_eval/run_multi_domain.sh \
+#   ./scripts/benchmarks/text2kgbench/run_multi_domain.sh \
 #       --ontology-ids "ont_2_music ont_1_movie ont_3_sport" \
-#       [--source wikidata_tekgen] [--resume] [--config configs/gpt_oss.yaml] \
+#       [--source wikidata_tekgen] [--resume] [--config configs/experiments/gpt_oss.yaml] \
 #       [--judge-model openai/gpt-4o] [--judge-base-url https://openrouter.ai/api/v1] [--judge-api-key-env OPENROUTER_KEY] \
 #       [--mode separate|combined|both]
 #
@@ -34,18 +34,18 @@
 # after it. Each risky step below is individually checked and logged instead;
 # see FAILED_DOMAINS at the end.
 set -uo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."  # scripts/benchmarks/<bench>/ -> raiz do repo
 
 SOURCE="wikidata_tekgen"
 ONTOLOGY_IDS=""
 RESUME=""
-CONFIG="configs/gpt_oss.yaml"
+CONFIG="configs/experiments/gpt_oss.yaml"
 JUDGE_MODEL="openai/gpt-4o"
 JUDGE_BASE_URL="https://openrouter.ai/api/v1"
 JUDGE_API_KEY_ENV="OPENROUTER_KEY"
 MODE="both"
 DATA_DIR="data/text2kgbench"
-OUTPUT_DIR="output/text2kgbench"
+OUTPUT_DIR="output/runs/text2kgbench"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -95,7 +95,7 @@ done
 if [[ "$MODE" == "separate" || "$MODE" == "both" ]]; then
   echo "=== SEPARATE mode ($MODEL_TAG): one pipeline run per domain (${IDS[*]}) ==="
   for ID in "${IDS[@]}"; do
-    ./scripts/text2kgbench_eval/run_all.sh \
+    ./scripts/benchmarks/text2kgbench/run_all.sh \
       --source "$SOURCE" --ontology-id "$ID" --config "$CONFIG" $RESUME \
       --judge-model "$JUDGE_MODEL" --judge-base-url "$JUDGE_BASE_URL" --judge-api-key-env "$JUDGE_API_KEY_ENV" \
       || { echo "!!! SEPARATE run failed for $ID, continuing with remaining domains" >&2; FAILED_DOMAINS+=("separate:$ID"); }

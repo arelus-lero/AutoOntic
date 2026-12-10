@@ -19,22 +19,22 @@
 # id, so a shared path would look "already done" to the second model).
 #
 # Usage:
-#   ./scripts/text2kgbench_eval/run_all.sh [--source wikidata_tekgen] [--ontology-id ont_2_music] \
-#       [--resume] [--config configs/gpt_oss.yaml] \
+#   ./scripts/benchmarks/text2kgbench/run_all.sh [--source wikidata_tekgen] [--ontology-id ont_2_music] \
+#       [--resume] [--config configs/experiments/gpt_oss.yaml] \
 #       [--judge-model openai/gpt-4o] [--judge-base-url https://openrouter.ai/api/v1] [--judge-api-key-env OPENROUTER_KEY]
 
 set -euo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."  # scripts/benchmarks/<bench>/ -> raiz do repo
 
 SOURCE="wikidata_tekgen"
 ONTOLOGY_ID="ont_2_music"
 RESUME=""
-CONFIG="configs/gpt_oss.yaml"
+CONFIG="configs/experiments/gpt_oss.yaml"
 JUDGE_MODEL="openai/gpt-4o"
 JUDGE_BASE_URL="https://openrouter.ai/api/v1"
 JUDGE_API_KEY_ENV="OPENROUTER_KEY"
 DATA_DIR="data/text2kgbench"
-OUTPUT_DIR="output/text2kgbench"
+OUTPUT_DIR="output/runs/text2kgbench"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in

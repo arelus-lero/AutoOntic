@@ -14,7 +14,7 @@
 #   conda activate mine_eval && pip install kg-gen
 #
 # Usage:
-#   ./scripts/mine_benchmark/run_all.sh [--limit N] [--resume] [--use-qualifiers]
+#   ./scripts/benchmarks/mine/run_all.sh [--limit N] [--resume] [--use-qualifiers]
 #
 #   --limit N          Only download/run on the first N essays (pilot run).
 #                       Omit for the full 101-essay benchmark.
@@ -27,18 +27,18 @@
 #                       a plain rerun without this flag never clobbers it --
 #                       you can build and evaluate both variants side by side.
 #   --config PATH      Pipeline config for extraction + KG construction
-#                       (default: configs/gpt_oss.yaml). Passed through to
+#                       (default: configs/experiments/gpt_oss.yaml). Passed through to
 #                       extract_triplets.py and run_pipeline_mine.py.
 
 set -euo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../.."  # scripts/benchmarks/<bench>/ -> raiz do repo
 
 LIMIT=""
 RESUME=""
-CONFIG="configs/gpt_oss.yaml"
+CONFIG="configs/experiments/gpt_oss.yaml"
 CORPUS_ID="mine_benchmark"
 DATA_DIR="data/mine"
-OUTPUT_DIR="output/mine"
+OUTPUT_DIR="output/runs/mine"
 JUDGE_MODEL="Openai/gpt-4o"
 JUDGE_API_KEY_ENV="OPENROUTER_KEY"
 USE_QUALIFIERS=""
