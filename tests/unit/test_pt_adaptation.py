@@ -31,6 +31,7 @@ REQUIRED_PROMPT_TOKENS = {
     "triplet_extraction": '"subject"',
     "triplet_extraction_context": '"Context"',
     "triplet_extraction_dispositivo": '"dispositivo"',
+    "triplet_extraction_remissoes": "Remissões de",
     "cluster_entity_types": '"merge"',
     "cluster_entity_names": '"canonical_label"',
     "cluster_relations": '"split"',

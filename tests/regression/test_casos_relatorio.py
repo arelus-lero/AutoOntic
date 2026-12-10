@@ -122,7 +122,6 @@ def test_c4_controle_ren1137_art3():
 
 # ───────────────────────── C5: cross-references ─────────────────────────
 
-@xfail(2, "remissões nuas não são resolvidas (linhas 17951, 18456 e 52)")
 @pytest.mark.parametrize("n, esperado", [
     (17951, "REN 1.000/2021, art. 43"),
     (18456, "REN 1.000/2021, art. 89, § 2º"),

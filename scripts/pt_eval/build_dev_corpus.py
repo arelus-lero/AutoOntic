@@ -20,7 +20,8 @@ from scripts.regulatory_chunking.schema import RegulatoryChunk
 from scripts.regulatory_chunking.to_corpus import build_document
 
 
-def build(dev_yaml: Path, markers: bool, pack: int = 6000, table_pack: int = 3000) -> list[dict]:
+def build(dev_yaml: Path, markers: bool, pack: int = 6000, table_pack: int = 3000,
+          remissoes: bool = False) -> list[dict]:
     cfg = yaml.safe_load(dev_yaml.read_text(encoding="utf-8"))
     corpus = {d["id"]: d for d in json.loads(Path(cfg["corpus"]).read_text(encoding="utf-8"))}
     chunks = {}
@@ -34,7 +35,7 @@ def build(dev_yaml: Path, markers: bool, pack: int = 6000, table_pack: int = 300
         doc, idx = w["id"].rsplit("::", 1)
         ids = corpus[doc]["windows"][int(idx)]["meta"]["regulatory_chunk_ids"]
         rec = build_document(f"{doc}@{idx}", [RegulatoryChunk.from_dict(chunks[i]) for i in ids],
-                             pack, table_pack, markers)
+                             pack, table_pack, markers, remissoes)
         rec["janela_legacy"] = w["id"]
         out.append(rec)
     return out
@@ -45,8 +46,9 @@ def main(argv=None) -> int:
     ap.add_argument("--janelas", type=Path, default=Path("configs/eval/janelas_dev.yaml"))
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--marcadores", action="store_true")
+    ap.add_argument("--remissoes", action="store_true")
     args = ap.parse_args(argv)
-    corpus = build(args.janelas, args.marcadores)
+    corpus = build(args.janelas, args.marcadores, remissoes=args.remissoes)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(corpus, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(corpus)} registros, {sum(len(d['windows']) for d in corpus)} janelas -> {args.output}")

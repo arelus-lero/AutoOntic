@@ -12,6 +12,7 @@ bate com o repositório.
 |---|---|---|---|
 | — | 0 linha de base | feito | métricas-proxy, suíte de regressão, pré-registro |
 | 1 proveniência por dispositivo | 1 | feito | 100% das triplas das janelas dev com 1 dispositivo, todas atribuídas pelo LLM |
+| 2 remissões | 2 | feito | C5 passa; referências nuas nas janelas dev: 73 → 23; 2.061 triplas `remete a` no piloto |
 
 ## Fase 0 — linha de base e suíte de regressão
 
@@ -90,15 +91,58 @@ heurística de `triplas.py` sem duplicá-la. Até então nenhum módulo de `src`
 - **Regressão encontrada:** o controle de C1 (art. 45, "desde que") passava no legacy e perdeu a condição nesta
   rodada. Ficou em `xfail` apontando a Fase 4. N1–N4 continuam passando.
 
+## Fase 2 — remissões (§4.2, passo 2)
+
+- `to_corpus --remissoes` (padrão: `provenance.remissoes`, desligado): `meta.remissoes` e `meta.hierarquia` por chunk,
+  e uma linha "Remissões de <dispositivo>: …" no `context`, contada no orçamento. Reusa `chunker.remissoes()` sem
+  alterá-lo (§1.3).
+- Prompt `prompts/pt/remissoes_rules.txt` (e `en/`, `ru/`), anexado só quando o Context traz remissões.
+- `src/ontodisco/remissoes.py`, sem LLM:
+  - `resolver_objeto` transforma uma referência nua na forma resolvida, escolhendo entre as remissões do dispositivo
+    e depois as da janela. Se houver ambiguidade, devolve None.
+  - `aplicar_remissoes` grava `*_remissao` / `*_eli`, e roda em `corpus_extraction` quando a janela traz remissões.
+  - `triplas_remissao` gera as triplas derivadas `<dispositivo> remete a <alvo>`, com ids ELI-like.
+- Gramática dos ids: `docs/GRAMATICA_ID_ELI.md`.
+
+**[Decisão] O sujeito e o objeto extraídos nunca são reescritos.** A forma resolvida vai para campos novos, porque o
+prompt proíbe renomear ou remover os campos existentes.
+
+**[Decisão] Valor que é referência × valor que menciona uma.** "o disposto no § 2º do art. 89" é a própria
+referência e recebe `object_remissao`. "suspender os prazos do art. 89" é um fato que só menciona o artigo e recebe
+`object_remissao_mencionada`. Valores com mais de 80 caracteres não são tratados como referência.
+
+**[Decisão] PRODIST/PRORET:** o alvo carrega a revisão só quando a remissão cita o próprio módulo (ver a gramática).
+
+**Verificação:**
+- Sem LLM, sobre as triplas que já existiam:
+  - no piloto, 1.022 valores são referências nuas; 522 (51,1%) foram resolvidos (336 puros, 186 menções);
+  - numa amostra de 20 resoluções (seed 7), conferida à mão contra as remissões do chunk, os 20 alvos estão corretos e
+    5 dos 20 eram menções;
+  - o piloto gera 2.061 triplas `remete a` (1.061 chunks, 928 alvos distintos).
+- Rodada real nas janelas dev com marcadores e remissões no Context (12 janelas, US$ 0,69):
+  - referências nuas: 73 na fase 1 → 23 nesta rodada;
+  - o LLM escreveu 24 referências já na forma resolvida. 19 constam das remissões do chunker. As outras 5 também estão
+    corretas: 4 nomeiam o próprio dispositivo e 1 é o "§ 6º" citado pelo § 7º do art. 96.
+  - Com as remissões no Context, as 10 janelas viram 12, porque o Context entra no orçamento de 6.000 caracteres.
+
+**[Divergência] O chunker não registra a remissão a um parágrafo irmão.** No § 7º do art. 96, "A obrigação de que trata
+o § 6º" não está em `remissoes`. O LLM resolveu esse caso corretamente pelo Context hierárquico. Não alterei o chunker,
+porque o §1.3 manda mantê-lo; fica como pendência.
+
 ## Métricas-proxy
 
-| Métrica | Linha de base (piloto) | Janelas dev, legacy | Janelas dev, fase 1 |
-|---|---|---|---|
-| Triplas | 23.908 | 678 | 449 |
-| Triplas com 1 dispositivo | 0,24% | 0,0% | 100% (llm 100%, heurística 0%) |
-| Offsets só de janela | 100% | 100% | 0% |
-| Cobertura de gatilhos (pares cobertos/pares) | 55,8% (134/240) | 46,8% (22/47) | 39,1% (18/46) |
-| — condição / exceção / prazo / início | 43,8 / 60,0 / 72,7 / 44,0% | 53,3 / 75,0 / 58,8 / 9,1% | 33,3 / 33,3 / 63,2 / 0% |
+| Métrica | Linha de base (piloto) | Janelas dev, legacy | Janelas dev, fase 1 | Janelas dev, fase 2 |
+|---|---|---|---|---|
+| Triplas | 23.908 | 678 | 449 | 478 |
+| Triplas com 1 dispositivo | 0,24% | 0,0% | 100% (llm 100%, heurística 0%) | 100% (llm 100%) |
+| Offsets só de janela | 100% | 100% | 0% | 0% |
+| Cobertura de gatilhos (pares cobertos/pares) | 55,8% (134/240) | 46,8% (22/47) | 39,1% (18/46) | 56,4% (22/39) |
+| — condição / exceção / prazo / início | 43,8 / 60,0 / 72,7 / 44,0% | 53,3 / 75,0 / 58,8 / 9,1% | 33,3 / 33,3 / 63,2 / 0% | 36,4 / 75,0 / 64,7 / 57,1% |
+| Referências nuas em sujeito/objeto | 1.022 | — | 73 | 23 |
+
+As janelas dev têm uma rodada por configuração. As variações de cobertura de gatilhos entre fases (39 → 56%) estão dentro
+do que uma única rodada não permite separar de variância do modelo, com 39 a 47 pares. A comparação que vale é a do
+piloto, com o critério pré-registrado.
 
 ## Custos de LLM
 
@@ -106,6 +150,7 @@ heurística de `triplas.py` sem duplicá-la. Até então nenhum módulo de `src`
 |---|---|---|---|
 | 0 | 0 | — | 0 |
 | 1 | 10 janelas (+ reparos) | 63.258 / 47.168 | 0,61 |
+| 2 | 12 janelas (+ reparos) | 74.830 / 54.038 | 0,69 |
 
 ## Status dos casos de regressão
 

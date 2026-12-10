@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from src.ontodisco.provenance import MARKER_RE, atribuir_dispositivos, marked_chunks
+from src.ontodisco.remissoes import aplicar_remissoes
 from src.ontodisco.text_chunk import TextChunk, iter_chunks
 from src.ontodisco.utils.usage_gate import UsageLimitError
 
@@ -31,7 +32,7 @@ logger = logging.getLogger(__name__)
 _FIELDS = ("subject", "subject_type", "relation", "object", "object_type")
 _QUALIFIER_FIELDS = ("relation", "object", "object_type")
 # window meta used to resolve devices; never exported as source_* fields
-_PROVENANCE_META = ("dispositivo_marcadores", "dispositivo_spans")
+_PROVENANCE_META = ("dispositivo_marcadores", "dispositivo_spans", "remissoes", "hierarquia")
 
 
 class _ClientSetupError(RuntimeError):
@@ -138,9 +139,13 @@ def extract_window(extractor, chunk: TextChunk):
     The "Context" rules come from the language's ``context_rules.txt``; a body with
     ``[[Dn]]`` device markers (per-device provenance) adds ``dispositivo_rules.txt``."""
     extractor.reset_error_state()
-    extra = None
+    prompts = getattr(extractor, "prompts", {}) or {}
+    rules = []
     if MARKER_RE.search(chunk.body):
-        extra = (getattr(extractor, "prompts", {}) or {}).get("triplet_extraction_dispositivo") or None
+        rules.append(prompts.get("triplet_extraction_dispositivo"))
+    if "Remissões de " in (chunk.context or ""):
+        rules.append(prompts.get("triplet_extraction_remissoes"))
+    extra = "\n".join(r for r in rules if r) or None
     kwargs = {"extra_rules": extra} if extra else {}
     return extractor.extract_triplets_from_text(chunk.body, context=chunk.context or None,
                                                 validate=parse_response, **kwargs)
@@ -276,6 +281,11 @@ def extract_documents(
                             for row in rows]
                     atribuir_dispositivos(rows, texts, marcadores, window.meta.get("dispositivo_spans"),
                                           window_chunk_ids=list(marcadores.values()))
+                rems = window.meta.get("remissoes")
+                if rems is not None:
+                    ids = window.meta.get("regulatory_chunk_ids") or []
+                    rows = [{**row, "source_regulatory_chunk_ids": ids} for row in rows]
+                    aplicar_remissoes(rows, {i: {"remissoes": rems.get(i, []), "chunk_id": i} for i in ids})
             return rows, "".join(_json({**row, **tags}) + "\n" for row in rows)
 
         def commit(doc, idx, rows, payload):

@@ -25,6 +25,9 @@ Writes the ``[{id, topic, content, windows}]`` JSON read by
   window), so the model can name the device of each triple. ``meta.dispositivo_marcadores``
   maps ``Dn`` to the chunk_id and ``meta.dispositivo_spans`` gives each chunk's
   ``[start, end)`` in ``content``. Markers count against the window budget.
+- ``--remissoes`` (default: ``provenance.remissoes`` of ``--config``): ``meta.remissoes`` and
+  ``meta.hierarquia`` per chunk, and a line "Remissões de <dispositivo>: …" in ``context`` with the
+  chunker's resolved cross-references (counted in the budget).
 """
 
 from __future__ import annotations
@@ -51,19 +54,27 @@ def read_chunks(path: Path) -> list[RegulatoryChunk]:
         return [RegulatoryChunk.from_dict(json.loads(line)) for line in f if line.strip()]
 
 
-def _header(chunk: RegulatoryChunk) -> str:
-    return "\n".join(p for p in (chunk.breadcrumb, chunk.contexto) if p)
+def _resolved(chunk: RegulatoryChunk) -> list[str]:
+    return [r for r in chunk.remissoes or [] if not r.startswith("não resolvida")]
 
 
-def _context(group: list[tuple[int, int, RegulatoryChunk]]) -> str:
-    return "\n".join(dict.fromkeys(h for _, _, c in group if (h := _header(c))))
+def _header(chunk: RegulatoryChunk, remissoes: bool = False) -> str:
+    parts = [chunk.breadcrumb, chunk.contexto]
+    if remissoes and _resolved(chunk):
+        parts.append(f"Remissões de {chunk.dispositivo or chunk.chunk_id}: " + "; ".join(_resolved(chunk)))
+    return "\n".join(p for p in parts if p)
 
 
-def _cost(group: list[tuple[int, int, RegulatoryChunk]]) -> int:
-    return len(_context(group)) + group[-1][1] - group[0][0]
+def _context(group: list[tuple[int, int, RegulatoryChunk]], remissoes: bool = False) -> str:
+    return "\n".join(dict.fromkeys(h for _, _, c in group if (h := _header(c, remissoes))))
 
 
-def _window(content: str, group: list[tuple[int, int, RegulatoryChunk]], markers: bool = False) -> dict:
+def _cost(group: list[tuple[int, int, RegulatoryChunk]], remissoes: bool = False) -> int:
+    return len(_context(group, remissoes)) + group[-1][1] - group[0][0]
+
+
+def _window(content: str, group: list[tuple[int, int, RegulatoryChunk]], markers: bool = False,
+            remissoes: bool = False) -> dict:
     chunks = [c for _, _, c in group]
     statuses = sorted({c.status_vigencia for c in chunks})
     pages = [p for c in chunks for p in (c.pagina_inicio, c.pagina_fim) if p is not None]
@@ -77,8 +88,11 @@ def _window(content: str, group: list[tuple[int, int, RegulatoryChunk]], markers
     else:
         assert content[start:end].startswith(chunks[0].texto)
     assert content[start:end].endswith(chunks[-1].texto)
+    if remissoes:
+        extra["remissoes"] = {c.chunk_id: _resolved(c) for c in chunks if _resolved(c)}
+        extra["hierarquia"] = {c.chunk_id: list(c.hierarquia or []) for c in chunks}
     return {
-        "start": start, "end": end, "context": _context(group),
+        "start": start, "end": end, "context": _context(group, remissoes),
         "meta": {
             **extra,
             "regulatory_chunk_ids": [c.chunk_id for c in chunks],
@@ -97,11 +111,12 @@ def _budget(group: list[tuple[int, int, RegulatoryChunk]], pack_chars: int, tabl
     return pack_chars
 
 
-def _build_marked(chunks: list[RegulatoryChunk], pack_chars: int, table_pack_chars: int) -> tuple[str, list]:
+def _build_marked(chunks: list[RegulatoryChunk], pack_chars: int, table_pack_chars: int,
+                  remissoes: bool = False) -> tuple[str, list]:
     """Pack first (each chunk costs its marker, numbered within its window), then lay out
     ``content``. Same partition rule as the unmarked path otherwise."""
     def cost(g: list[RegulatoryChunk]) -> int:
-        ctx = "\n".join(dict.fromkeys(h for c in g if (h := _header(c))))
+        ctx = "\n".join(dict.fromkeys(h for c in g if (h := _header(c, remissoes))))
         body = sum(len(MARKER.format(i)) + len(c.texto) for i, c in enumerate(g, 1))
         return len(ctx) + body + len(SEPARATOR) * (len(g) - 1)
 
@@ -131,16 +146,16 @@ def _build_marked(chunks: list[RegulatoryChunk], pack_chars: int, table_pack_cha
             cursor += len(mark) + len(c.texto)
         laid.append(spans)
     content = "".join(parts)
-    return content, [_window(content, spans, markers=True) for spans in laid]
+    return content, [_window(content, spans, markers=True, remissoes=remissoes) for spans in laid]
 
 
 def build_document(doc_id: str, chunks: list[RegulatoryChunk], pack_chars: int,
-                   table_pack_chars: int = 0, markers: bool = False) -> dict:
+                   table_pack_chars: int = 0, markers: bool = False, remissoes: bool = False) -> dict:
     """One corpus record; windows partition the chunks, in order, never splitting one.
     A window with a table chunk is packed within ``table_pack_chars`` (<= 0: no limit).
     With ``markers`` each chunk is preceded by its ``[[Dn]]`` line (n restarts per window)."""
     if markers:
-        content, windows = _build_marked(chunks, pack_chars, table_pack_chars)
+        content, windows = _build_marked(chunks, pack_chars, table_pack_chars, remissoes)
         first = chunks[0]
         return {"id": doc_id, "topic": first.ato_curto(), "arquivo_fonte": first.arquivo_fonte,
                 "content": content, "windows": windows}
@@ -154,12 +169,12 @@ def build_document(doc_id: str, chunks: list[RegulatoryChunk], pack_chars: int,
     content = SEPARATOR.join(parts)
     windows, group = [], []
     for span in spans:
-        if group and _cost(group + [span]) > _budget(group + [span], pack_chars, table_pack_chars):
-            windows.append(_window(content, group))
+        if group and _cost(group + [span], remissoes) > _budget(group + [span], pack_chars, table_pack_chars):
+            windows.append(_window(content, group, remissoes=remissoes))
             group = []
         group.append(span)
     if group:
-        windows.append(_window(content, group))
+        windows.append(_window(content, group, remissoes=remissoes))
     first = chunks[0]
     return {"id": doc_id, "topic": first.ato_curto(), "arquivo_fonte": first.arquivo_fonte,
             "content": content, "windows": windows}
@@ -204,7 +219,8 @@ def latest_revision_ids(doc_ids) -> set[str]:
 
 def build_corpus(chunks: list[RegulatoryChunk], pack_chars: int = DEFAULT_PACK_CHARS,
                  vigentes_only: bool = False, doc_ids: set[str] | None = None,
-                 latest_only: bool = False, table_pack_chars: int = 0, markers: bool = False) -> list[dict]:
+                 latest_only: bool = False, table_pack_chars: int = 0, markers: bool = False,
+                 remissoes: bool = False) -> list[dict]:
     if latest_only:
         latest = latest_revision_ids(c.doc_id for c in chunks)
         doc_ids = latest if doc_ids is None else doc_ids & latest
@@ -217,7 +233,8 @@ def build_corpus(chunks: list[RegulatoryChunk], pack_chars: int = DEFAULT_PACK_C
         if not c.texto.strip():
             continue
         by_doc.setdefault(c.doc_id, []).append(c)
-    return [build_document(doc, cs, pack_chars, table_pack_chars, markers) for doc, cs in by_doc.items()]
+    return [build_document(doc, cs, pack_chars, table_pack_chars, markers, remissoes)
+            for doc, cs in by_doc.items()]
 
 
 def main(argv=None) -> int:
@@ -239,16 +256,22 @@ def main(argv=None) -> int:
     parser.add_argument("--marcadores-dispositivo", action=argparse.BooleanOptionalAction, default=None,
                         help="Precede each chunk with a [[Dn]] line for per-device provenance "
                              "(default: provenance.per_dispositivo of --config, else off)")
+    parser.add_argument("--remissoes", action=argparse.BooleanOptionalAction, default=None,
+                        help="Carry each chunk's resolved remissões (and hierarquia) in meta and Context "
+                             "(default: provenance.remissoes of --config, else off)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     pack, table_pack, markers = args.pack_chars, args.table_pack_chars, args.marcadores_dispositivo
-    if args.config and (pack is None or table_pack is None or markers is None):
+    rems = args.remissoes
+    if args.config and (pack is None or table_pack is None or markers is None or rems is None):
         from src.ontodisco.pipeline import load_config
 
         cfg = load_config(args.config)
         extraction = cfg.extraction
         if markers is None:
             markers = cfg.provenance.per_dispositivo
+        if rems is None:
+            rems = cfg.provenance.remissoes
         if pack is None:
             pack = extraction.max_chars
         if table_pack is None:
@@ -260,7 +283,7 @@ def main(argv=None) -> int:
     keep = {d.strip() for d in args.doc_ids.split(",") if d.strip()} if args.doc_ids else None
     corpus = build_corpus(read_chunks(Path(args.chunks)), pack, args.vigentes_only, keep,
                           latest_only=args.latest_revision_only, table_pack_chars=table_pack,
-                          markers=bool(markers))
+                          markers=bool(markers), remissoes=bool(rems))
     if keep and (missing := keep - {d["id"] for d in corpus}):
         logger.warning("doc_ids sem chunks: %s", sorted(missing))
     out = Path(args.output)

@@ -170,6 +170,9 @@ class ProvenanceConfig:
     output are unchanged. On, to_corpus marks each chunk with [[Dn]] and every triple
     gets ``dispositivo`` (chunk_id), ``dispositivo_origem`` and chunk offsets."""
     per_dispositivo: bool = False
+    # §4.2 step 2: each chunk's resolved remissões (chunker.remissoes) and hierarquia go to the
+    # window meta and Context; the extraction resolves bare references with them.
+    remissoes: bool = False
 
 
 @dataclass

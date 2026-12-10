@@ -160,6 +160,8 @@ DEFAULT_SYSTEM_PROMPT_PATHS = {
     "triplet_extraction_context": "context_rules.txt",
     # Appended when the window body carries [[Dn]] device markers (per-device provenance).
     "triplet_extraction_dispositivo": "dispositivo_rules.txt",
+    # Appended when the Context lists the chunker's resolved remissões (§4.2 step 2).
+    "triplet_extraction_remissoes": "remissoes_rules.txt",
     "cluster_entity_types": "cluster_entity_types.txt",
     "cluster_entity_names": "cluster_entity_names.txt",
     "cluster_relations": "cluster_relations.txt",
