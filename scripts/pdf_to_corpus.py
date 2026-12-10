@@ -28,8 +28,8 @@ The default ``all`` keeps every file and records ``family``/``version`` so
 the triplets can be told apart downstream.
 
 Usage:
-    python -m scripts.pdf_to_corpus --input nos-fontes --output data/pt_docs.json
-    python -m scripts.pdf_to_corpus --input nos-fontes --output data/pt_docs.json --versions latest
+    python -m scripts.pdf_to_corpus --input data/raw --output data/pt_docs.json
+    python -m scripts.pdf_to_corpus --input data/raw --output data/pt_docs.json --versions latest
 """
 
 from __future__ import annotations

@@ -24,10 +24,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests/fixtures/regressao"
-TRIPLES = ROOT / "data/pilot/triplets.jsonl"
-CHUNKS = ROOT / "data/pilot/chunks.jsonl"
-CKPT = ROOT / "output/pt_aneel_rag/checkpoints/run_1"
-CKPT_PILOT = ROOT / "output/pt_aneel_rag_pilot/checkpoints/run_1"
+TRIPLES = DATA_DIR / "pilot/triplets.jsonl"
+CHUNKS = DATA_DIR / "pilot/chunks.jsonl"
+CKPT = OUTPUT_DIR / "pt_aneel_rag/checkpoints/run_1"
+CKPT_PILOT = OUTPUT_DIR / "pt_aneel_rag_pilot/checkpoints/run_1"
 DEV = ROOT / "configs/eval/janelas_dev.yaml"
 
 # lines of data/pilot/triplets.jsonl cited by the report (§1.2, §1.3)

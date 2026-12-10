@@ -4,8 +4,8 @@ Every violation is recorded with its ``chunk_id`` and a real excerpt (<= 200
 characters). The heuristics are deliberately simple and written out here so
 the report can state exactly what was measured.
 
-    python -m scripts.regulatory_chunking.audit --before audit/chunks_antes.jsonl \
-        --after audit/chunks_depois.jsonl --output audit/auditoria.json
+    python -m scripts.regulatory_chunking.audit --before output/audit/chunks_antes.jsonl \
+        --after output/audit/chunks_depois.jsonl --output output/audit/auditoria.json
 """
 
 from __future__ import annotations

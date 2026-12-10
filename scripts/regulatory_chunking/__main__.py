@@ -1,7 +1,7 @@
 """Structural chunking of the ANEEL PDFs into self-sufficient chunks.
 
-    python -m scripts.regulatory_chunking --input nos-fontes --output audit/chunks_depois.jsonl
-    python -m scripts.regulatory_chunking --input <acervo>/rag/docs --output audit/rag_md/chunks_md.jsonl
+    python -m scripts.regulatory_chunking --input data/raw --output output/audit/chunks_depois.jsonl
+    python -m scripts.regulatory_chunking --input <acervo>/rag/docs --output output/audit/rag_md/chunks_md.jsonl
 
 ``--input`` is a PDF, a cleaned Markdown file with YAML front matter (see
 ``extract_md``), or a directory: PDFs directly inside it or, when it has none,

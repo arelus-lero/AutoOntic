@@ -27,6 +27,7 @@ import argparse
 import json
 import logging
 from pathlib import Path
+from src.ontodisco.paths import DATA_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -54,8 +55,8 @@ def convert(input_path: str, output_path: str) -> int:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", default="data/clinrecs_chunked.jsonl")
-    parser.add_argument("--output", default="data/clinrecs_chunked_converted.jsonl")
+    parser.add_argument("--input", default=str(DATA_DIR / "clinrecs_chunked.jsonl"))
+    parser.add_argument("--output", default=str(DATA_DIR / "clinrecs_chunked_converted.jsonl"))
     args = parser.parse_args()
 
     n = convert(args.input, args.output)

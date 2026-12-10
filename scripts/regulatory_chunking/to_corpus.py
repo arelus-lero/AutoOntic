@@ -1,6 +1,6 @@
 """Structural chunks -> extraction corpus whose windows never split a dispositivo.
 
-    python -m scripts.regulatory_chunking --input nos-fontes --output data/pt_aneel_chunks.jsonl
+    python -m scripts.regulatory_chunking --input data/raw --output data/pt_aneel_chunks.jsonl
     python -m scripts.regulatory_chunking.to_corpus --chunks data/pt_aneel_chunks.jsonl \\
         --output data/pt_aneel_docs_struct.json --config configs/pt_aneel.yaml
 

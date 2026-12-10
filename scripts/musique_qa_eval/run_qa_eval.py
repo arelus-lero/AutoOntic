@@ -82,6 +82,7 @@ from unidecode import unidecode
 from src.ontodisco.utils.dedup_base import ContrieverEmbedder, normalize_label
 from src.ontodisco.utils.openai_utils import LLMTripletExtractor
 from src.ontodisco.entity_dedup import _make_compound, _normalize_compound, _parse_compound
+from src.ontodisco.paths import DATA_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -467,9 +468,9 @@ def main():
     parser.add_argument("--run-number", type=int, help="Explicit run_<n> under --output-dir/checkpoints.")
     parser.add_argument("--checkpoints-dir", help="Explicit output_dir/checkpoints/run_<n> dir "
                                                      "(overrides --output-dir/--run-number).")
-    parser.add_argument("--triplets", default="data/musique_initial_triplets.jsonl",
+    parser.add_argument("--triplets", default=str(DATA_DIR / "musique_initial_triplets.jsonl"),
                          help="Raw triplets JSONL, one dict per line, tagged with sample_id.")
-    parser.add_argument("--qa-dataset", default="data/musique_qa_test.json",
+    parser.add_argument("--qa-dataset", default=str(DATA_DIR / "musique_qa_test.json"),
                          help="MuSiQue QA test set: JSON list of {id, question, answer, answer_aliases, ...}.")
     parser.add_argument("--output", required=True)
     parser.add_argument("--num-samples", type=int, default=None,

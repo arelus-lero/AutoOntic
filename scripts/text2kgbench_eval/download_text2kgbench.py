@@ -38,6 +38,7 @@ import logging
 from pathlib import Path
 
 import requests
+from src.ontodisco.paths import DATA_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -73,7 +74,7 @@ def main():
     parser.add_argument("--ontology-id", default="ont_2_music",
                          help="Ontology id within --source, e.g. ont_2_music (wikidata_tekgen) "
                               "or ont_2_musicalwork (dbpedia_webnlg).")
-    parser.add_argument("--output-dir", default="data/text2kgbench",
+    parser.add_argument("--output-dir", default=str(DATA_DIR / "text2kgbench"),
                          help="Parent dir; files land in <output-dir>/<source>/<ontology-id>/.")
     args = parser.parse_args()
 

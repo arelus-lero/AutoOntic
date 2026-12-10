@@ -1,6 +1,6 @@
 """Etapa 2: per-PDF inspection (pages, text layer, structure, tables, annexes).
 
-    python -m scripts.regulatory_chunking.inspect_sources --input nos-fontes --output audit/inspecao_fontes.json
+    python -m scripts.regulatory_chunking.inspect_sources --input data/raw --output output/audit/inspecao_fontes.json
 """
 
 from __future__ import annotations

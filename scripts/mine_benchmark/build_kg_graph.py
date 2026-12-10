@@ -62,6 +62,7 @@ from pathlib import Path
 from src.ontodisco.entity_dedup import _make_compound, _normalize_compound, _parse_compound
 from src.ontodisco.pipeline import _existing_run_numbers, _load_checkpoint, load_triplets
 from src.ontodisco.utils.dedup_base import normalize_label
+from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -279,8 +280,8 @@ def build_graph(triplets: list[dict], type_vocab, relation_vocab, entity_vocab,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--triplets", default="data/mine/triplets.jsonl")
-    parser.add_argument("--output-dir", default="output/mine",
+    parser.add_argument("--triplets", default=str(DATA_DIR / "mine/triplets.jsonl"))
+    parser.add_argument("--output-dir", default=str(OUTPUT_DIR / "mine"),
                          help="Same output_dir passed to run_pipeline_mine.py")
     parser.add_argument("--run", type=int, default=None,
                          help="Specific run_<n> to load; default is the most recent.")

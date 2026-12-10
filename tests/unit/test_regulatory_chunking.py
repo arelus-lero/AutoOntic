@@ -1,7 +1,7 @@
 """Structural chunking of the ANEEL PDFs (scripts/regulatory_chunking).
 
 Fixtures in tests/fixtures/aneel_chunks/ are the unmodified pdftotext output (raw
-and -layout) of selected pages of the PDFs in nos-fontes/, with their physical
+and -layout) of selected pages of the PDFs in data/raw/, with their physical
 page numbers (regenerate with make_fixtures.py). One test per criterion C1-C10,
 plus the cases named in the audit plan.
 """

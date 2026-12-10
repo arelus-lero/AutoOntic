@@ -10,6 +10,7 @@ import yaml
 
 from src.ontodisco import corpus_extraction
 from src.ontodisco.normativo import QUALIFICADORES, TIPOS_ENUNCIADO, contar, validar_normativo
+from src.ontodisco.paths import DATA_DIR
 from src.ontodisco.pipeline import ExtractionConfig
 from src.ontodisco.utils.openai_utils import PROMPT_FOLDER
 
@@ -69,7 +70,7 @@ def test_few_shot_outputs_follow_the_schema_and_vocabulary():
 def test_few_shot_texts_are_the_recorded_literal_corpus_text():
     for (text, _), ex in zip(_exemplos(), ORIGEM["exemplos"]):
         assert text == ex["texto"]
-    chunks = ROOT / "data" / "pilot" / "chunks.jsonl"
+    chunks = DATA_DIR / "pilot" / "chunks.jsonl"
     if not chunks.exists():
         pytest.skip("data/pilot/chunks.jsonl ausente: só a origem gravada foi conferida")
     by_id = {e["chunk_id"]: e for e in ORIGEM["exemplos"]}

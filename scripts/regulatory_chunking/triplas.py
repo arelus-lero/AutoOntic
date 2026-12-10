@@ -4,11 +4,11 @@ Read-only audit tool: it never writes to the triples, the corpus or the chunks.
 
     python -m scripts.regulatory_chunking.triplas \
         --triplas data/pt_aneel_triplets.jsonl --corpus data/pt_aneel_docs.json \
-        --chunks audit/chunks_depois.jsonl --out audit/impacto_triplas.json \
+        --chunks output/audit/chunks_depois.jsonl --out output/audit/impacto_triplas.json \
         --anotadas output/audit/triplas_anotadas.jsonl [--rotulos resources/gold/triplas_rotulos.jsonl] \
         [--amostra <file to label>]
 
-Method (see audit/RELATORIO_CHUNKING.md, "Impacto nas triplas"):
+Method (see docs/reports/RELATORIO_CHUNKING.md, "Impacto nas triplas"):
 
 * A triple only carries the offsets of its extraction *window* (body plus left
   context), not of the sentence. Each chunk ``texto`` is anchored in the corpus
@@ -41,6 +41,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from scripts.regulatory_chunking.structure import find_quotes
+from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
 
 SEED = 20261205
 SAMPLE_PER_STRATUM = 15
@@ -714,11 +715,11 @@ def _load_jsonl(path: Path) -> list[dict]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--triplas", type=Path, default=Path("data/pt_aneel_triplets.jsonl"))
-    ap.add_argument("--corpus", type=Path, default=Path("data/pt_aneel_docs.json"))
-    ap.add_argument("--chunks", type=Path, default=Path("audit/chunks_depois.jsonl"))
-    ap.add_argument("--out", type=Path, default=Path("audit/impacto_triplas.json"))
-    ap.add_argument("--anotadas", type=Path, default=Path("output/audit/triplas_anotadas.jsonl"))
+    ap.add_argument("--triplas", type=Path, default=DATA_DIR / "pt_aneel_triplets.jsonl")
+    ap.add_argument("--corpus", type=Path, default=DATA_DIR / "pt_aneel_docs.json")
+    ap.add_argument("--chunks", type=Path, default=Path("output/audit/chunks_depois.jsonl"))
+    ap.add_argument("--out", type=Path, default=Path("output/audit/impacto_triplas.json"))
+    ap.add_argument("--anotadas", type=Path, default=OUTPUT_DIR / "output/audit/triplas_anotadas.jsonl")
     ap.add_argument("--rotulos", type=Path, default=Path("resources/gold/triplas_rotulos.jsonl"))
     ap.add_argument("--amostra", type=Path, help="write the items to label (exhaustive or stratified sample)")
     args = ap.parse_args(argv)

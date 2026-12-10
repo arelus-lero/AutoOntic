@@ -18,6 +18,7 @@ import json
 import pickle
 import random
 from pathlib import Path
+from src.ontodisco.paths import OUTPUT_DIR
 
 FULL = Path("output/pt_aneel_rag/checkpoints/run_1/relation_dedup.pkl")
 PILOT = Path("output/pt_aneel_rag_pilot/checkpoints/run_1/relation_dedup.pkl")
@@ -136,7 +137,7 @@ def _definicoes(out: dict, config: str, n: int, seed: int) -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--out", type=Path, default=Path("output/eval/fase5.json"))
+    ap.add_argument("--out", type=Path, default=OUTPUT_DIR / "eval/fase5.json")
     ap.add_argument("--config", default="configs/pt_aneel_rag_pilot.yaml")
     ap.add_argument("--definicoes", action="store_true")
     ap.add_argument("--amostra", type=int, default=300)

@@ -25,6 +25,7 @@ import unicodedata
 from pathlib import Path
 
 from scripts.export_kg_formats import obra_expressao
+from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
 
 ESTRATOS = {("REN", "texto"): 200, ("PRODIST", "texto"): 130, ("PRODIST", "tabela"): 70,
             ("PRORET", "texto"): 130, ("PRORET", "tabela"): 70}
@@ -83,8 +84,8 @@ def amostrar(chunks: list[dict], semente: int = 20261209, estratos: dict | None 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--chunks", default="data/pt_aneel_rag_chunks.jsonl")
-    ap.add_argument("--output", default="output/eval/gold_dispositivos_template.jsonl")
+    ap.add_argument("--chunks", default=str(DATA_DIR / "pt_aneel_rag_chunks.jsonl"))
+    ap.add_argument("--output", default=str(OUTPUT_DIR / "eval/gold_dispositivos_template.jsonl"))
     ap.add_argument("--semente", type=int, default=20261209)
     args = ap.parse_args(argv)
     chunks = [json.loads(line) for line in open(args.chunks, encoding="utf-8")]

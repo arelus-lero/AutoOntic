@@ -33,6 +33,7 @@ import time
 from pathlib import Path
 
 import requests
+from src.ontodisco.paths import DATA_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -81,7 +82,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=None,
                          help="Only download the first N essays (pilot run). Default: all.")
-    parser.add_argument("--output-dir", default="data/mine",
+    parser.add_argument("--output-dir", default=str(DATA_DIR / "mine"),
                          help="Directory to write essays.json / queries.json into.")
     args = parser.parse_args()
 

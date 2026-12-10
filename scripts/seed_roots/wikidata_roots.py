@@ -68,6 +68,7 @@ import time
 from pathlib import Path
 
 import requests
+from src.ontodisco.paths import OUTPUT_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -387,7 +388,7 @@ def main():
     parser.add_argument("--max-depth", type=int, default=3)
     parser.add_argument("--root-candidates-list-limit", type=int, default=200,
                          help="Max direct children of --root to scan for the root-candidates query.")
-    parser.add_argument("--output", default="output/seed_roots/wikidata_tree.json")
+    parser.add_argument("--output", default=str(OUTPUT_DIR / "seed_roots/wikidata_tree.json"))
     args = parser.parse_args()
 
     logger.info("=== Query 1: root candidates -- children of %s (%s) with subclasses of their own ===",

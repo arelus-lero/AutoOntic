@@ -54,6 +54,7 @@ import httpx
 
 from kg_gen.kg_gen import KGGen
 from kg_gen.models import Graph
+from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -137,9 +138,9 @@ def judge_one(client: openai.OpenAI, model: str, context_text: str, correct_answ
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--graph", default="output/mine/kg_graph.json")
-    parser.add_argument("--queries", default="data/mine/queries.json")
-    parser.add_argument("--output", default="output/mine/judge_results.json")
+    parser.add_argument("--graph", default=str(OUTPUT_DIR / "mine/kg_graph.json"))
+    parser.add_argument("--queries", default=str(DATA_DIR / "mine/queries.json"))
+    parser.add_argument("--output", default=str(OUTPUT_DIR / "mine/judge_results.json"))
     parser.add_argument("--retrieval-model", default="all-MiniLM-L6-v2",
                          help="sentence-transformers model for KGGen.retrieve() node embeddings "
                               "(matches kg-gen's own MINE eval default).")

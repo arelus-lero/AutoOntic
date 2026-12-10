@@ -41,6 +41,7 @@ from kg_gen.models import Graph
 # Reuse run_judge_eval.py's own judge client / judge_one -- identical
 # methodology, only the retrieval scope differs in this script.
 from scripts.mine_benchmark.run_judge_eval import build_judge_client, judge_one
+from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -59,11 +60,11 @@ def load_graph(graph_path: Path) -> Graph:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--graphs-dir", default="output/mine/ontology_linked_graphs",
+    parser.add_argument("--graphs-dir", default=str(OUTPUT_DIR / "mine/ontology_linked_graphs"),
                          help="Directory holding one essay_<id>.json Graph file per essay "
                               "(as written by ontology_linked_extraction.py).")
-    parser.add_argument("--queries", default="data/mine/queries.json")
-    parser.add_argument("--output", default="output/mine/judge_results_per_essay.json")
+    parser.add_argument("--queries", default=str(DATA_DIR / "mine/queries.json"))
+    parser.add_argument("--output", default=str(OUTPUT_DIR / "mine/judge_results_per_essay.json"))
     parser.add_argument("--retrieval-model", default="all-MiniLM-L6-v2",
                          help="sentence-transformers model for KGGen.retrieve() node embeddings "
                               "(matches kg-gen's own MINE eval default).")

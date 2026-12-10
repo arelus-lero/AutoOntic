@@ -35,6 +35,7 @@ from src.ontodisco.entity_dedup import _parse_compound
 from src.ontodisco.literals import TypedLiteral, parse_literal
 from src.ontodisco.pipeline import _has_checkpoint, _load_checkpoint, load_seed_labels_for_run, load_triplets
 from src.ontodisco.utils.dedup_base import normalize_label
+from src.ontodisco.paths import OUTPUT_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -664,7 +665,7 @@ def convert_turtle(ttl_path: Path, fmt: str) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--triplets", help="Raw extraction JSONL. Omit for schema only.")
-    parser.add_argument("--output-dir", default="output/pt")
+    parser.add_argument("--output-dir", default=str(OUTPUT_DIR / "pt"))
     parser.add_argument("--run", type=int)
     parser.add_argument("--ttl")
     parser.add_argument("--cypher")

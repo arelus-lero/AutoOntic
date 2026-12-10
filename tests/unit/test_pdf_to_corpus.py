@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from scripts import pdf_to_corpus as conv
+from src.ontodisco.paths import RAW_DIR
 from src.ontodisco.text_chunk import iter_chunks
 
 
@@ -51,7 +52,7 @@ def test_chunker_breaks_between_articles():
         assert chunk.body.endswith("\n\n")
 
 
-# Newest amending act each file cites, as in nos-fontes/: the unsuffixed
+# Newest amending act each file cites, as in data/raw/: the unsuffixed
 # Módulo 8 and v14 both cite REN 1.147/2025; v13's text cites none.
 _ACTS = {"prodist_modulo_8": (2025, 1147), "prodist_modulo_8_v13": None, "prodist_modulo_8_v14": (2025, 1147)}
 
@@ -98,11 +99,11 @@ def test_build_corpus_record_shape(monkeypatch, tmp_path):
     assert out["id"] == "ren_1_2020" and out["version"] is None and "Art. 1º Texto. um" in out["content"]
 
 
-@pytest.mark.skipif(shutil.which("pdftotext") is None or not Path("nos-fontes/ren_1095_2024.pdf").exists(),
+@pytest.mark.skipif(shutil.which("pdftotext") is None or not (RAW_DIR / "ren_1095_2024.pdf").exists(),
                     reason="needs poppler and the ANEEL sample PDFs")
 def test_real_pdf_end_to_end(tmp_path):
     out = tmp_path / "docs.json"
-    assert conv.main(["--input", "nos-fontes/ren_1095_2024.pdf", "--output", str(out)]) == 0
+    assert conv.main(["--input", str(RAW_DIR / "ren_1095_2024.pdf"), "--output", str(out)]) == 0
     (doc,) = json.loads(out.read_text(encoding="utf-8"))
     assert "\n\nArt. 2º" in doc["content"] and "Art. 15." in doc["content"]
 

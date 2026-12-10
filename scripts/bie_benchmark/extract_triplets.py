@@ -48,6 +48,7 @@ import random
 import re
 
 from src.ontodisco.corpus_extraction import Document, add_extraction_options, run_driver
+from src.ontodisco.paths import DATA_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -87,8 +88,8 @@ def _select_items(items: list[dict], sample_per_task: int | None, seed: int) -> 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", default="data/BIE_test_extracted.json")
-    parser.add_argument("--output", default="data/bie/triplets.jsonl")
+    parser.add_argument("--source", default=str(DATA_DIR / "BIE_test_extracted.json"))
+    parser.add_argument("--output", default=str(DATA_DIR / "bie/triplets.jsonl"))
     parser.add_argument("--config", default="configs/mine_gptoss.yaml",
                          help="Pipeline YAML config to read the LLM client settings from.")
     parser.add_argument("--sample-per-task", type=int, default=None,

@@ -5,8 +5,8 @@ model: ``pdf_to_corpus.build_corpus`` (all versions) and
 ``iter_chunks(content, extraction.max_chars, extraction.overlap_chars)`` from
 the ANEEL preset, with the provenance tags it attaches to each window.
 
-    python -m scripts.regulatory_chunking.baseline --input nos-fontes \
-        --config configs/pt_aneel.yaml --output audit/chunks_antes.jsonl
+    python -m scripts.regulatory_chunking.baseline --input data/raw \
+        --config configs/pt_aneel.yaml --output output/audit/chunks_antes.jsonl
 """
 
 from __future__ import annotations

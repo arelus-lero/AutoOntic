@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autoontic"
+version = "0.1.0"
+description = "Ontology discovery from extracted triples (pipeline ontodisco + regulatory ANEEL tooling)"
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+# Test/exporter extras: pip install -r tests/requirements-pt.txt (chains requirements.txt).
+
+# Code imports the package as `src.ontodisco` from the repository root, so the
+# repository root (not src/) is what gets installed on the path.
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.setuptools.package-data]
+"*" = ["prompts/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

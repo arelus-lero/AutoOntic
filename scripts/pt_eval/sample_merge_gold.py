@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 import numpy as np
+from src.ontodisco.paths import OUTPUT_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -208,7 +209,7 @@ def _type_labels(run: Path) -> dict[str, str]:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--run", default="output/pt_aneel_rag/checkpoints/run_1")
+    parser.add_argument("--run", default=str(OUTPUT_DIR / "pt_aneel_rag/checkpoints/run_1"))
     parser.add_argument("--config", default="configs/pt_aneel_rag.yaml",
                         help="embedding model, pooling, text form and default --min-cos")
     parser.add_argument("--triplets", help="triplets JSONL for example statements (optional)")

@@ -1,7 +1,7 @@
 """Regenerate the page fixtures used by tests/unit/test_regulatory_chunking.py.
 
 Each fixture is the *unmodified* pdftotext output (raw and -layout) of a few pages
-of a PDF in nos-fontes/, with the physical page numbers, so the tests run without
+of a PDF in data/raw/ (src.ontodisco.paths.RAW_DIR), with the physical page numbers, so the tests run without
 the PDFs or poppler:
 
     python tests/fixtures/aneel_chunks/make_fixtures.py
@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from scripts.pdf_to_corpus import pdf_pages  # noqa: E402
+from src.ontodisco.paths import RAW_DIR  # noqa: E402
+from src.ontodisco.paths import RAW_DIR  # noqa: E402
 
 # file -> pages and why they were picked
 PAGES = {
@@ -36,7 +38,7 @@ PAGES = {
 def main() -> int:
     out_dir = Path(__file__).parent
     for name, pages in PAGES.items():
-        path = ROOT / "nos-fontes" / name
+        path = RAW_DIR / name
         raw, layout = pdf_pages(path), pdf_pages(path, layout=True)
         data = {"arquivo": name, "paginas": [{"numero": p, "raw": raw[p - 1], "layout": layout[p - 1]}
                                              for p in pages]}

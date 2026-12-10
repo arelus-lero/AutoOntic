@@ -98,6 +98,7 @@ from src.ontodisco.entity_dedup import _parent_key
 from src.ontodisco.hierarchy_induction import TypeHierarchy
 from src.ontodisco.utils.dedup_base import ContrieverEmbedder, _parse_cluster_response, normalize_label
 from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -476,7 +477,7 @@ def main():
                          help="A pipeline run_<n> checkpoint dir holding type_dedup.pkl / "
                               "relation_dedup.pkl / hierarchy_induction.pkl, e.g. "
                               "output-2/mine/checkpoints/run_13 (unseeded gpt-oss MINE ontology).")
-    parser.add_argument("--essays", default="data/mine/essays.json")
+    parser.add_argument("--essays", default=str(DATA_DIR / "mine/essays.json"))
     parser.add_argument("--existing-triplets", default=None,
                          help="Path to an already-extracted triplets JSONL (e.g. "
                               "data/mine/triplets_gptoss_v2.jsonl, the EXACT triplets --ontology-dir "
@@ -486,7 +487,7 @@ def main():
                               "(entity type linking, relation linking, per-essay entity dedup) run. "
                               "This isolates per-essay-scoping + re-linking cost from the added "
                               "variance of a second, independent extraction pass.")
-    parser.add_argument("--output-dir", default="output/mine/ontology_linked_graphs")
+    parser.add_argument("--output-dir", default=str(OUTPUT_DIR / "mine/ontology_linked_graphs"))
     parser.add_argument("--model", default="Openai/Gpt-oss-120b")
     parser.add_argument("--base-url", default=os.environ.get("AIRI_BASE_URL",
                          "https://inference.airi.net:46783/v1"),

@@ -33,6 +33,7 @@ import time
 from pathlib import Path
 
 from scripts.seed_roots.wikidata_roots import get_children, print_tree
+from src.ontodisco.paths import OUTPUT_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -80,7 +81,7 @@ def expand_accepted_candidates(
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", default="output/seed_roots/wikidata_tree.json")
+    parser.add_argument("--input", default=str(OUTPUT_DIR / "seed_roots/wikidata_tree.json"))
     parser.add_argument("--children-per-node", type=int, default=10,
                          help="Max children kept per accepted candidate, ranked by subclass count.")
     parser.add_argument("--list-limit", type=int, default=30,
