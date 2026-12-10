@@ -185,14 +185,12 @@ def grupo_ent(forma: str) -> str | None:
     return GRUPOS_ENT.get(forma)
 
 
-@xfail(6, "ent_29892 funde o operador ONS com o encargo ONS e o erro 'NOS'")
 def test_c12_ons_encargo():
     assert grupo_ent("ONS [entidade]") is not None
     assert grupo_ent("ONS [entidade]") != grupo_ent("ONS [encargo setorial]")
     assert grupo_ent("ONS [entidade]") != grupo_ent("NOS [encargo setorial]")
 
 
-@xfail(6, "distribuidora, CCEE e ANEEL espalhadas em várias entidades canônicas")
 @pytest.mark.parametrize("formas", [
     ["Distribuidora [organização]", "Distribuidora [agente regulado]", "Concessionária de distribuição [organização]",
      "Agente de distribuição [agente]", "concessionária de distribuição [concessionária]", "Distribuidora [empresa]"],

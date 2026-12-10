@@ -132,6 +132,10 @@ class ConstraintConfig:
                                      # observed type. The caller passes the seed roots' type ids to
                                      # induce_constraints(ceiling_type_ids=...). "none": no ceiling.
     max_signatures_per_relation: int = 3
+    enforce: bool = False           # §4.2 step 6: after induction, mark (never drop) every triplet whose
+                                     # (subject_type, object_type) falls outside all HARD constraints of its
+                                     # relation with ``ontology_misaligned`` (validate_constraints). False
+                                     # keeps the pre-existing behaviour: constraints are only induced.
     min_secondary_support: int = 3  # coverage mode: a SECONDARY (residual) signature needs at least this
                                      # many triplets; below it the residual only counts in the total.
                                      # Run 6 with the seed-root ceiling: 436 HINT constraints rested on 1-2
@@ -815,3 +819,51 @@ def _log_constraint_summary(
 
 
 _GENERIC_REPORT_DESCENDANTS = 200
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+#  Enforcement (§4.2 step 6) — mark, never drop
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def validate_constraints(
+    triplets: list[dict],
+    type_vocab: "TypeDeduplicationResult",
+    relation_vocab: "RelationDeduplicationResult",
+    hierarchy: "TypeHierarchy",
+    constraints: list[RelationConstraint],
+    direction_by_relation: Optional[dict[str, dict[str, str]]] = None,
+) -> tuple[list[dict], dict]:
+    """Copy of ``triplets`` where each triple that contradicts the HARD constraints of its relation gets
+    ``ontology_misaligned: {"relation_id", "esperado": [[domain, range], ...]}``. A triple is aligned when,
+    after orienting it by relation_directions, its subject type descends from (or is) the domain and its
+    object type from the range of at least one HARD constraint. Relations without a HARD constraint, and
+    triples that do not resolve to ids, are left unmarked. Returns (triplets, stats)."""
+    hard: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for c in constraints:
+        if c.strength == ConstraintStrength.HARD:
+            hard[c.relation_id].append((c.domain_type_id, c.range_type_id))
+    memo: dict[str, set[str]] = {}
+
+    def anc(t: str) -> set[str]:
+        if t not in memo:
+            memo[t] = set(ancestor_path(t, hierarchy))
+        return memo[t]
+
+    out, stats = [], Counter()
+    for t in triplets:
+        t2 = dict(t)
+        rel = (t.get("relation") or "").strip()
+        rid = relation_vocab.surface_to_id.get(rel) or relation_vocab.surface_to_id.get(normalize_label(rel))
+        st = type_vocab.surface_to_id.get(normalize_label(t.get("subject_type") or ""))
+        ot = type_vocab.surface_to_id.get(normalize_label(t.get("object_type") or ""))
+        if rid in hard and st and ot:
+            stats["verificadas"] += 1
+            d = (direction_by_relation or {}).get(rid, {}).get(normalize_label(rel), "forward")
+            if d == "inverted":
+                st, ot = ot, st
+            if not any(dom in anc(st) and rng in anc(ot) for dom, rng in hard[rid]):
+                t2["ontology_misaligned"] = {"relation_id": rid, "esperado": [list(x) for x in hard[rid]]}
+                stats["desalinhadas"] += 1
+        out.append(t2)
+    stats["total"] = len(triplets)
+    return out, dict(stats)

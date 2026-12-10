@@ -391,6 +391,8 @@ def test_pipeline_canonicalization_flags(schema, rows, tmp_path, monkeypatch):
     source.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
     config = pipeline.PipelineConfig(input_path=str(source), output_dir=str(tmp_path))
     config.canonicalization = pipeline.CanonicalizationConfig(definitions=True, veto=True, qualificadores=True)
+    config.constraints.enforce = True  # §4.2 step 6 wiring
+    config.entity_canonicalization.seed_anchors_path = "configs/seeds/aneel_rag_pt_v2.yaml"
     monkeypatch.setenv(config.llm.api_key_env, "offline-test-only")
     llm = Mock()
     llm.prompts = {"relation_definition": "defina"}
@@ -410,3 +412,7 @@ def test_pipeline_canonicalization_flags(schema, rows, tmp_path, monkeypatch):
     # "dirigiu" / "foi dirigido por" are inverse forms: kept together, oriented by relation_directions
     assert json.loads((run / "relation_veto.json").read_text(encoding="utf-8")) == {"veto": [], "regencia": []}
     assert json.loads((run / "relation_definitions.json").read_text(encoding="utf-8"))["dirigiu"] == "d"
+    validated = [json.loads(x) for x in (run / "triplets_validated.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(validated) == len(rows)
+    assert json.loads((run / "constraints_enforce.json").read_text(encoding="utf-8"))["total"] == len(rows)
+    assert json.loads((run / "entity_anchors.json").read_text(encoding="utf-8")) == {}

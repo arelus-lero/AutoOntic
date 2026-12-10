@@ -229,6 +229,9 @@ class EntityCanonicalizationConfig:
     # (entity_dedup.entity_embedding_text). Calibrate before changing.
     embedding_text: str = "label_type"
     literals_bypass: bool = True       # typed values skip entity dedup (literals.is_literal_entity)
+    # §4.2 step 6: a seed file with an ``entidades:`` list (src/ontodisco/ancoras.py). Its anchored
+    # surface forms are moved into one canonical entity per anchor after entity dedup. None = off.
+    seed_anchors_path: Optional[str] = None
 
 
 @dataclass
@@ -716,6 +719,12 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
         )
         _save_checkpoint(run_dir, "entity_dedup", entity_vocab)
         (run_dir / "entity_dedup.progress.pkl").unlink(missing_ok=True)
+    if config.entity_canonicalization.seed_anchors_path:
+        from src.ontodisco.ancoras import aplicar_ancoras, carregar_ancoras
+        entity_vocab, anchor_log = aplicar_ancoras(
+            entity_vocab, carregar_ancoras(config.entity_canonicalization.seed_anchors_path))
+        (run_dir / "entity_anchors.json").write_text(
+            json.dumps(anchor_log, ensure_ascii=False, indent=1), encoding="utf-8")
     step_durations["entity_dedup"] = time.monotonic() - t0
     token_usage_by_step["entity_dedup"] = _diff_usage(usage0, llm_extractor.get_usage_snapshot())
 
@@ -776,6 +785,15 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
         _save_checkpoint(run_dir, "relation_directions", direction_by_relation)
         _save_checkpoint(run_dir, "constraints", constraints_result)
         _checkpoint_path(run_dir, "relation_directions_progress").unlink(missing_ok=True)
+    if config.constraints.enforce:
+        from src.ontodisco.constraints import validate_constraints
+        validated, enforce_stats = validate_constraints(
+            triplets, type_vocab, relation_vocab, hierarchy_result.hierarchy, constraints_result,
+            direction_by_relation)
+        with open(run_dir / "triplets_validated.jsonl", "w", encoding="utf-8") as f:
+            for row in validated:
+                f.write(json.dumps(row, ensure_ascii=False) + chr(10))
+        (run_dir / "constraints_enforce.json").write_text(json.dumps(enforce_stats), encoding="utf-8")
     step_durations["constraints"] = time.monotonic() - t0
     token_usage_by_step["constraints"] = _diff_usage(usage0, llm_extractor.get_usage_snapshot())
 

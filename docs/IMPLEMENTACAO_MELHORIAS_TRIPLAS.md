@@ -16,6 +16,7 @@ bate com o repositório.
 | 3 esquema normativo | 4 | feito | `extraction.mode: normativo`; cobertura de gatilhos nas janelas dev 46,8% (legacy) → 78,0%; 0% de qualificadores fora do vocabulário; C1 e C2 passam, C3 e C4 pendentes de decisão humana |
 | 4 vigência e versões | 3 | feito | Obra/Expressão no export (flag); 100% das ocorrências do piloto ligadas; C14 passa no teste, mas a fusão de entidades entre revisões continua (ver texto) |
 | 5 canonicalização sensível ao sentido normativo | 5 | feito (veto); definições medidas e deixadas desligadas | C7–C11 passam; run completo 3.856 → 4.011 relações; definições EDC não separam pares ruins de bons com mcontriever |
+| 6 restrições e semente | 6 | feito | C12 e C13 passam; 3,0% das triplas verificadas marcadas `ontology_misaligned` no run completo (nenhuma descartada) |
 
 ## Fase 0 — linha de base e suíte de regressão
 
@@ -309,6 +310,44 @@ não pioram) é o que decide se isso é aceitável. Sem gold, não dá para sabe
   Ela é barata, mas a amostra não mostra ganho. Se alguém quiser testar, a alternativa é usar as definições no prompt
   de verificação do cluster (`cluster_relations.txt`) em vez do embedding: o LLM lê a diferença que o encoder perde.
 
+## Fase 6 — restrições aplicadas e semente (§4.2, passo 6)
+
+- **`constraints.enforce`** (padrão `false`). `validate_constraints` (em `constraints.py`) roda depois da indução
+  e marca com `ontology_misaligned: {relation_id, esperado}` cada tripla cujo par (tipo do sujeito, tipo do objeto),
+  orientado por `relation_directions`, não desce de nenhum par domínio/imagem HARD da sua relação. Nenhuma tripla
+  é descartada. O resultado vai para `triplets_validated.jsonl` e `constraints_enforce.json` no run.
+- **`entity_canonicalization.seed_anchors_path`** (padrão `null`). `src/ontodisco/ancoras.py` lê a lista
+  `entidades:` da semente e, depois do `entity_dedup`, move para uma entidade por âncora
+  (`ent_ancora_<rótulo>`) toda forma "<nome> [<tipo>]" cujo nome é alias e cujo tipo passa nos filtros. O
+  log vai para `entity_anchors.json`. É determinístico e não usa LLM.
+- **`configs/seeds/aneel_rag_pt_v2.yaml`** estende `aneel_rag_pt.yaml` sem alterá-la. Acrescenta a classe "Campo
+  de dicionário de dados" (sob Informação, separada de Obrigação) e quatro âncoras: distribuidora, CCEE, ANEEL
+  e ONS. Todos os aliases foram conferidos no `entity_dedup` do run completo; a contagem fica em
+  `output/eval/fase6.json`. O único com 0 ocorrências é "distribuidoras", e é inofensivo.
+- `scripts/pt_eval/fase6_restricoes.py` reproduz as medidas e grava `grupos_entidades_v2.json`.
+
+**[Decisão] Âncora por nome + filtro de tipo, não por embedding.** O homônimo é o problema: "Distribuidora
+[valor padrão]", "Distribuidora [domínio de valores]" e "ONS [componente de custo]" são valores de tabela
+BDGD/PRORET. O filtro de tipo (permitidos: agente, organização, entidade…; excluídos: bdgd, valor, padrão,
+domínio, componente, custo, encargo…) separa esses casos sem LLM.
+
+**[Decisão] Permissionária fica fora da âncora distribuidora.** É outro regime contratual (permissão).
+
+**[Decisão] Marcar, não descartar.** A amostra (15 triplas marcadas do piloto, seed 6) mostra que a maioria é
+**lacuna da hierarquia**, não tripla errada. Exemplo: "CDR119 valoração 9,84 R$" foi marcada porque "código
+SISBASE" não está sob "Elemento de dado". Descartar perderia fatos corretos. A marca serve de fila de revisão da
+hierarquia.
+
+**Verificação (sem LLM):**
+- Âncoras, run completo:
+  - 45.091 → 45.085 entidades;
+  - formas ancoradas: distribuidora 75 (vindas de 12 grupos), ANEEL 33 (2), CCEE 17 (2), ONS 28 (1);
+  - o operador ONS foi separado de "ONS/NOS [encargo setorial]", que ficam em `ent_29892`.
+- C12 e C13 (três variantes) passam.
+- Enforce: no run completo, 17.969 triplas verificadas (com relação que tem restrição HARD) e 530 marcadas (2,95%);
+  no piloto, 4.495 verificadas e 153 marcadas (3,4%).
+- Custo: US$ 0.
+
 ## Métricas-proxy
 
 | Métrica | Linha de base (piloto) | Janelas dev, legacy | Janelas dev, fase 1 | Janelas dev, fase 2 | Janelas dev, fase 4 |
@@ -348,6 +387,8 @@ Estado após a Fase 0: 8 passam (C1-controle, C3-controle, N1, N2, N3, N4 × 3) 
 - Fonte da vigência: `status_vigencia` é "vigente" em todos os 153 documentos, inclusive revisões substituídas (Fase 3).
 - C3 e C4 (Fase 4): decidir se a saída do modo normativo está certa e o predicado pré-registrado é estreito demais,
   ou o contrário. Se o predicado mudar, a mudança deve ser versionada como um novo pré-registro, não como edição.
+- Fase 6: revisar as triplas `ontology_misaligned` como fila de lacunas da hierarquia (ex.: "código SISBASE" fora
+  de "Elemento de dado").
 - Fase 5: decidir se a separação fato × dever do veto ("deve verificar" × "verifica") é desejada; ela aumenta o número
   de relações em ~4% e precisa do gold para o critério 4.
 - Remissão a parágrafo irmão ("o § 6º", dentro do art. 96) não é capturada por `chunker.remissoes()` (Fase 2).
