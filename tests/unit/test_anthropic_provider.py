@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.ontodisco.paths import CONFIGS_DIR
 from src.ontodisco.core.pipeline import llm_client_kwargs, load_config
 from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
@@ -79,7 +80,7 @@ def test_refusal_raises():
 
 def test_pt_aneel_config_uses_claude(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    config = load_config("configs/pt_aneel/pt_aneel.yaml")
+    config = load_config(CONFIGS_DIR / "pt_aneel/pt_aneel.yaml")
     assert config.llm.provider == "claude_cli" and config.llm.model.startswith("claude-")
     kwargs = llm_client_kwargs(config)  # no key needed: the Claude CLI login is used
     assert kwargs["api_key"] is None and kwargs["provider"] == "claude_cli"
@@ -88,7 +89,7 @@ def test_pt_aneel_config_uses_claude(monkeypatch):
 def test_openai_still_requires_key(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     with pytest.raises(RuntimeError):
-        llm_client_kwargs(load_config("configs/pt_aneel/pt.yaml"))
+        llm_client_kwargs(load_config(CONFIGS_DIR / "pt_aneel/pt.yaml"))
 
 
 def test_real_client_construction():

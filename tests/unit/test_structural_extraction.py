@@ -6,6 +6,7 @@ import pytest
 
 from scripts.export import filter_grounded_triplets as flt
 from scripts.benchmarks.mine import extract_triplets as mine
+from src.ontodisco.paths import CONFIGS_DIR
 from src.ontodisco.chunking import to_corpus
 from src.ontodisco.chunking.schema import RegulatoryChunk
 from src.ontodisco.corpus import corpus_extraction as corpus
@@ -112,8 +113,8 @@ def test_cli_table_pack_chars(tmp_path):
     assert windows("--pack-chars", "6000") == 1  # no flag, no config: no separate limit
     assert windows("--pack-chars", "6000", "--table-pack-chars", "3000") == 2
     # pt_aneel_rag.yaml sets table_max_chars: 3000; pt.yaml sets nothing
-    assert windows("--pack-chars", "6000", "--config", "configs/pt_aneel/pt_aneel_rag.yaml") == 2
-    assert windows("--pack-chars", "6000", "--config", "configs/pt_aneel/pt.yaml") == 1
+    assert windows("--pack-chars", "6000", "--config", str(CONFIGS_DIR / "pt_aneel/pt_aneel_rag.yaml")) == 2
+    assert windows("--pack-chars", "6000", "--config", str(CONFIGS_DIR / "pt_aneel/pt.yaml")) == 1
 
 
 def test_cli_reads_jsonl_and_writes_corpus(tmp_path):

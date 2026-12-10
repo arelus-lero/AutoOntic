@@ -21,9 +21,9 @@ from pathlib import Path
 from src.ontodisco.normative.ancoras import _FORM, _fold, aplicar_ancoras, carregar_ancoras
 from src.ontodisco.hierarchy.constraints import ConstraintStrength, validate_constraints
 from src.ontodisco.core.pipeline import _merge_synthesized_types_into_vocab
-from src.ontodisco.paths import EVAL_DIR, processed, run_dir
+from src.ontodisco.paths import CONFIGS_DIR, EVAL_DIR, processed, run_dir
 
-SEED = Path("configs/seeds/aneel_rag_pt_v2.yaml")
+SEED = CONFIGS_DIR / "seeds/aneel_rag_pt_v2.yaml"
 FIX = Path("tests/fixtures/regressao")
 RUNS = {"run_completo": (run_dir("pt_aneel_rag") / "checkpoints/run_1", processed("pt_aneel_rag")),
         "piloto": (run_dir("pt_aneel_rag_pilot") / "checkpoints/run_1", processed("pilot"))}

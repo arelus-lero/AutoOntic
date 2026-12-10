@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 from scripts.export.aplicar_remissoes_triplas import aplicar
+from src.ontodisco.paths import CONFIGS_DIR
 from src.ontodisco.chunking.to_corpus import anexar_remissoes
 from src.ontodisco.core.pipeline import ProvenanceConfig, load_config
 
@@ -28,7 +29,7 @@ def test_offline_resolution_never_rewrites_subject_or_object():
 
 def test_flags_default_off_and_on_in_production_configs():
     assert ProvenanceConfig() == ProvenanceConfig(False, False, False, False)
-    for f in ("configs/pt_aneel/pt_aneel_rag.yaml", "configs/pt_aneel/pt_aneel_rag_pilot.yaml"):
+    for f in (CONFIGS_DIR / "pt_aneel/pt_aneel_rag.yaml", CONFIGS_DIR / "pt_aneel/pt_aneel_rag_pilot.yaml"):
         c = load_config(f)
         assert c.provenance.resolver_remissoes and c.provenance.obra_expressao
         assert not c.provenance.remissoes and c.extraction.mode == "legacy"

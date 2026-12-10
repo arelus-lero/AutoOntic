@@ -56,6 +56,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
+from src.ontodisco.paths import CONFIGS_DIR
 from src.ontodisco.core.pipeline import load_config
 from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
@@ -135,7 +136,7 @@ def main():
                               "tagged onto every triplet as source_ontology_id.")
     parser.add_argument("--ground-truth", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--config", default="configs/experiments/gpt_oss.yaml",
+    parser.add_argument("--config", default=str(CONFIGS_DIR / "experiments/gpt_oss.yaml"),
                          help="Pipeline YAML config to read the LLM client settings from "
                               "(model / api_key_env / base_url).")
     parser.add_argument("--max-workers", type=int, default=8,

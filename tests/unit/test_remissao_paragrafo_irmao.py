@@ -12,7 +12,7 @@ CTX = {"doc": "REN 1.000/2021", "artigo": "Art. 96"}
 
 
 def _texto(chunk_id):
-    for line in Path("tests/fixtures/regressao/chunks_casos.jsonl").read_text(encoding="utf-8").splitlines():
+    for line in (Path(__file__).resolve().parents[1] / "fixtures/regressao/chunks_casos.jsonl").read_text(encoding="utf-8").splitlines():
         c = json.loads(line)
         if c["chunk_id"] == chunk_id:
             return c["texto"]

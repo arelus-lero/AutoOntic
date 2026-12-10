@@ -27,6 +27,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+from src.ontodisco.paths import CONFIGS_DIR, REPO_ROOT
 from src.ontodisco.dedup.dedup_base import normalize_label
 
 
@@ -231,12 +232,12 @@ def load_jsonl(path: Path) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gold", default="tests/fixtures/pt_gold.json")
+    parser.add_argument("--gold", default=str(REPO_ROOT / "tests/fixtures/pt_gold.json"))
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--predictions", type=Path, help="Score this JSONL of predictions.")
     action.add_argument("--export-essays", type=Path, help="Write gold texts in MINE extractor input format.")
     parser.add_argument("--semantic", action="store_true", help="Add the LLM-judged matching pass.")
-    parser.add_argument("--config", default="configs/pt_aneel/pt.yaml", help="LLM settings for --semantic.")
+    parser.add_argument("--config", default=str(CONFIGS_DIR / "pt_aneel/pt.yaml"), help="LLM settings for --semantic.")
     args = parser.parse_args()
     gold = json.loads(Path(args.gold).read_text(encoding="utf-8"))
     if args.export_essays is not None:

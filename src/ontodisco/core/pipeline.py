@@ -93,6 +93,7 @@ from src.ontodisco.dedup.relation_dedup import (
 )
 from src.ontodisco.dedup.type_dedup import CanonicalType, TypeDeduplicationResult, deduplicate_types
 from src.ontodisco.metrics.quality_metrics import compute_metrics
+from src.ontodisco import paths
 from src.ontodisco.dedup.dedup_base import normalize_label
 from src.ontodisco.llm.llm_client import SCRIPT_STAGES, llm_client_kwargs, stage_model  # noqa: F401  (re-export)
 from src.ontodisco.llm.openai_utils import LLMTripletExtractor
@@ -243,8 +244,9 @@ class EntityCanonicalizationConfig:
 @dataclass
 class PipelineConfig:
     corpus_id: str = "my_corpus"
+    # Relative paths are resolved with paths.resolve() (repo root / AUTOONTIC_*_DIR), never the cwd.
     input_path: str = ""                     # JSONL file of raw triplets
-    output_dir: str = "./output"
+    output_dir: str = ""                     # "" = output/runs/<corpus_id> (paths.run_dir)
     include_qualifiers: bool = True           # fold each triplet's qualifiers into the ONTOLOGY, not just
                                                # the graph: qualifier object_types enter T*, qualifier
                                                # predicates enter R*, qualifier (object, object_type)
@@ -282,7 +284,7 @@ def load_config(path: str | Path) -> PipelineConfig:
     return PipelineConfig(
         corpus_id=raw.get("corpus_id", PipelineConfig.corpus_id),
         input_path=raw.get("input_path", ""),
-        output_dir=raw.get("output_dir", "./output"),
+        output_dir=raw.get("output_dir", PipelineConfig.output_dir),
         include_qualifiers=raw.get("include_qualifiers", PipelineConfig.include_qualifiers),
         language=raw.get("language", PipelineConfig.language),
         llm=_from_dict(LLMConfig, raw.get("llm", {})),
@@ -517,8 +519,14 @@ class OntoDiscoResult:
     direction_by_relation: Optional[dict[str, dict[str, str]]] = None
 
 
+def resolve_output_dir(config: PipelineConfig) -> Path:
+    """Where this config's runs live: ``output_dir`` via paths.resolve(), or
+    ``output/runs/<corpus_id>`` when the config leaves it empty."""
+    return paths.resolve(config.output_dir) if config.output_dir else paths.run_dir(config.corpus_id)
+
+
 def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoResult:
-    output_dir = Path(config.output_dir)
+    output_dir = resolve_output_dir(config)
     output_dir.mkdir(parents=True, exist_ok=True)
     run_dir = _resolve_run_dir(output_dir, resume=resume)
     if resume:
@@ -540,7 +548,7 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
             logger.info("Step %s uses model %s (llm.stage_models)", stage, model)
         return extractors[model]
 
-    triplets = load_triplets(config.input_path)
+    triplets = load_triplets(paths.resolve(config.input_path))
     step_durations: dict[str, float] = {}
     token_usage_by_step: dict[str, dict] = {}
 
@@ -552,7 +560,7 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
                 "entry/entries already present in hierarchy.seed_roots",
                 len(config.hierarchy.seed_roots),
             )
-        config.hierarchy.seed_roots = load_seed_roots(config.hierarchy.seed_roots_path)
+        config.hierarchy.seed_roots = load_seed_roots(paths.resolve(config.hierarchy.seed_roots_path))
         logger.info(
             "Loaded %d top-level seed root(s) from %s",
             len(config.hierarchy.seed_roots), config.hierarchy.seed_roots_path,
@@ -728,7 +736,7 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
     if config.entity_canonicalization.seed_anchors_path:
         from src.ontodisco.normative.ancoras import aplicar_ancoras, carregar_ancoras
         entity_vocab, anchor_log = aplicar_ancoras(
-            entity_vocab, carregar_ancoras(config.entity_canonicalization.seed_anchors_path))
+            entity_vocab, carregar_ancoras(paths.resolve(config.entity_canonicalization.seed_anchors_path)))
         (run_dir / "entity_anchors.json").write_text(
             json.dumps(anchor_log, ensure_ascii=False, indent=1), encoding="utf-8")
     step_durations["entity_dedup"] = time.monotonic() - t0

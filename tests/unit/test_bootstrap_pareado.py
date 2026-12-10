@@ -4,6 +4,7 @@ import json
 
 from scripts.eval import bootstrap_pareado as bp
 from scripts.eval.amostra_dispositivos import amostrar, vigentes
+from src.ontodisco.paths import CONFIGS_DIR
 
 # SINTÉTICO: not annotated text, only exercises the arithmetic.
 GOLD = [{"dispositivo": f"d{i}", "estrato": "REN/texto" if i < 4 else "PRORET/texto", "sintetico": True,
@@ -27,7 +28,7 @@ def test_contar_and_bootstrap_detect_qualifier_gain():
 
 def test_criteria_are_never_passed_without_data(tmp_path):
     import yaml
-    crit = yaml.safe_load(open("configs/eval/criterio_ganho_v1.yaml", encoding="utf-8"))
+    crit = yaml.safe_load(open(CONFIGS_DIR / "eval/criterio_ganho_v1.yaml", encoding="utf-8"))
     res = bp.bootstrap(bp.contar(GOLD, []), bp.contar(GOLD, [_pred(i, True) for i in range(8)]), 100, 1, 0.95)
     out = {c["id"]: c["passa"] for c in bp.avaliar(crit, res, 1.0, None, None)}
     assert out == {1: True, 2: "nao_avaliado", 3: True, 4: "nao_avaliado", 5: "nao_avaliado"}

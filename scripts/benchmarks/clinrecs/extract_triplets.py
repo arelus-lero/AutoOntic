@@ -53,7 +53,7 @@ from pathlib import Path
 
 from src.ontodisco.core.pipeline import load_config
 from src.ontodisco.llm.openai_utils import LLMTripletExtractor
-from src.ontodisco.paths import DATA_DIR
+from src.ontodisco.paths import CONFIGS_DIR, DATA_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -130,7 +130,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", default=str(DATA_DIR / "clinrecs_chunked_converted.jsonl"))
     parser.add_argument("--output", default=str(DATA_DIR / "clinrecs_triplets.jsonl"))
-    parser.add_argument("--config", default="configs/experiments/clinrecs_config.yaml",
+    parser.add_argument("--config", default=str(CONFIGS_DIR / "experiments/clinrecs_config.yaml"),
                          help="Pipeline YAML config to read the LLM client settings from "
                               "(model / api_key_env / base_url / proxy_key_env).")
     parser.add_argument("--max-workers", type=int, default=2)

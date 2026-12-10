@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from src.ontodisco.paths import CONFIGS_DIR
 from src.ontodisco.chunking.gatilhos import attribute, qualifier_kinds
 from src.ontodisco.chunking.triplas import fold
 
@@ -240,7 +241,7 @@ def test_n4_revogacoes_ren1000(revogada):
 
 def _distribuidora(t: dict) -> bool:
     from src.ontodisco.normative.ancoras import _matcher, carregar_ancoras
-    match = _matcher(carregar_ancoras("configs/seeds/aneel_rag_pt_v2.yaml"))
+    match = _matcher(carregar_ancoras(CONFIGS_DIR / "seeds/aneel_rag_pt_v2.yaml"))
     a = match(f"{t['subject']} [{t.get('subject_type') or 'agente'}]")
     return bool(a) and a["rotulo"] == "distribuidora"
 
@@ -301,7 +302,7 @@ def test_c4_v2_exige_as_duas_triplas():
 
 def test_pre_registro_v1_intacto():
     import hashlib
-    raw = Path("configs/eval/criterio_ganho_v1.yaml").read_bytes().replace(b"\r\n", b"\n")
+    raw = (CONFIGS_DIR / "eval/criterio_ganho_v1.yaml").read_bytes().replace(b"\r\n", b"\n")
     assert hashlib.sha256(raw).hexdigest() == V1_SHA256
 
 

@@ -29,7 +29,7 @@ import argparse
 import logging
 
 from src.ontodisco.core.pipeline import load_config, run_pipeline
-from src.ontodisco.paths import DATA_DIR, RUNS_DIR
+from src.ontodisco.paths import CONFIGS_DIR, DATA_DIR, RUNS_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default="configs/experiments/gpt_oss.yaml")
+    parser.add_argument("--config", default=str(CONFIGS_DIR / "experiments/gpt_oss.yaml"))
     parser.add_argument("--input", default=str(DATA_DIR / "mine/triplets.jsonl"))
     parser.add_argument("--output-dir", default=str(RUNS_DIR / "mine"))
     parser.add_argument("--corpus-id", default="mine_benchmark")

@@ -24,7 +24,7 @@ import json
 import logging
 
 from src.ontodisco.corpus.corpus_extraction import Document, add_extraction_options, run_driver, windows_from_json
-from src.ontodisco.paths import DATA_DIR
+from src.ontodisco.paths import CONFIGS_DIR, DATA_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -41,7 +41,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--essays", default=str(DATA_DIR / "mine/essays.json"))
     parser.add_argument("--output", default=str(DATA_DIR / "mine/triplets.jsonl"))
-    parser.add_argument("--config", default="configs/experiments/gpt_oss.yaml",
+    parser.add_argument("--config", default=str(CONFIGS_DIR / "experiments/gpt_oss.yaml"),
                          help="Pipeline YAML config to read the LLM client settings from "
                               "(model / api_key_env / base_url / language / extraction).")
     add_extraction_options(parser)

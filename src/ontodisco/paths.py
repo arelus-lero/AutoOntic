@@ -24,6 +24,11 @@ Constant              Env override               Contents
 
 Sidecar files (``<x>.raw.jsonl.state.sqlite3``, ``<x>.jsonl.groundedness-cache.jsonl``,
 ``<x>.rejected.jsonl``) are resume state and stay next to the JSONL they belong to.
+
+**One rule for relative paths** (YAML configs, CLI defaults, the webapp): pass them through
+:func:`resolve`. A path starting with ``data/``, ``output/``, ``logs/`` or ``.cache/`` is anchored
+at that root, so the env overrides above move it too; any other relative path (``configs/...``,
+``resources/...``, ``tests/...``) is anchored at the repository root. Never at the cwd.
 """
 from __future__ import annotations
 
@@ -51,6 +56,47 @@ ANNOTATION_DIR = DATA_DIR / "annotation"
 RUNS_DIR = OUTPUT_DIR / "runs"
 EVAL_DIR = OUTPUT_DIR / "eval"
 AUDIT_DIR = OUTPUT_DIR / "audit"
+
+
+_ANCHORED_ROOTS = {"data": lambda: DATA_DIR, "output": lambda: OUTPUT_DIR,
+                   "logs": lambda: LOG_DIR, ".cache": lambda: CACHE_DIR}
+
+
+def resolve(path: str | Path) -> Path:
+    """Resolve a repository path the same way from any cwd (see the module docstring).
+
+    Absolute paths (and ``~``) are returned as given. ``data/x`` -> ``DATA_DIR/x``,
+    ``output/x`` -> ``OUTPUT_DIR/x``, ``logs/x`` -> ``LOG_DIR/x``, ``.cache/x`` -> ``CACHE_DIR/x``;
+    anything else relative -> ``REPO_ROOT/<path>``. A leading ``./`` is ignored.
+    """
+    p = Path(path).expanduser()
+    if p.is_absolute():
+        return p
+    parts = p.parts
+    if not parts:
+        return REPO_ROOT
+    root = _ANCHORED_ROOTS.get(parts[0])
+    return root().joinpath(*parts[1:]) if root else REPO_ROOT.joinpath(*parts)
+
+
+def config(name: str | Path) -> Path:
+    """``configs/<name>``, e.g. ``config("pt_aneel/pt.yaml")``."""
+    return CONFIGS_DIR / name
+
+
+def audit_dir(corpus: str) -> Path:
+    """``output/audit/<corpus>``: chunking/extraction audit reports of one corpus."""
+    return AUDIT_DIR / corpus
+
+
+def log_file(scope: str, name: str) -> Path:
+    """``logs/<scope>/<name>.log`` (``scope`` = corpus or activity, e.g. ``pilot``, ``eval``)."""
+    return LOG_DIR / scope / (name if name.endswith(".log") else f"{name}.log")
+
+
+def raw(corpus: str, name: str = "") -> Path:
+    """``data/raw/<corpus>/<name>``: source documents or downloaded datasets of one corpus."""
+    return RAW_DIR / corpus / name
 
 
 def interim(corpus: str, name: str = "") -> Path:

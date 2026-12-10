@@ -157,10 +157,10 @@ def export(triplets, type_vocab, relation_vocab, entity_vocab, out_path: Path,
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--triplets", required=True, help="raw extraction JSONL the run was built from")
-    p.add_argument("--output-dir", default="output/runs/musique",
-                   help="pipeline output_dir holding checkpoints/ (NOTE: output/ and output/runs/mine/ "
-                        "number runs INDEPENDENTLY -- run_13 exists under both and they are "
-                        "different runs)")
+    p.add_argument("--output-dir", required=True,
+                   help="pipeline output_dir holding checkpoints/, e.g. output/runs/pt_aneel (NOTE: "
+                        "each output_dir numbers its runs INDEPENDENTLY -- run_1 of two families "
+                        "are different runs)")
     p.add_argument("--run", type=int, default=None, help="run number (default: most recent)")
     p.add_argument("--output", default=None, help="destination JSONL (default: <run_dir>/refined_triplets.jsonl)")
     p.add_argument("--only-resolved", action="store_true",

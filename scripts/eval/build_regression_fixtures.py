@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 import yaml
-from src.ontodisco.paths import interim, processed, run_dir
+from src.ontodisco.paths import CONFIGS_DIR, interim, processed, run_dir
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests/fixtures/regressao"
@@ -29,7 +29,7 @@ TRIPLES = processed("pilot")
 CHUNKS = interim("pilot", "chunks.jsonl")
 CKPT = run_dir("pt_aneel_rag") / "checkpoints/run_1"
 CKPT_PILOT = run_dir("pt_aneel_rag_pilot") / "checkpoints/run_1"
-DEV = ROOT / "configs/eval/janelas_dev.yaml"
+DEV = CONFIGS_DIR / "eval/janelas_dev.yaml"
 
 # lines of data/pilot/triplets.jsonl cited by the report (§1.2, §1.3)
 CITED = [13, 52, 507, 3876, 17106, 17107, 17108, 17814, 17904, 17951, 18076, 18456, 18490, 18541,

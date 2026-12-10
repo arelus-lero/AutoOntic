@@ -18,6 +18,7 @@ from pathlib import Path
 
 import yaml
 
+from src.ontodisco.paths import CONFIGS_DIR
 from src.ontodisco.corpus import pdf_to_corpus as conv
 from src.ontodisco.chunking.extract import count_tokens
 from src.ontodisco.core.text_chunk import iter_chunks
@@ -46,7 +47,7 @@ def baseline_chunks(input_dir: Path, max_chars: int, overlap: int) -> list[dict]
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--input", required=True)
-    parser.add_argument("--config", default="configs/pt_aneel/pt_aneel.yaml")
+    parser.add_argument("--config", default=str(CONFIGS_DIR / "pt_aneel/pt_aneel.yaml"))
     parser.add_argument("--output", required=True)
     args = parser.parse_args(argv)
     extraction = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))["extraction"]

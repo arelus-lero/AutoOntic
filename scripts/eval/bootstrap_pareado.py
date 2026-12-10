@@ -28,7 +28,7 @@ import yaml
 
 from src.ontodisco.dedup.dedup_base import normalize_label
 from src.ontodisco.normative.veto_canonico import canonizar_qualificador
-from src.ontodisco.paths import EVAL_DIR
+from src.ontodisco.paths import CONFIGS_DIR, EVAL_DIR
 
 QUAL_TIPOS = {"prazo", "condição", "exceção"}
 
@@ -161,7 +161,7 @@ def main(argv=None) -> int:
     ap.add_argument("--gold", required=True)
     ap.add_argument("--legacy", required=True)
     ap.add_argument("--novo", required=True)
-    ap.add_argument("--criterio", default="configs/eval/criterio_ganho_v2.yaml")  # D03/D10
+    ap.add_argument("--criterio", default=str(CONFIGS_DIR / "eval/criterio_ganho_v2.yaml"))  # D03/D10
     ap.add_argument("--mapa", help="JSON surface form -> canonical label, applied to both sides")
     ap.add_argument("--custo-legacy", type=float)
     ap.add_argument("--custo-novo", type=float)

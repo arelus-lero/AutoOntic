@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import logging
 
+from src.ontodisco.paths import CONFIGS_DIR
 from src.ontodisco.core.pipeline import load_config, run_pipeline
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -35,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default="configs/experiments/gpt_oss.yaml")
+    parser.add_argument("--config", default=str(CONFIGS_DIR / "experiments/gpt_oss.yaml"))
     parser.add_argument("--input", required=True)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--corpus-id", default="text2kgbench")

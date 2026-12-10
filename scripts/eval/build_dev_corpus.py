@@ -16,6 +16,7 @@ from pathlib import Path
 
 import yaml
 
+from src.ontodisco.paths import CONFIGS_DIR
 from src.ontodisco.chunking.schema import RegulatoryChunk
 from src.ontodisco.chunking.to_corpus import build_document
 
@@ -43,7 +44,7 @@ def build(dev_yaml: Path, markers: bool, pack: int = 6000, table_pack: int = 300
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--janelas", type=Path, default=Path("configs/eval/janelas_dev.yaml"))
+    ap.add_argument("--janelas", type=Path, default=CONFIGS_DIR / "eval/janelas_dev.yaml")
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--marcadores", action="store_true")
     ap.add_argument("--remissoes", action="store_true")

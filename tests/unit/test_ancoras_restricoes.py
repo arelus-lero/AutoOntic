@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+from src.ontodisco.paths import CONFIGS_DIR
 from src.ontodisco.normative.ancoras import aplicar_ancoras, carregar_ancoras
 from src.ontodisco.hierarchy.constraints import ConstraintConfig, ConstraintStrength, RelationConstraint, validate_constraints
 from src.ontodisco.dedup.entity_dedup import CanonicalEntity, EntityDeduplicationResult
@@ -34,9 +35,9 @@ def test_anchor_separates_operator_from_charge_and_merges_spread_forms():
 
 
 def test_seed_v2_loads_anchors_and_keeps_hierarchy_loader_working():
-    anc = carregar_ancoras("configs/seeds/aneel_rag_pt_v2.yaml")
+    anc = carregar_ancoras(CONFIGS_DIR / "seeds/aneel_rag_pt_v2.yaml")
     assert [a["rotulo"] for a in anc] == ["distribuidora", "CCEE", "ANEEL", "ONS"]
-    assert load_seed_roots("configs/seeds/aneel_rag_pt_v2.yaml")
+    assert load_seed_roots(CONFIGS_DIR / "seeds/aneel_rag_pt_v2.yaml")
     assert EntityCanonicalizationConfig().seed_anchors_path is None
 
 

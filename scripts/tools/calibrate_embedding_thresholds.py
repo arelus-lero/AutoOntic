@@ -36,6 +36,7 @@ from pathlib import Path
 
 import numpy as np
 
+from src.ontodisco.paths import CONFIGS_DIR, REPO_ROOT
 from src.ontodisco.dedup.entity_dedup import (
     ENTITY_EMBEDDING_TEXTS,
     _make_compound,
@@ -46,7 +47,7 @@ from src.ontodisco.dedup.entity_dedup import (
 from src.ontodisco.core.pipeline import load_config
 from src.ontodisco.dedup.dedup_base import ContrieverEmbedder, cluster_hdbscan, normalize_label
 
-DEFAULT_PROBE = Path("tests/fixtures/pt_embedding_probe.json")
+DEFAULT_PROBE = REPO_ROOT / "tests/fixtures/pt_embedding_probe.json"
 TRACKS = ("relations", "types", "entities")
 GRID = tuple(i / 100 for i in range(50, 100))
 # Always compared for the entities track (baseline midpoints + current F1 pick).
@@ -235,7 +236,7 @@ def run_probe(probe, embedder, batch_size):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default="configs/pt_aneel/pt.yaml")
+    parser.add_argument("--config", default=str(CONFIGS_DIR / "pt_aneel/pt.yaml"))
     parser.add_argument("--probe", default=str(DEFAULT_PROBE))
     parser.add_argument(
         "--model", nargs="+", default=None,
