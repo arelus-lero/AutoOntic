@@ -85,6 +85,7 @@ from src.ontodisco.hierarchy_induction import (
     flat_hierarchy_result,
     induce_hierarchy,
 )
+from src.ontodisco.veto_canonico import canonizar_qualificadores
 from src.ontodisco.relation_dedup import (
     RelationDeduplicationResult,
     deduplicate_relations,
@@ -200,6 +201,19 @@ class RelationCanonicalizationConfig:
 
 
 @dataclass
+class CanonicalizationConfig:
+    """§4.2 step 5 (docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md). All off: legacy behaviour.
+    definitions: embed each relation form with an LLM definition (EDC) before clustering.
+    veto: deterministic split of canonical relations that mix modality, polarity or direction
+          (src/ontodisco/veto_canonico.py), then the regência join; applied after relation_dedup.
+    qualificadores: map free qualifier labels to the closed vocabulary of the normative schema;
+          the extracted label is kept in qualifier["relation_original"]."""
+    definitions: bool = False
+    veto: bool = False
+    qualificadores: bool = False
+
+
+@dataclass
 class EntityCanonicalizationConfig:
     similarity_threshold: float = 0.85
     max_merge_rounds: int = 5
@@ -236,6 +250,7 @@ class PipelineConfig:
     provenance: ProvenanceConfig = field(default_factory=ProvenanceConfig)
     type_canonicalization: TypeCanonicalizationConfig = field(default_factory=TypeCanonicalizationConfig)
     relation_canonicalization: RelationCanonicalizationConfig = field(default_factory=RelationCanonicalizationConfig)
+    canonicalization: CanonicalizationConfig = field(default_factory=CanonicalizationConfig)
     hierarchy: HierarchyConfig = field(default_factory=HierarchyConfig)
     entity_canonicalization: EntityCanonicalizationConfig = field(default_factory=EntityCanonicalizationConfig)
     constraints: ConstraintConfig = field(default_factory=ConstraintConfig)
@@ -267,6 +282,7 @@ def load_config(path: str | Path) -> PipelineConfig:
         provenance=_from_dict(ProvenanceConfig, raw.get("provenance", {})),
         type_canonicalization=_from_dict(TypeCanonicalizationConfig, raw.get("type_canonicalization", {})),
         relation_canonicalization=_from_dict(RelationCanonicalizationConfig, raw.get("relation_canonicalization", {})),
+        canonicalization=_from_dict(CanonicalizationConfig, raw.get("canonicalization", {})),
         hierarchy=_from_dict(HierarchyConfig, raw.get("hierarchy", {})),
         entity_canonicalization=_from_dict(EntityCanonicalizationConfig, raw.get("entity_canonicalization", {})),
         constraints=_from_dict(ConstraintConfig, raw.get("constraints", {})),
@@ -539,10 +555,20 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
     t0 = time.monotonic()
     llm_extractor = _stage_llm("relation_dedup")
     usage0 = llm_extractor.get_usage_snapshot()
+    if config.canonicalization.qualificadores:
+        triplets = canonizar_qualificadores(triplets)
     if resume and _has_checkpoint(run_dir, "relation_dedup"):
         relation_vocab = _load_checkpoint(run_dir, "relation_dedup")
     else:
         logger.info("=== Step: Relation Canonicalization ===")
+        definitions = None
+        if config.canonicalization.definitions:
+            from src.ontodisco.definicoes import gerar_definicoes, tipos_por_relacao
+            from src.ontodisco.relation_dedup import collect_relation_surface_forms
+
+            forms = collect_relation_surface_forms(triplets, include_qualifiers=config.include_qualifiers)
+            definitions = gerar_definicoes(forms, tipos_por_relacao(triplets), llm_extractor,
+                                           cache_path=run_dir / "relation_definitions.json")
         relation_vocab = deduplicate_relations(
             triplets=triplets,
             llm_extractor=llm_extractor,
@@ -558,8 +584,16 @@ def run_pipeline(config: PipelineConfig, *, resume: bool = False) -> OntoDiscoRe
             max_cluster_size=config.relation_canonicalization.max_cluster_size,
             language=config.language,
             include_qualifiers=config.include_qualifiers,
+            definitions=definitions,
         )
         _save_checkpoint(run_dir, "relation_dedup", relation_vocab)
+    if config.canonicalization.veto:
+        # deterministic: recomputed on resume instead of checkpointed, so the raw dedup stays comparable
+        from src.ontodisco.veto_canonico import canonicalizar_relacoes
+
+        relation_vocab, veto_log = canonicalizar_relacoes(relation_vocab)
+        (run_dir / "relation_veto.json").write_text(json.dumps(veto_log, ensure_ascii=False, indent=0),
+                                                     encoding="utf-8")
     step_durations["relation_dedup"] = time.monotonic() - t0
     token_usage_by_step["relation_dedup"] = _diff_usage(usage0, llm_extractor.get_usage_snapshot())
 

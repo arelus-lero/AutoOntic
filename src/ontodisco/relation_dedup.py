@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from src.ontodisco.definicoes import texto_embedding
 from src.ontodisco.utils.dedup_base import (
     CanonicalItem,
     ContrieverEmbedder,
@@ -115,6 +116,7 @@ def deduplicate_relations(
     max_cluster_size: int = 40,
     language: str | None = None,
     include_qualifiers: bool = True,
+    definitions: Optional[dict] = None,
 ) -> RelationDeduplicationResult:
     """
     Full relation name deduplication.
@@ -142,6 +144,9 @@ def deduplicate_relations(
         max_cluster_size:     Size cap before a cluster is split into
                               sub-batches + stitched back together (see
                               dedup_base.verify_clusters_with_llm).
+        definitions:          Optional {surface form: definition} (EDC, §4.2 step 5):
+                              each label is embedded as "<label>: <definition>".
+                              None keeps the legacy bare-label embedding.
 
     Returns:
         RelationDeduplicationResult with canonical entities and mappings.
@@ -220,6 +225,7 @@ def deduplicate_relations(
         max_workers=max_parallel_workers,
         max_cluster_size=max_cluster_size,
         language=language,
+        **({"embedding_text_fn": texto_embedding(definitions)} if definitions else {}),
     )
 
     logger.info(

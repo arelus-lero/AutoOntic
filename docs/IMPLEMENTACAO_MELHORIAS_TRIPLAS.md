@@ -15,6 +15,7 @@ bate com o repositório.
 | 2 remissões | 2 | feito | C5 passa; referências nuas nas janelas dev: 73 → 23; 2.061 triplas `remete a` no piloto |
 | 3 esquema normativo | 4 | feito | `extraction.mode: normativo`; cobertura de gatilhos nas janelas dev 46,8% (legacy) → 78,0%; 0% de qualificadores fora do vocabulário; C1 e C2 passam, C3 e C4 pendentes de decisão humana |
 | 4 vigência e versões | 3 | feito | Obra/Expressão no export (flag); 100% das ocorrências do piloto ligadas; C14 passa no teste, mas a fusão de entidades entre revisões continua (ver texto) |
+| 5 canonicalização sensível ao sentido normativo | 5 | feito (veto); definições medidas e deixadas desligadas | C7–C11 passam; run completo 3.856 → 4.011 relações; definições EDC não separam pares ruins de bons com mcontriever |
 
 ## Fase 0 — linha de base e suíte de regressão
 
@@ -233,6 +234,81 @@ reparo, com custo, por um fato que de resto está certo. A canonicalização dos
 - Leitura informal de 12 qualificadores "condição" (seed 11): uns 10 são condições de fato; 2 são finalidade ou
   contexto ("equipamento com objetivo de permitir manobras"). Não é uma medida de precisão.
 
+## Fase 5 — canonicalização sensível ao sentido normativo (§4.2, passo 5)
+
+Três peças, cada uma atrás de uma flag em `canonicalization` (todas desligadas por padrão):
+
+- **`veto` — `src/ontodisco/veto_canonico.py`, sem LLM.** `compativel(a, b)` proíbe que duas formas de relação
+  dividam o mesmo grupo canônico quando diferem em:
+  - polaridade e extremos: com/sem, mínimo/máximo, inferior/superior, acima/abaixo… e negação oracional ("não
+    pode", "é vedado"; "perdas não técnicas" é termo, não negação);
+  - modalidade: obrigação × permissão × proibição × atributo (campo "obrigatório") × nenhuma;
+  - direção: forma nua de adjetivo ou particípio × a mesma forma + "por" ("responsável" × "responsável por").
+  `aplicar_veto` divide cada grupo em subgrupos compatíveis par a par; o id fica com a forma mais frequente.
+  `unir_regencia` junta grupos que só diferem por uma preposição de regência final de verbo modal ("deve
+  atender" / "deve atender a"). O pipeline aplica isso depois de `relation_dedup` e grava
+  `relation_veto.json` no run. O checkpoint de `relation_dedup` continua sendo o bruto.
+- **`qualificadores`:** os rótulos livres de qualificador passam pelo vocabulário fechado da Fase 4 antes da
+  deduplicação; o rótulo extraído fica em `relation_original`.
+- **`definitions` — `src/ontodisco/definicoes.py`, EDC.** Uma definição por forma de relação, com
+  `prompts/pt/relation_definition.txt` e o modelo da etapa `relation_dedup`, em lotes, com cache em
+  `relation_definitions.json`. `deduplicate_relations(definitions=…)` embute "forma: definição" via
+  `embedding_text_fn`.
+- `scripts/pt_eval/fase5_canonicalizacao.py` reproduz todas as medidas abaixo; `grupos_relacoes_v2.json` (fixture
+  de regressão) sai dele.
+
+**[Decisão] Ativa × passiva não é vetada.** A primeira versão do veto separava "deve atender a" de "deve ser
+atendida por". O teste do pipeline mostrou o conflito: a etapa `relation_directions` já mantém formas inversas
+numa relação e orienta cada ocorrência, e no piloto ela marcou "deve ser atendida por" como `inverted`. O veto de
+direção ficou só para adjetivo ou particípio nu × "+ por". Nesse caso o classificador errou: marcou "responsável"
+como `forward` ao lado de "responsável por".
+
+**[Decisão] A modalidade separa fato de dever.** "deve verificar" e "verifica" não ficam no mesmo grupo. É a
+leitura normativa do relatório, mas aumenta o número de relações. O critério 4 do pré-registro (duplicatas perdidas
+não pioram) é o que decide se isso é aceitável. Sem gold, não dá para saber agora.
+
+**[Decisão] O rótulo legado "modalidade" não conta como mapeado.** No piloto ele é a modalidade tarifária da BDGD
+(objetos "COM", "CA", 762 de 780), homônimo da modalidade deôntica.
+
+**Verificação (sem LLM, sobre os checkpoints de dezembro):**
+- Run completo:
+  - 3.856 → 4.011 relações canônicas;
+  - 278 formas separadas, em 152 grupos: modalidade 229, polaridade 40, direção 9;
+  - 9 uniões por regência.
+- Piloto:
+  - 1.861 → 1.906 relações;
+  - 83 formas separadas, em 47 grupos;
+  - 2 uniões.
+- C7, C8, C9 (as duas variantes), C10 e C11 passam. N1–N4 continuam passando.
+- Amostra manual de 30 grupos separados (seed 31): 25 aceitáveis e 5 questionáveis. Três destas foram corrigidas
+  depois da amostra: passiva + "por", e "responsável por" tratado como dever. Restam dois casos de negação expressa de
+  outro jeito ("sem representação" × "não possui"; "se não houver" × "ausência de"), separados sem necessidade.
+- Rótulos de qualificador das triplas legacy do piloto: 13.474 ocorrências em 614 rótulos. 2.837 (21,1%) caem no
+  vocabulário, sem contar o homônimo "modalidade": base normativa 1.193, condição 981, prazo 291, destinatário 221,
+  exceção 102, início do prazo 45, vigência início 4. O resto é atributo de tabela ("grupo", "tipo", "unidade",
+  "tamanho máximo"), que não é qualificador normativo e não deve ser forçado ao vocabulário. Regras recusadas depois
+  de conferir os rótulos reais:
+  - "redação dada por" aponta o ato que altera, o inverso de "nova redação de";
+  - "período de referência", "duração" e "condição de operação" são descritivos.
+
+**Verificação das definições (EDC), com LLM, numa amostra:**
+- 357 formas: as dos grupos citados e mais 300 sorteadas do piloto (seed 20261209). Haiku 5.5, 26.216 / 49.337
+  tokens, US$ 0,03.
+- Cosseno do mcontriever, forma nua × "forma: definição":
+  - 6 pares que deveriam ficar separados: média 0,835 → 0,787;
+  - 5 pares que deveriam ficar juntos: 0,871 → 0,733.
+- **As definições afastam todos os pares, não separam os ruins dos bons.** Os pares de polaridade continuam acima de
+  0,9 mesmo com definição. Com o limiar do run (0,90), 2 pares ruins continuam acima dele (era 2), e os pares bons
+  caem de 2 para 0.
+- As definições em si são boas e explícitas, por exemplo: "permissão sem exigência de comunicação, oposta à versão com
+  aviso". Quem não as aproveita é o embedding.
+- Conclusão: com este encoder, `definitions` não substitui o veto, e a flag fica desligada.
+- **[Divergência]** O relatório recomenda EDC para desfazer merges de polaridade oposta. Neste corpus e com o
+  mcontriever, o efeito medido não sustenta isso.
+- Não peço a rodada das definições no piloto inteiro (US$ 0,03 por 357 formas; ~1.900 formas daria ~US$ 0,20).
+  Ela é barata, mas a amostra não mostra ganho. Se alguém quiser testar, a alternativa é usar as definições no prompt
+  de verificação do cluster (`cluster_relations.txt`) em vez do embedding: o LLM lê a diferença que o encoder perde.
+
 ## Métricas-proxy
 
 | Métrica | Linha de base (piloto) | Janelas dev, legacy | Janelas dev, fase 1 | Janelas dev, fase 2 | Janelas dev, fase 4 |
@@ -259,6 +335,7 @@ piloto, com o critério pré-registrado.
 | 2 | 12 janelas (+ reparos) | 74.830 / 54.038 | 0,69 |
 | 3 | 0 | — | 0 |
 | 4 | 12 janelas (+ reparos) | 91.042 / 50.039 | 0,70 |
+| 5 | 9 lotes de definições (Haiku) | 26.216 / 49.337 | 0,03 |
 
 ## Status dos casos de regressão
 
@@ -271,4 +348,6 @@ Estado após a Fase 0: 8 passam (C1-controle, C3-controle, N1, N2, N3, N4 × 3) 
 - Fonte da vigência: `status_vigencia` é "vigente" em todos os 153 documentos, inclusive revisões substituídas (Fase 3).
 - C3 e C4 (Fase 4): decidir se a saída do modo normativo está certa e o predicado pré-registrado é estreito demais,
   ou o contrário. Se o predicado mudar, a mudança deve ser versionada como um novo pré-registro, não como edição.
+- Fase 5: decidir se a separação fato × dever do veto ("deve verificar" × "verifica") é desejada; ela aumenta o número
+  de relações em ~4% e precisa do gold para o critério 4.
 - Remissão a parágrafo irmão ("o § 6º", dentro do art. 96) não é capturada por `chunker.remissoes()` (Fase 2).

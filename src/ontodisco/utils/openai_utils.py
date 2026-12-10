@@ -167,6 +167,8 @@ DEFAULT_SYSTEM_PROMPT_PATHS = {
     "cluster_entity_types": "cluster_entity_types.txt",
     "cluster_entity_names": "cluster_entity_names.txt",
     "cluster_relations": "cluster_relations.txt",
+    # canonicalization.definitions (§4.2 step 5): one definition per relation form, embedded with it.
+    "relation_definition": "relation_definition.txt",
     "hierarchy_parent_check": "hierarchy_parent_check.txt",
     "hierarchy_child_check": "hierarchy_child_check.txt",
     "hierarchy_regroup": "hierarchy_regroup.txt",

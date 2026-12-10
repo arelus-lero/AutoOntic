@@ -154,17 +154,14 @@ def mesmo_grupo(a: str, b: str) -> bool:
     return GRUPOS_REL.get(a) is not None and GRUPOS_REL.get(a) == GRUPOS_REL.get(b)
 
 
-@xfail(5, "rel_03459 funde o campo BDGD 'obrigatório' com o dever legal 'obrigação'")
 def test_c7_obrigatorio_obrigacao():
     assert not mesmo_grupo("obrigatório", "obrigação")
 
 
-@xfail(5, "rel_02272 funde o campo 'observação' com 'deve observar'")
 def test_c8_observacao_deve_observar():
     assert not mesmo_grupo("observação", "deve observar")
 
 
-@xfail(5, "rel_00001 e rel_00976 (piloto) fundem polaridades e extremos opostos")
 @pytest.mark.parametrize("a, b", [
     ("pode suspender fornecimento com aviso prévio", "pode suspender fornecimento sem aviso prévio"),
     ("faturamento quando não atingido o limite mínimo", "faturamento quando ultrapassado o limite máximo"),
@@ -173,12 +170,10 @@ def test_c9_polaridade(a, b):
     assert not mesmo_grupo(a, b)
 
 
-@xfail(5, "rel_03202 junta 'responsável por' (agente→objeto) e 'responsável' (objeto→agente)")
 def test_c10_direcao_responsavel():
     assert not mesmo_grupo("responsável por", "responsável")
 
 
-@xfail(5, "'deve atender' e 'deve atender a' separados; 'tensão de operação' absorvido")
 def test_c11_deve_atender():
     assert mesmo_grupo("deve atender", "deve atender a")
     assert not mesmo_grupo("deve atender a", "tensão de operação")

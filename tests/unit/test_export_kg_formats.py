@@ -380,3 +380,33 @@ def test_versions_link_occurrences_to_distinct_expressions_of_one_work(schema, r
     assert sum(line.startswith("MERGE (n:Expression ") for line in cypher.splitlines()) == 2
     assert sum("[:REALIZES]" in line for line in cypher.splitlines()) == 2
     assert sum("[:SUBSTITUIDA_POR]" in line for line in cypher.splitlines()) == 1
+
+
+def test_pipeline_canonicalization_flags(schema, rows, tmp_path, monkeypatch):
+    """§4.2 step 5 wired in run_pipeline: definitions reach deduplicate_relations, the veto log is written,
+    and qualifier labels are canonicalized before relation dedup."""
+    tv, rv, hierarchy, ev, _ = schema
+    source = tmp_path / "data.jsonl"
+    rows = [{**r, "qualifiers": [{"relation": "base legal", "object": "Lei", "object_type": "lei"}]} for r in rows]
+    source.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    config = pipeline.PipelineConfig(input_path=str(source), output_dir=str(tmp_path))
+    config.canonicalization = pipeline.CanonicalizationConfig(definitions=True, veto=True, qualificadores=True)
+    monkeypatch.setenv(config.llm.api_key_env, "offline-test-only")
+    llm = Mock()
+    llm.prompts = {"relation_definition": "defina"}
+    llm.get_usage_snapshot.return_value = {"cost_usd": 0}
+    llm.classify_relation_direction.return_value = DIRECTIONS["R"]
+    llm.get_completion.side_effect = lambda s, u: {"definitions": {r["relation"]: "d" for r in json.loads(u)["relations"]}}
+    monkeypatch.setattr(pipeline, "LLMTripletExtractor", lambda **kwargs: llm)
+    dedup = Mock(return_value=rv)
+    monkeypatch.setattr(pipeline, "deduplicate_relations", dedup)
+    for name, result in [("deduplicate_types", tv), ("induce_hierarchy", hierarchy), ("deduplicate_entities", ev)]:
+        monkeypatch.setattr(pipeline, name, Mock(return_value=result))
+    pipeline.run_pipeline(config)
+    kwargs = dedup.call_args.kwargs
+    assert set(kwargs["definitions"]) >= {"dirigiu", "base normativa"}
+    assert all(q["relation"] == "base normativa" for t in kwargs["triplets"] for q in t["qualifiers"])
+    run = tmp_path / "checkpoints" / "run_1"
+    # "dirigiu" / "foi dirigido por" are inverse forms: kept together, oriented by relation_directions
+    assert json.loads((run / "relation_veto.json").read_text(encoding="utf-8")) == {"veto": [], "regencia": []}
+    assert json.loads((run / "relation_definitions.json").read_text(encoding="utf-8"))["dirigiu"] == "d"
