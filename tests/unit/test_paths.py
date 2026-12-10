@@ -60,3 +60,18 @@ def test_chunking_audit_reports_default_to_output_audit_corpus():
     assert default_audit_dir(paths.interim("pilot", "chunks.jsonl")) == paths.AUDIT_DIR / "pilot"
     assert default_audit_dir(paths.AUDIT_DIR / "rag_md/chunks_md.jsonl") == paths.AUDIT_DIR / "rag_md"
     assert default_audit_dir(paths.AUDIT_DIR / "chunks_depois.jsonl") == paths.AUDIT_DIR
+
+
+def test_relocated_follows_the_migration_manifest(tmp_path, monkeypatch):
+    monkeypatch.setattr(paths, "LOG_DIR", tmp_path / "logs")
+    monkeypatch.setattr(paths, "DATA_DIR", tmp_path / "data")
+    new = tmp_path / "data/processed/pilot/triplets.jsonl"
+    new.parent.mkdir(parents=True)
+    new.write_text("{}\n", encoding="utf-8")
+    assert paths.relocated("data/pilot/triplets.jsonl") == tmp_path / "data/pilot/triplets.jsonl"  # no manifest
+    (tmp_path / "logs").mkdir()
+    paths.moves_manifest().write_text("data/pilot/triplets.jsonl\tdata/processed/pilot/triplets.jsonl\n",
+                                      encoding="utf-8")
+    assert paths.relocated("data/pilot/triplets.jsonl") == new
+    assert paths.relocated("data/processed/pilot/triplets.jsonl") == new          # already new
+    assert paths.relocated("data/other.jsonl") == tmp_path / "data/other.jsonl"   # not moved

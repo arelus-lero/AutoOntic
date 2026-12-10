@@ -22,7 +22,7 @@ stratum goes to ``<output>.meta.json`` so score_merge_gold.py can extrapolate.
 
     python -m scripts.eval.sample_merge_gold --run output/runs/pt_aneel_rag/checkpoints/run_1 \\
         --config configs/pt_aneel/pt_aneel_rag.yaml --triplets data/processed/pt_aneel_rag/triplets.jsonl \\
-        --n-por-estrato 60 --output data/gold/merge_sample.jsonl
+        --n-por-estrato 60 --output data/annotation/merge_sample.jsonl
 """
 
 from __future__ import annotations

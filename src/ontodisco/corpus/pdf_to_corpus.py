@@ -28,8 +28,8 @@ The default ``all`` keeps every file and records ``family``/``version`` so
 the triplets can be told apart downstream.
 
 Usage:
-    python -m src.ontodisco.corpus.pdf_to_corpus --input data/raw --output data/pt_docs.json
-    python -m src.ontodisco.corpus.pdf_to_corpus --input data/raw --output data/pt_docs.json --versions latest
+    python -m src.ontodisco.corpus.pdf_to_corpus --input data/raw --output data/interim/pt/docs.json
+    python -m src.ontodisco.corpus.pdf_to_corpus --input data/raw --output data/interim/pt/docs.json --versions latest
 """
 
 from __future__ import annotations

@@ -12,7 +12,7 @@ Use a Python environment with PyTorch, Transformers, scikit-learn (with HDBSCAN)
 
 ### 2. Create a typed triplet file
 
-Save these two lines as `data/example_triplets.jsonl`. Create `data/` if needed.
+Save these two lines as `data/processed/example/triplets.jsonl`. Create the folder if needed.
 
 ```jsonl
 {"subject":"City Library","subject_type":"public library","relation":"located in","object":"Riverton","object_type":"city","qualifiers":[{"relation":"point in time","object":"2024","object_type":"year"}],"source_document_id":"doc-1"}
@@ -25,12 +25,12 @@ If you are starting with text, see [Extraction and evaluation](#extraction-and-e
 
 ### 3. Configure and run
 
-Save this as `configs/example.yaml`. Set `llm.model`, `llm.base_url`, and `llm.api_key_env` to match your provider. Paths are relative to the working directory.
+Save this as `configs/example.yaml`. Set `llm.model`, `llm.base_url`, and `llm.api_key_env` to match your provider. Relative paths are resolved from the repository root, never the working directory: paths under `data/`, `output/`, `logs/` and `.cache/` follow the `AUTOONTIC_*_DIR` overrides (see [`paths.resolve`](src/ontodisco/paths.py)). Without `output_dir`, runs go to `output/runs/<corpus_id>`.
 
 ```yaml
 corpus_id: example
-input_path: data/example_triplets.jsonl
-output_dir: output/example
+input_path: data/processed/example/triplets.jsonl
+output_dir: output/runs/example
 
 llm:
   model: gpt-4o-mini
@@ -52,11 +52,11 @@ Use the same input and config when resuming an interrupted run:
 python -m src.ontodisco.core.pipeline --config configs/example.yaml --resume
 ```
 
-A fresh run creates a new numbered directory under `output/example/checkpoints/`. With `--resume`, the pipeline uses the highest-numbered run and skips stages that already have checkpoints. Start a fresh run after changing the input, model, or stage settings so that all outputs come from the new configuration.
+A fresh run creates a new numbered directory under `output/runs/example/checkpoints/`. With `--resume`, the pipeline uses the highest-numbered run and skips stages that already have checkpoints. Start a fresh run after changing the input, model, or stage settings so that all outputs come from the new configuration.
 
 ## Pipeline and outputs
 
-For the first run in the example, the files below are written to `output/example/checkpoints/run_1/`.
+For the first run in the example, the files below are written to `output/runs/example/checkpoints/run_1/`.
 
 | Stage | Checkpoint | What it contains |
 | --- | --- | --- |
@@ -77,16 +77,16 @@ python -m pip install streamlit pandas pyvis networkx
 streamlit run apps/webapp/app.py
 ```
 
-Pick a run under any `output/*/checkpoints/run_N/`. Lab edits write a **new** run with its own UUID; the source run is left unchanged. For standalone HTML views or canonicalized JSONL without Streamlit, run:
+Pick a run under `output/runs/*/checkpoints/run_N/` (the viewer lists only `output/runs/`). Lab edits write a **new** run with its own UUID; the source run is left unchanged. For standalone HTML views or canonicalized JSONL without Streamlit, run:
 
 ```bash
-python -m scripts.tools.visualize_hierarchy --output-dir output/example --run 1
-python -m scripts.tools.visualize_constraints --output-dir output/example --run 1
+python -m scripts.tools.visualize_hierarchy --output-dir output/runs/example --run 1
+python -m scripts.tools.visualize_constraints --output-dir output/runs/example --run 1
 python -m scripts.export.export_refined_triplets \
-  --triplets data/example_triplets.jsonl --output-dir output/example --run 1
+  --triplets data/processed/example/triplets.jsonl --output-dir output/runs/example --run 1
 ```
 
-The HTML files go directly in `output/example/`. The exporter writes `refined_triplets.jsonl` inside the selected run directory. It adds canonical IDs and labels, preserves supported provenance fields such as `source_document_id`, and flags partially resolved rows. Use `--only-resolved` to keep just the fully resolved rows. For a graph JSON with entities and edges, use [`scripts.benchmarks.mine.build_kg_graph`](scripts/benchmarks/mine/build_kg_graph.py).
+The HTML files go directly in `output/runs/example/`. The exporter writes `refined_triplets.jsonl` inside the selected run directory. It adds canonical IDs and labels, preserves supported provenance fields such as `source_document_id`, and flags partially resolved rows. Use `--only-resolved` to keep just the fully resolved rows. For a graph JSON with entities and edges, use [`scripts.benchmarks.mine.build_kg_graph`](scripts/benchmarks/mine/build_kg_graph.py).
 
 ## Configuration
 
@@ -103,7 +103,7 @@ The HTML files go directly in `output/example/`. The exporter writes `refined_tr
 
 The core pipeline reads typed JSONL. Use a corpus adapter to produce it from text or supply triplets from your own extractor. Corpus data and generated runs under `data/` and `output/` are ignored by Git.
 
-For example, save a document collection as `data/documents.json` using the format below. Use the same provider configuration as in the quick start.
+For example, save a document collection as `data/raw/docs/documents.json` using the format below. Use the same provider configuration as in the quick start.
 
 ```json
 [
@@ -113,11 +113,11 @@ For example, save a document collection as `data/documents.json` using the forma
 
 ```bash
 python -m scripts.benchmarks.mine.extract_triplets \
-  --essays data/documents.json --output data/document_triplets.jsonl \
+  --essays data/raw/docs/documents.json --output data/processed/docs/triplets.jsonl \
   --config configs/example.yaml
 ```
 
-Set `input_path: data/document_triplets.jsonl` in your pipeline config before running induction on the extracted statements.
+Set `input_path: data/processed/docs/triplets.jsonl` in your pipeline config before running induction on the extracted statements.
 
 | Workflow | Entry point |
 | --- | --- |
@@ -132,10 +132,10 @@ Use `python -m scripts.<module> --help` for the Python entry points. The shell w
 
 O [preset português](configs/pt_aneel/pt.yaml) seleciona os prompts `pt`, o encoder `facebook/mcontriever` e a [semente DOLCE](configs/seeds/dolce_pt.yaml). Para dados reais, configure `OPENAI_API_KEY` para o modelo de chat ou altere `llm` para outro endpoint compatível.
 
-**Do documento ao grafo.** Prepare `data/documents.json` como uma lista de `{id, topic, content}` com IDs únicos. Na raiz do projeto, execute cada comando **após o anterior terminar com sucesso**:
+**Do documento ao grafo.** Prepare `data/raw/pt/documents.json` como uma lista de `{id, topic, content}` com IDs únicos. Na raiz do projeto, execute cada comando **após o anterior terminar com sucesso**:
 
 ```shell
-python -m scripts.benchmarks.mine.extract_triplets --essays data/documents.json --output data/processed/pt/triplets.jsonl --config configs/pt_aneel/pt.yaml
+python -m scripts.benchmarks.mine.extract_triplets --essays data/raw/pt/documents.json --output data/processed/pt/triplets.jsonl --config configs/pt_aneel/pt.yaml
 python -m src.ontodisco.core.pipeline --config configs/pt_aneel/pt.yaml
 python -m scripts.export.export_kg_formats --triplets data/processed/pt/triplets.jsonl --output-dir output/runs/pt
 ```
@@ -149,9 +149,9 @@ O limite de 6.000 caracteres inclui o contexto anterior (até 400 caracteres), m
 O [avaliador](scripts/eval/score_gold.py) mede **igualdade de rótulos normalizados** das triplas de cada fonte. Uma previsão não pode cobrir dois fatos; fontes desconhecidas e duplicatas não ganham crédito. A comparação de tipos considera sujeito e objeto separadamente nos fatos correspondentes. Divergência lexical não é sinônimo de erro semântico. A amostra de quatro fatos testa o fluxo: o nascimento de Marie Curie e o Nobel de Física também aparecem no exemplo do prompt. Para estimar qualidade linguística, use textos anotados independentes. Para testar o avaliador com a amostra, extraia os textos dela, preservando seus IDs:
 
 ```shell
-python -m scripts.eval.score_gold --export-essays data/pt_gold_docs.json
-python -m scripts.benchmarks.mine.extract_triplets --essays data/pt_gold_docs.json --output data/pt_gold_predictions.jsonl --config configs/pt_aneel/pt.yaml
-python -m scripts.eval.score_gold --predictions data/pt_gold_predictions.jsonl
+python -m scripts.eval.score_gold --export-essays data/interim/pt_gold/docs.json
+python -m scripts.benchmarks.mine.extract_triplets --essays data/interim/pt_gold/docs.json --output data/processed/pt_gold/triplets.jsonl --config configs/pt_aneel/pt.yaml
+python -m scripts.eval.score_gold --predictions data/processed/pt_gold/triplets.jsonl
 ```
 
 **Normas da ANEEL em PDF.** O [preset ANEEL](configs/pt_aneel/pt_aneel.yaml) usa a [semente de domínio](configs/seeds/aneel_pt.yaml), que estende a DOLCE com `extends`/`attach` (distribuidora, unidade consumidora, indicadores, prazo, tarifa etc.). O conversor usa o `pdftotext` do poppler, remove cabeçalhos e rodapés repetidos e abre parágrafos antes de artigos, §, seções e itens numerados, para o fatiamento não cortar dispositivos ao meio. Arquivos `<família>_vN.pdf` são versões; `--versions latest` mantém só a maior (um arquivo sem sufixo conta como versão 0), e `all` mantém todas com `family`/`version` no registro. O filtro de suporte relê cada janela de origem e descarta, com o motivo, as triplas que o próprio trecho não sustenta (uma chamada ao juiz por janela, com cache para retomada):
@@ -194,6 +194,10 @@ O checklist verifica se as raízes da semente continuam no topo, se a maior raiz
 | [`resources/`](resources/) | Versioned curated inputs: gold annotations and reference baselines. |
 | [`tests/`](tests/) | Unit, integration, and regression tests plus fixtures. |
 | [`docs/`](docs/) | `reports/` (technical reports), `paper/`, `demo/` (browser walkthrough). |
-| `data/` | Git-ignored inputs: `raw/` (source PDFs), `interim/<corpus>/` (docs_struct, chunks, raw triplets), `processed/<corpus>/` (filtered triplets), `annotation/` (samples to label). |
-| `output/` | Git-ignored results: `runs/<family>/checkpoints/run_N/` (one `output_dir` per config family), `eval/`, `audit/`. |
-| `logs/`, `.cache/` | Git-ignored logs (`logs/<corpus>/`) and model caches. Every root can be moved with `AUTOONTIC_*_DIR` (see `src/ontodisco/paths.py`). |
+| `data/` | Git-ignored inputs (only the skeleton is versioned): `raw/` (source PDFs; `raw/<bench>/` for benchmark downloads), `interim/<corpus>/` (docs_struct, chunks, raw triplets + resume state), `processed/<corpus>/` (pipeline-ready triplets + sidecars), `annotation/` (samples to label). |
+| `output/` | Git-ignored results: `runs/<family>/checkpoints/run_N/` (one `output_dir` per config family; exports and HTML views beside it), `eval/` (incl. regenerated regression fixtures), `audit/<corpus>/` (chunking and extraction audit reports). |
+| `logs/`, `.cache/` | Git-ignored logs (`logs/<corpus>/<step>.log`, written by `--log` on the pipeline, chunking, extraction and filter CLIs) and manually saved models (Hugging Face downloads stay in its own cache). Every root can be moved with `AUTOONTIC_*_DIR`. |
+
+**Paths.** Relative paths in configs and CLI defaults go through [`paths.resolve`](src/ontodisco/paths.py): anchored at the repository root (or the `AUTOONTIC_*_DIR` root for `data/`, `output/`, `logs/`, `.cache/`), never at the working directory. Scripts never write into versioned folders (`resources/`, `tests/fixtures/`) by default; updating a reference means passing that folder explicitly or copying the output on purpose.
+
+**Naming.** Generic ontology-discovery code is in English; ANEEL/regulatory code (normative, chunking audit, Portuguese evaluation phases) is in Portuguese, following the domain vocabulary.

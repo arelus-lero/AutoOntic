@@ -79,6 +79,30 @@ def resolve(path: str | Path) -> Path:
     return root().joinpath(*parts[1:]) if root else REPO_ROOT.joinpath(*parts)
 
 
+def moves_manifest() -> Path:
+    """``logs/reorg_moves.tsv``: ``old<TAB>new`` per file moved by scripts/tools/migrar_layout_dados.py."""
+    return LOG_DIR / "reorg_moves.tsv"
+
+
+def relocated(path: str | Path) -> Path:
+    """:func:`resolve`, following the data-layout migration.
+
+    Runs made before the migration record their inputs by the old path (e.g.
+    ``data/pt_aneel_triplets.jsonl`` in ``run_metadata.json``). When the resolved path no
+    longer exists and the migration manifest moved it, the new location is returned.
+    """
+    resolved = resolve(path)
+    manifest = moves_manifest()
+    if resolved.exists() or Path(path).is_absolute() or not manifest.is_file():
+        return resolved
+    old = Path(path).as_posix()
+    for line in manifest.read_text(encoding="utf-8").splitlines():
+        src, _, dst = line.partition("\t")
+        if src == old and dst:
+            return resolve(dst)
+    return resolved
+
+
 def config(name: str | Path) -> Path:
     """``configs/<name>``, e.g. ``config("pt_aneel/pt.yaml")``."""
     return CONFIGS_DIR / name

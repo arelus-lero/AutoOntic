@@ -25,13 +25,13 @@ for the strict subset.
 
 Usage:
     python -m scripts.export.export_refined_triplets \
-        --triplets data/mine/triplets_gptoss_v2.jsonl \
+        --triplets data/processed/mine/triplets_gptoss_v2.jsonl \
         --output-dir output/runs/mine --run 13 \
         --output output/runs/mine/refined_triplets_run13.jsonl
 
-    # most recent run under ./output, include the hierarchy's primary type
-    python -m scripts.export.export_refined_triplets \
-        --triplets data/musique_initial_triplets.jsonl --with-hierarchy
+    # most recent run of output/runs/musique, include the hierarchy's primary type
+    python -m scripts.export.export_refined_triplets --output-dir output/runs/musique \
+        --triplets data/processed/musique/musique_initial_triplets.jsonl --with-hierarchy
 """
 import argparse
 import json

@@ -40,9 +40,9 @@ if triplets_path is None:
     manual = st.text_input("Triplets JSONL path (relative to repo root, or absolute)", "")
     if not manual.strip():
         st.stop()
-    candidate = Path(manual.strip())
-    if not candidate.is_absolute():
-        candidate = Path(__file__).resolve().parents[3] / candidate
+    from src.ontodisco import paths
+
+    candidate = paths.resolve(manual.strip())
     if not candidate.exists():
         st.error(f"No such file: {candidate}")
         st.stop()

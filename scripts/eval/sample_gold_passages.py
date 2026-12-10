@@ -14,7 +14,7 @@ reproducible with --seed. Annotate each triple as
 what the passage states.
 
     python -m scripts.eval.sample_gold_passages --documents data/interim/pt_aneel/docs.json \\
-        --n 80 --output data/pt_aneel_gold_template.json
+        --n 80 --output data/annotation/pt_aneel_gold_template.json
 """
 
 from __future__ import annotations

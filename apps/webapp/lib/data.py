@@ -18,8 +18,9 @@ from src.ontodisco.core.pipeline import (
     load_triplets,
 )
 from src.ontodisco.dedup.dedup_base import normalize_label
+from src.ontodisco import paths
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = paths.REPO_ROOT
 
 
 @dataclass
@@ -38,9 +39,13 @@ class RunBundle:
 
 
 def discover_runs(root: Path | None = None) -> list[Path]:
-    """Every checkpoints/run_N under the repository (or a given root)."""
-    root = Path(root) if root is not None else REPO_ROOT
+    """Every checkpoints/run_N under output/runs (paths.RUNS_DIR, which follows
+    AUTOONTIC_OUTPUT_DIR), or under a given root. Never the whole repository:
+    .venv/, data/ and worktrees are not searched."""
+    root = Path(root) if root is not None else paths.RUNS_DIR
     runs: list[Path] = []
+    if not root.is_dir():
+        return runs
     for checkpoints in root.rglob("checkpoints"):
         if not checkpoints.is_dir():
             continue
@@ -54,10 +59,13 @@ def run_label(run_dir: Path) -> str:
     run_dir = Path(run_dir)
     # checkpoints/run_N -> show the pipeline output_dir (may be nested, e.g. output/demo).
     output_dir = run_dir.parent.parent
-    try:
-        label = output_dir.relative_to(REPO_ROOT).as_posix()
-    except ValueError:
-        label = output_dir.name
+    label = output_dir.name
+    for base in (paths.RUNS_DIR, REPO_ROOT):
+        try:
+            label = output_dir.relative_to(base).as_posix()
+            break
+        except ValueError:
+            continue
     return f"{label} / {run_dir.name}"
 
 
@@ -99,9 +107,9 @@ def _triplets_path_for(run_dir: Path) -> Optional[Path]:
     raw = config.get("input_path")
     if not raw:
         return None
-    path = Path(raw)
-    if not path.is_absolute():
-        path = REPO_ROOT / path
+    # the pipeline's own rule (data/... -> DATA_DIR, else repo root); runs older than the
+    # data-layout migration recorded the old path, which logs/reorg_moves.tsv maps to the new one
+    path = paths.relocated(raw)
     return path if path.exists() else None
 
 

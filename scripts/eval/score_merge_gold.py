@@ -9,7 +9,7 @@ whole stratum population. For "separado" the population is only the
 nearest-neighbour pairs above the threshold, so ``duplicatas_perdidas_estimadas_min``
 is a lower bound on the duplicates left unmerged.
 
-    python -m scripts.eval.score_merge_gold --gold data/gold/merge_sample.jsonl
+    python -m scripts.eval.score_merge_gold --gold data/annotation/merge_sample.jsonl
 """
 
 from __future__ import annotations

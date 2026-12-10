@@ -22,7 +22,7 @@ failed or changed. Exit status 1 means some judge calls failed: rerun.
 
 Usage:
     python -m scripts.export.filter_grounded_triplets \\
-        --triplets data/pt_aneel_triplets.raw.jsonl --documents data/interim/pt_aneel/docs.json \\
+        --triplets data/interim/pt_aneel/triplets.raw.jsonl --documents data/interim/pt_aneel/docs.json \\
         --output data/processed/pt_aneel/triplets.jsonl --config configs/pt_aneel/pt_aneel.yaml
 """
 
