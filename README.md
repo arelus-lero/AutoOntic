@@ -8,7 +8,13 @@ The core pipeline lives in `src/ontodisco/`. It uses local transformer embedding
 
 ### 1. Set up the environment
 
-Use a Python environment with PyTorch, Transformers, scikit-learn (with HDBSCAN), NumPy, OpenAI, HTTPX, PyYAML, python-dotenv, tenacity and tqdm. Set the API key for your chat endpoint in the environment or a local `.env` file. The example below uses `OPENAI_API_KEY`. The first run also needs access to the embedding model files unless they are already cached locally. The default model is `facebook/contriever`.
+Use Python 3.11+ and install the project from the repository root:
+
+```shell
+python -m pip install -e .[dev]
+```
+
+This installs `requirements.txt` (PyTorch, Transformers, scikit-learn with HDBSCAN, NumPy, OpenAI, HTTPX, PyYAML, python-dotenv, tenacity, tqdm), the `dev` extra from `requirements-dev.txt` (pytest, the RDF/Cypher parsers and the Streamlit viewer) and makes `src.ontodisco` and `apps.webapp` importable from any directory. Without `.[dev]` you get the pipeline only. Scripts run from the repository root as `python -m scripts.<group>.<module>`. Set the API key for your chat endpoint in the environment or a local `.env` file. The example below uses `OPENAI_API_KEY`. The first run also needs access to the embedding model files unless they are already cached locally. The default model is `facebook/contriever`.
 
 ### 2. Create a typed triplet file
 
@@ -73,7 +79,6 @@ On completion, `run_metadata.json` records the resolved configuration, counts, s
 Open the interactive viewer (Statistics, Hierarchy, Constraints, Graph, Ontology Lab):
 
 ```shell
-python -m pip install streamlit pandas pyvis networkx
 streamlit run apps/webapp/app.py
 ```
 
@@ -181,18 +186,18 @@ O checklist verifica se as raízes da semente continuam no topo, se a maior raiz
 
 **Modelo por etapa.** `llm.stage_models` fixa o modelo de uma etapa do pipeline (`relation_dedup`, `type_dedup`, `hierarchy_induction`, `entity_dedup`, `constraints`); as que não aparecem usam `llm.model`. O `run_metadata.json` grava o modelo de cada etapa, e o `--resume` avisa se o de alguma mudou.
 
-**Teste sem API.** No ambiente Python do projeto, instale as dependências de teste (`python -m pip install -r tests/requirements-pt.txt`) e execute `python -m pytest tests/integration/test_pt_document_to_graph.py`. O teste simula as respostas do chat e os embeddings, usa os estágios reais de indução e checkpoints e analisa os arquivos exportados com parsers de RDF e Cypher. Não mede qualidade linguística e não requer um servidor Neo4j. Os resultados do artigo continuam sendo referentes ao inglês.
+**Teste sem API.** No ambiente Python do projeto, instale as dependências de teste (`python -m pip install -e .[dev]`) e execute `python -m pytest tests/integration/test_pt_document_to_graph.py`. O teste simula as respostas do chat e os embeddings, usa os estágios reais de indução e checkpoints e analisa os arquivos exportados com parsers de RDF e Cypher. Não mede qualidade linguística e não requer um servidor Neo4j. Os resultados do artigo continuam sendo referentes ao inglês.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| [`src/ontodisco/`](src/ontodisco/) | Library: `core/` (pipeline, provenance, chunks), `dedup/`, `hierarchy/`, `normative/`, `corpus/`, `chunking/` (regulatory chunking), `metrics/`, `llm/`, `prompts/`, and `paths.py` (canonical I/O roots). |
+| [`src/ontodisco/`](src/ontodisco/) | Library: `core/` (pipeline, provenance, chunks, `checkpoints`), `dedup/`, `hierarchy/`, `normative/`, `corpus/`, `chunking/` (regulatory chunking; read-only audit tools in `chunking/audit/`), `graph/` (canonical KG and HTML views of a run), `metrics/`, `llm/`, `prompts/`, and `paths.py` (canonical I/O roots). |
 | [`apps/webapp/`](apps/webapp/) | Streamlit viewer and Ontology Lab. |
 | [`scripts/`](scripts/) | Thin CLIs: `benchmarks/` (MINE, BIE, MuSiQue, Text2KGBench, ClinRecs), `eval/`, `export/`, `tools/`. |
 | [`configs/`](configs/) | `experiments/` (benchmark presets), `pt_aneel/` (Portuguese/ANEEL presets), `seeds/` (seed hierarchies), `eval/` (evaluation pre-registrations). |
 | [`resources/`](resources/) | Versioned curated inputs: gold annotations and reference baselines. |
-| [`tests/`](tests/) | Unit, integration, and regression tests plus fixtures. |
+| [`tests/`](tests/) | Unit, integration, and regression tests plus fixtures (`fixtures/regression/` holds the recorded outputs the regression tests read). |
 | [`docs/`](docs/) | `reports/` (technical reports), `paper/`, `demo/` (browser walkthrough). |
 | `data/` | Git-ignored inputs (only the skeleton is versioned): `raw/` (source PDFs; `raw/<bench>/` for benchmark downloads), `interim/<corpus>/` (docs_struct, chunks, raw triplets + resume state), `processed/<corpus>/` (pipeline-ready triplets + sidecars), `annotation/` (samples to label). |
 | `output/` | Git-ignored results: `runs/<family>/checkpoints/run_N/` (one `output_dir` per config family; exports and HTML views beside it), `eval/` (incl. regenerated regression fixtures), `audit/<corpus>/` (chunking and extraction audit reports). |

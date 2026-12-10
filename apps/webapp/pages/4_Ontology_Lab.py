@@ -13,25 +13,22 @@ brand-new run directory -- the source run's checkpoints are never touched.
 import copy
 import json
 import os
-import sys
 from pathlib import Path
 from typing import Optional
 
 import pandas as pd
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from apps.webapp.lib.data import (  # noqa: E402
+from apps.webapp.lib.data import (
     require_run_bundle, load_triplets_cached, type_label_lookup, seed_type_ids,
 )
-from apps.webapp.lib.sandbox import (  # noqa: E402
+from apps.webapp.lib.sandbox import (
     affected_type_ids, demo_delete_subtree, demo_reparent, diff_affected_constraints,
     diff_delete_impact, diff_merge_candidates, run_sandbox_remerge, save_sandbox_as_run,
 )
-from apps.webapp.components.reparent_tree import reparent_tree  # noqa: E402
-from src.ontodisco.dedup.dedup_base import ContrieverEmbedder  # noqa: E402
-from src.ontodisco.llm.openai_utils import LLMTripletExtractor  # noqa: E402
+from apps.webapp.components.reparent_tree import reparent_tree
+from src.ontodisco.dedup.dedup_base import ContrieverEmbedder
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
 
 def _load_run_config(run_dir: Path) -> dict:

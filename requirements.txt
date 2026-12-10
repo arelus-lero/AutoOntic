@@ -4,7 +4,7 @@
 # (see scripts/tools/calibrate_embedding_thresholds.py).
 #
 #   pip install -r requirements.txt              # pipeline
-#   pip install -r tests/requirements-pt.txt     # + tests, exporters, viewer
+#   pip install -e .[dev]                        # + the package, tests, exporters, viewer
 #
 # Install torch from https://pytorch.org for a CUDA build; the default
 # wheel from PyPI is fine for CPU-only runs.

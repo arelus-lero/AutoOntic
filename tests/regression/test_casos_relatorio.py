@@ -1,6 +1,6 @@
 """Regression cases of docs/reports/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md (§1.2, §1.3).
 
-No LLM: every case reads recorded outputs in tests/fixtures/regressao/ (see ORIGEM.json and
+No LLM: every case reads recorded outputs in tests/fixtures/regression/ (see ORIGEM.json and
 scripts/eval/build_regression_fixtures.py). The *current* output of each stage is the newest
 recorded fixture (``_atual``): the normative extraction once phase 4 records it, else the legacy
 pilot output; the canonical groups of phase 5/6 once recorded, else the December run.
@@ -21,7 +21,7 @@ import pytest
 from src.ontodisco.paths import CONFIGS_DIR
 from src.ontodisco.normative.dispositivos import attribute, fold, qualifier_kinds
 
-FIX = Path(__file__).resolve().parents[1] / "fixtures" / "regressao"
+FIX = Path(__file__).resolve().parents[1] / "fixtures" / "regression"
 REN = "REN_1000_2021-12-07::"
 
 

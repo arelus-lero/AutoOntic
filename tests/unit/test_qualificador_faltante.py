@@ -5,7 +5,7 @@ from pathlib import Path
 
 from src.ontodisco.normative.qualificador_faltante import faltantes, marcar, normativa
 
-CHUNKS = {c["chunk_id"]: c for c in map(json.loads, (Path(__file__).resolve().parents[1] / "fixtures/regressao/chunks_casos.jsonl")
+CHUNKS = {c["chunk_id"]: c for c in map(json.loads, (Path(__file__).resolve().parents[1] / "fixtures/regression/chunks_casos.jsonl")
                                          .read_text(encoding="utf-8").splitlines())}
 REN = "REN_1000_2021-12-07::"
 

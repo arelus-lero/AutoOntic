@@ -1,5 +1,5 @@
 """D14: "o § 6º" with no article resolves to the paragraph of the same article. No model.
-Text: literal REN 1.000/2021, art. 96, §§ 7º-8º, from tests/fixtures/regressao/chunks_casos.jsonl."""
+Text: literal REN 1.000/2021, art. 96, §§ 7º-8º, from tests/fixtures/regression/chunks_casos.jsonl."""
 
 import json
 from pathlib import Path
@@ -12,7 +12,7 @@ CTX = {"doc": "REN 1.000/2021", "artigo": "Art. 96"}
 
 
 def _texto(chunk_id):
-    for line in (Path(__file__).resolve().parents[1] / "fixtures/regressao/chunks_casos.jsonl").read_text(encoding="utf-8").splitlines():
+    for line in (Path(__file__).resolve().parents[1] / "fixtures/regression/chunks_casos.jsonl").read_text(encoding="utf-8").splitlines():
         c = json.loads(line)
         if c["chunk_id"] == chunk_id:
             return c["texto"]

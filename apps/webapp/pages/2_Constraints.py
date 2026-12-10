@@ -1,13 +1,9 @@
 """Domain/range constraint viewer."""
-import sys
-from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from apps.webapp.lib.data import require_run_bundle, type_label_lookup  # noqa: E402
+from apps.webapp.lib.data import require_run_bundle, type_label_lookup
 
 st.set_page_config(page_title="Constraints - AutoOntic", layout="wide")
 st.title("Domain/Range Constraints")

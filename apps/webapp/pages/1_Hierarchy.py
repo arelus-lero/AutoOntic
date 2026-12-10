@@ -1,17 +1,13 @@
 """Hierarchy viewer -- the same tree src/ontodisco/graph/hierarchy_viz.py renders for
 scripts/tools/visualize_hierarchy.py, embedded rather than reimplemented, so this page
 can never drift from that tool's own rendering."""
-import sys
-from pathlib import Path
 
 import streamlit as st
 import streamlit.components.v1 as components
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from apps.webapp.lib.data import require_run_bundle  # noqa: E402
-from src.ontodisco.graph.hierarchy_viz import build_tree, render_html  # noqa: E402
-from src.ontodisco.core.pipeline import load_seed_labels_for_run  # noqa: E402
+from apps.webapp.lib.data import require_run_bundle
+from src.ontodisco.graph.hierarchy_viz import build_tree, render_html
+from src.ontodisco.core.pipeline import load_seed_labels_for_run
 
 st.set_page_config(page_title="Hierarchy - AutoOntic", layout="wide")
 st.title("Type Hierarchy")

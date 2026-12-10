@@ -3,20 +3,16 @@ tree, and render the induced subgraph over every entity under any of them
 (no separate hop-radius search -- type selection is the scoping mechanism).
 The full KG is too large to render at once, so nothing is drawn until at
 least one type is selected."""
-import sys
-from pathlib import Path
 
 import streamlit as st
 import streamlit.components.v1 as components
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from apps.webapp.lib.data import (  # noqa: E402
+from apps.webapp.lib.data import (
     require_run_bundle, load_triplets_cached, type_label_lookup, seed_type_ids,
 )
-from apps.webapp.lib.graph import build_graph, color_group_for, type_selection_subgraph  # noqa: E402
-from apps.webapp.components.type_tree_selector import type_tree_selector  # noqa: E402
-from apps.webapp.lib.sandbox import subtree_ids  # noqa: E402
+from apps.webapp.lib.graph import build_graph, color_group_for, type_selection_subgraph
+from apps.webapp.components.type_tree_selector import type_tree_selector
+from apps.webapp.lib.sandbox import subtree_ids
 
 st.set_page_config(page_title="Graph - AutoOntic", layout="wide")
 st.title("Entity Graph")
@@ -107,7 +103,7 @@ if sub.number_of_nodes() == 0:
     st.info("No entities resolve to the selected type(s) in this run's triplets.")
     st.stop()
 
-from pyvis.network import Network  # noqa: E402
+from pyvis.network import Network
 
 NEUTRAL_COLOR = "#B0B0B0"   # reserved for "connected, but not itself a selected type" -- never
                             # handed out to a real selected group, so it can't collide with one

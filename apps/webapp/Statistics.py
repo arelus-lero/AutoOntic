@@ -6,14 +6,10 @@ Run with:
 Pick a run here; the choice is remembered (st.session_state) across the
 Hierarchy / Constraints / Graph pages in the sidebar.
 """
-import sys
-from pathlib import Path
 
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root, for `from src...` / `from scripts...` imports
-
-from apps.webapp.lib.data import discover_runs, run_label, load_run  # noqa: E402
+from apps.webapp.lib.data import discover_runs, run_label, load_run
 
 st.set_page_config(page_title="AutoOntic Run Viewer", layout="wide")
 

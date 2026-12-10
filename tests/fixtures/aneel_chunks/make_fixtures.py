@@ -4,7 +4,7 @@ Each fixture is the *unmodified* pdftotext output (raw and -layout) of a few pag
 of a PDF in data/raw/ (src.ontodisco.paths.RAW_DIR), with the physical page numbers, so the tests run without
 the PDFs or poppler:
 
-    python tests/fixtures/aneel_chunks/make_fixtures.py
+    python -m tests.fixtures.aneel_chunks.make_fixtures
 """
 
 from __future__ import annotations
@@ -13,12 +13,8 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT))
-
-from src.ontodisco.corpus.pdf_to_corpus import pdf_pages  # noqa: E402
-from src.ontodisco.paths import RAW_DIR  # noqa: E402
-from src.ontodisco.paths import RAW_DIR  # noqa: E402
+from src.ontodisco.corpus.pdf_to_corpus import pdf_pages
+from src.ontodisco.paths import RAW_DIR
 
 # file -> pages and why they were picked
 PAGES = {

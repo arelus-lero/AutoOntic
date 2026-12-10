@@ -9,7 +9,7 @@ from src.ontodisco.chunking.schema import RegulatoryChunk
 from src.ontodisco.normative.remissoes import (aplicar_remissoes, eli_dispositivo, eli_remissao, is_reference,
                                      resolver_objeto, triplas_remissao)
 
-FIX = Path(__file__).parents[1] / "fixtures" / "regressao" / "chunks_casos.jsonl"
+FIX = Path(__file__).parents[1] / "fixtures" / "regression" / "chunks_casos.jsonl"
 CH = {c["chunk_id"]: c for c in map(json.loads, FIX.read_text(encoding="utf-8").splitlines()) if c}
 ART89 = "REN_1000_2021-12-07::art-89-6o-a-8o::1"
 ART104 = "REN_1000_2021-12-07::art-104-caput-a-2o::1"

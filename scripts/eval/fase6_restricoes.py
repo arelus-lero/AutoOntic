@@ -2,13 +2,13 @@
 
 * seed anchors (configs/seeds/aneel_rag_pt_v2.yaml) applied to entity_dedup of the full run; writes
   grupos_entidades_v2.json for the forms the regression cases cite to --fixtures-dir (default
-  output/eval/regression_fixtures; pass tests/fixtures/regressao to update the versioned fixture), and
+  output/eval/regression_fixtures; pass tests/fixtures/regression to update the versioned fixture), and
   checks that every alias exists in the corpus;
 * constraints.enforce: validate_constraints over each run's input triples, with a sample of misaligned ones.
 
 Writes output/eval/fase6.json.
 
-    python -m scripts.eval.fase6_restricoes [--fixtures-dir tests/fixtures/regressao]
+    python -m scripts.eval.fase6_restricoes [--fixtures-dir tests/fixtures/regression]
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from src.ontodisco.paths import CONFIGS_DIR, EVAL_DIR, REPO_ROOT, processed, run
 
 SEED = CONFIGS_DIR / "seeds/aneel_rag_pt_v2.yaml"
 # versioned regression fixtures: read here; written only when --fixtures-dir points at them
-FIX = REPO_ROOT / "tests/fixtures/regressao"
+FIX = REPO_ROOT / "tests/fixtures/regression"
 RUNS = {"run_completo": (run_dir("pt_aneel_rag") / "checkpoints/run_1", processed("pt_aneel_rag")),
         "piloto": (run_dir("pt_aneel_rag_pilot") / "checkpoints/run_1", processed("pilot"))}
 
@@ -86,7 +86,7 @@ def _enforce(out: dict) -> None:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--fixtures-dir", type=Path, default=EVAL_DIR / "regression_fixtures",
-                    help="where grupos_entidades_v2.json goes (tests/fixtures/regressao updates the fixture)")
+                    help="where grupos_entidades_v2.json goes (tests/fixtures/regression updates the fixture)")
     args = ap.parse_args(argv)
     out: dict = {"schema_version": "fase6.v1"}
     _ancoras(out, args.fixtures_dir)

@@ -28,7 +28,6 @@ import argparse
 import json
 import pickle
 import re
-import sys
 from collections import Counter
 from pathlib import Path
 
@@ -149,7 +148,6 @@ def main(argv: list[str] | None = None) -> int:
     chunks = {c["chunk_id"]: c for c in read_jsonl(args.chunks)}
     section = {"triplas_path": str(args.triplas).replace("\\", "/"), **triple_metrics(args.triplas, chunks)}
     if args.checkpoints:
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
         section["checkpoints"] = str(args.checkpoints).replace("\\", "/")
         section.update(checkpoint_metrics(args.checkpoints))
     out = json.loads(args.out.read_text(encoding="utf-8")) if args.out.exists() else {}

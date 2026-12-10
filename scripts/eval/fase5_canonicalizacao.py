@@ -4,7 +4,7 @@
 
 * veto + regência over the December relation_dedup checkpoints (full run and pilot), no LLM; writes
   grupos_relacoes_v2.json for the forms the regression cases cite to --fixtures-dir (default
-  output/eval/regression_fixtures; pass tests/fixtures/regressao to update the versioned fixture);
+  output/eval/regression_fixtures; pass tests/fixtures/regression to update the versioned fixture);
 * closed-vocabulary mapping of the qualifier labels of the pilot's legacy triples, no LLM;
 * with --definicoes: LLM definitions (relation_dedup stage model of --config) for the forms of the
   fused groups cited by the report plus a seeded random sample of pilot forms, and the cosine similarity
@@ -24,7 +24,7 @@ from src.ontodisco.paths import CONFIGS_DIR, EVAL_DIR, REPO_ROOT, processed, run
 FULL = run_dir("pt_aneel_rag") / "checkpoints/run_1/relation_dedup.pkl"
 PILOT = run_dir("pt_aneel_rag_pilot") / "checkpoints/run_1/relation_dedup.pkl"
 # versioned regression fixtures: read here; written only when --fixtures-dir points at them
-FIX = REPO_ROOT / "tests/fixtures/regressao"
+FIX = REPO_ROOT / "tests/fixtures/regression"
 BAD_PAIRS = [("obrigatório", "obrigação"), ("observação", "deve observar"),
              ("pode suspender fornecimento com aviso prévio", "pode suspender fornecimento sem aviso prévio"),
              ("faturamento quando não atingido o limite mínimo", "faturamento quando ultrapassado o limite máximo"),
@@ -143,7 +143,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, default=EVAL_DIR / "fase5.json")
     ap.add_argument("--config", default=str(CONFIGS_DIR / "pt_aneel/pt_aneel_rag_pilot.yaml"))
     ap.add_argument("--fixtures-dir", type=Path, default=EVAL_DIR / "regression_fixtures",
-                    help="where grupos_relacoes_v2.json goes (tests/fixtures/regressao updates the fixture)")
+                    help="where grupos_relacoes_v2.json goes (tests/fixtures/regression updates the fixture)")
     ap.add_argument("--definicoes", action="store_true")
     ap.add_argument("--amostra", type=int, default=300)
     ap.add_argument("--seed", type=int, default=20261209)

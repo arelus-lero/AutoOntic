@@ -1,8 +1,8 @@
 """Build the fixtures of tests/regression from real pipeline outputs (no LLM).
 
-    python -m scripts.eval.build_regression_fixtures [--out-dir tests/fixtures/regressao]
+    python -m scripts.eval.build_regression_fixtures [--out-dir tests/fixtures/regression]
 
-Writes to --out-dir (default output/eval/regression_fixtures; pass tests/fixtures/regressao to update
+Writes to --out-dir (default output/eval/regression_fixtures; pass tests/fixtures/regression to update
 the versioned fixtures on purpose, as with resources/):
 * ``chunks_casos.jsonl``: every chunk of the dev windows (configs/eval/janelas_dev.yaml) and of
   the windows of the lines cited by the evaluation report, verbatim from data/interim/pilot/chunks.jsonl.
@@ -19,13 +19,11 @@ import argparse
 import datetime as dt
 import json
 import pickle
-import sys
 from pathlib import Path
 
 import yaml
 from src.ontodisco.paths import CONFIGS_DIR, EVAL_DIR, REPO_ROOT, interim, processed, run_dir
 
-ROOT = REPO_ROOT
 TRIPLES = processed("pilot")
 CHUNKS = interim("pilot", "chunks.jsonl")
 CKPT = run_dir("pt_aneel_rag") / "checkpoints/run_1"
@@ -72,9 +70,8 @@ def _rel(path: Path) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out-dir", type=Path, default=EVAL_DIR / "regression_fixtures",
-                    help="destination (tests/fixtures/regressao updates the versioned fixtures)")
+                    help="destination (tests/fixtures/regression updates the versioned fixtures)")
     OUT = ap.parse_args(argv).out_dir
-    sys.path.insert(0, str(ROOT))
     OUT.mkdir(parents=True, exist_ok=True)
     dev = [w["id"] for w in yaml.safe_load(DEV.read_text(encoding="utf-8"))["janelas"]]
     cited = {}
