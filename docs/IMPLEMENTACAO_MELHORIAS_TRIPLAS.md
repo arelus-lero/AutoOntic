@@ -17,6 +17,7 @@ bate com o repositório.
 | 4 vigência e versões | 3 | feito | Obra/Expressão no export (flag); 100% das ocorrências do piloto ligadas; C14 passa no teste, mas a fusão de entidades entre revisões continua (ver texto) |
 | 5 canonicalização sensível ao sentido normativo | 5 | feito (veto); definições medidas e deixadas desligadas | C7–C11 passam; run completo 3.856 → 4.011 relações; definições EDC não separam pares ruins de bons com mcontriever |
 | 6 restrições e semente | 6 | feito | C12 e C13 passam; 3,0% das triplas verificadas marcadas `ontology_misaligned` no run completo (nenhuma descartada) |
+| 7 qualificador faltante | 7 | feito | piloto legacy: 458 das 2.193 triplas normativas marcadas, 158 dispositivos na fila; casos 18490 e 21342 marcados, 17814 fora do escopo |
 
 ## Fase 0 — linha de base e suíte de regressão
 
@@ -348,6 +349,39 @@ hierarquia.
   no piloto, 4.495 verificadas e 153 marcadas (3,4%).
 - Custo: US$ 0.
 
+## Fase 7 — filtro de qualificador faltante (§4.2, passo 7)
+
+- `src/ontodisco/qualificador_faltante.py`, só regex, sem LLM. Uma tripla normativa (obrigação, permissão,
+  proibição ou direito) recebe `qualificador_faltante: [tipos]` quando o texto do seu dispositivo tem a pista e a
+  tripla não tem o qualificador correspondente. As pistas:
+  - condição: "desde que", "contanto que", "condicionado a";
+  - exceção: "exceto", "salvo", "ressalvado";
+  - prazo: "em até N", "no prazo de", "até N dias".
+  O fato é mantido, e o dispositivo entra na fila de reextração.
+- O dispositivo é o da Fase 1 quando existe; senão, `atribuir_dispositivos` o infere. As janelas legacy listam até
+  11 artigos por tripla, e varrer todos daria falso positivo.
+- Um tipo conta como presente quando um rótulo de qualificador canoniza para ele, ou quando a relação, o objeto ou
+  o qualificador já trazem a pista ("prazo para providenciar…", "período mínimo").
+- `scripts/filter_grounded_triplets.py --chunks <chunks.jsonl>` aplica a marca nas triplas mantidas e grava
+  `fila_reextracao.jsonl`. Sem `--chunks`, a saída é a mesma de antes. Essa integração só foi exercida no nível de
+  função: a CLI chama um juiz LLM, que não rodei nesta fase.
+- `scripts/pt_eval/fase7_qualificador_faltante.py` gera `output/eval/fase7.json` e
+  `output/eval/fila_reextracao_piloto.jsonl`.
+
+**Verificação no piloto legacy (23.908 triplas, US$ 0):**
+- 2.193 triplas normativas, 458 marcadas: prazo 199, condição 197, exceção 137.
+- 158 dispositivos na fila.
+- Casos do relatório:
+  - 18490 (art. 104, "desde que"): marcada `condição`;
+  - 21342 (art. 565, "em até 30 dias"): marcada `prazo`;
+  - 19437, que traz o prazo no nome da relação, não é marcada.
+- **[Divergência]** A linha 17814 (`ponto de conexão | localização padrão | …`, art. 25 "exceto se tratar de")
+  **não** é marcada. A relação é uma regra-padrão, não uma tripla deôntica, e o §4.2 passo 7 restringe a checagem
+  às deônticas. Estender a exceção a qualquer tripla de dispositivo único é possível, mas fica para depois da
+  medida de precisão.
+- A precisão não foi medida. 30 marcadas (seed 7) estão em `fase7.json` → `amostra_para_anotacao`, para anotação
+  humana.
+
 ## Métricas-proxy
 
 | Métrica | Linha de base (piloto) | Janelas dev, legacy | Janelas dev, fase 1 | Janelas dev, fase 2 | Janelas dev, fase 4 |
@@ -387,6 +421,8 @@ Estado após a Fase 0: 8 passam (C1-controle, C3-controle, N1, N2, N3, N4 × 3) 
 - Fonte da vigência: `status_vigencia` é "vigente" em todos os 153 documentos, inclusive revisões substituídas (Fase 3).
 - C3 e C4 (Fase 4): decidir se a saída do modo normativo está certa e o predicado pré-registrado é estreito demais,
   ou o contrário. Se o predicado mudar, a mudança deve ser versionada como um novo pré-registro, não como edição.
+- Fase 7: anotar a amostra de 30 marcas `qualificador_faltante` (`output/eval/fase7.json`) para medir a precisão
+  do regex antes de usar a fila para reextração paga.
 - Fase 6: revisar as triplas `ontology_misaligned` como fila de lacunas da hierarquia (ex.: "código SISBASE" fora
   de "Elemento de dado").
 - Fase 5: decidir se a separação fato × dever do veto ("deve verificar" × "verifica") é desejada; ela aumenta o número

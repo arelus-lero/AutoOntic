@@ -355,6 +355,11 @@ def main(argv=None) -> int:
     parser.add_argument("--max-workers", type=int, default=8)
     parser.add_argument("--batch-size", type=int, default=30, help="Max facts per judge call")
     parser.add_argument("--drop-unchecked", action="store_true")
+    parser.add_argument("--chunks", help="Regulatory chunks JSONL (chunk_id, texto). With it, kept normative "
+                        "triples whose device cues a condition/exception/deadline they lack get "
+                        "qualificador_faltante, and those devices go to --fila-reextracao (§4.2 step 7). "
+                        "Default: off, output unchanged.")
+    parser.add_argument("--fila-reextracao", help="Default: <output dir>/fila_reextracao.jsonl")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -389,6 +394,15 @@ def main(argv=None) -> int:
                      "cached -- rerun the same command after the limit resets.", error)
         return 2
     kept, rejected, stats = split_rows(rows, verdicts, set(orphans), args.drop_unchecked, enumerations)
+    if args.chunks:
+        from src.ontodisco.qualificador_faltante import marcar
+
+        chunks = {c["chunk_id"]: c for c in _read_jsonl(Path(args.chunks))}
+        kept, fila = marcar(kept, chunks)
+        fila_path = Path(args.fila_reextracao) if args.fila_reextracao else output.with_name("fila_reextracao.jsonl")
+        _write_jsonl(fila_path, fila)
+        logger.info("qualificador_faltante: %d triple(s); %d device(s) queued in %s",
+                    sum("qualificador_faltante" in r for r in kept), len(fila), fila_path)
     _write_jsonl(output, kept)
     _write_jsonl(rejected_path, rejected)
     logger.info("Grounded %d, rejected %d, unchecked %d (of %d); judge cost $%.4f",
