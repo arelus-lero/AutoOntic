@@ -4,8 +4,8 @@ import json
 import logging
 from types import SimpleNamespace
 
-from src.ontodisco.pipeline import _git_state, warn_if_llm_changed
-from src.ontodisco.utils.logging_config import progress
+from src.ontodisco.core.pipeline import _git_state, warn_if_llm_changed
+from src.ontodisco.logging_config import progress
 
 
 def test_git_state_records_commit_and_dirty_flag():
@@ -44,7 +44,7 @@ def test_filter_warns_when_cache_is_from_another_judge(tmp_path, caplog):
 
 def test_resume_after_crash_compares_with_the_start_stamp(tmp_path):
     """No run_metadata.json after a crash: the stamp written at start is used."""
-    from src.ontodisco.pipeline import _write_llm_stamp
+    from src.ontodisco.core.pipeline import _write_llm_stamp
     cfg = SimpleNamespace(llm=SimpleNamespace(provider="claude_cli", model="claude-sonnet-5-5", effort=None))
     _write_llm_stamp(tmp_path, cfg)
     cfg.llm.model = "claude-haiku-5-5"
@@ -53,15 +53,15 @@ def test_resume_after_crash_compares_with_the_start_stamp(tmp_path):
 
 def test_stage_models_rejects_unknown_step():
     import pytest
-    from src.ontodisco.pipeline import LLMConfig
+    from src.ontodisco.core.pipeline import LLMConfig
 
     with pytest.raises(ValueError, match="unknown step"):
         LLMConfig(stage_models={"export": "claude-sonnet-5-5"})
 
 
 def test_extraction_and_filter_models_come_from_stage_models():
-    from src.ontodisco.pipeline import LLMConfig, PipelineConfig
-    from src.ontodisco.utils.llm_client import llm_client_kwargs, stage_model
+    from src.ontodisco.core.pipeline import LLMConfig, PipelineConfig
+    from src.ontodisco.llm.llm_client import llm_client_kwargs, stage_model
 
     config = PipelineConfig(llm=LLMConfig(provider="claude_cli", model="claude-haiku-5-5",
                                           stage_models={"extraction": "claude-sonnet-5-5"}))
@@ -70,7 +70,7 @@ def test_extraction_and_filter_models_come_from_stage_models():
 
 
 def test_resume_warns_when_only_one_step_changed_model(tmp_path):
-    from src.ontodisco.pipeline import LLMConfig, _write_llm_stamp
+    from src.ontodisco.core.pipeline import LLMConfig, _write_llm_stamp
 
     cfg = SimpleNamespace(llm=LLMConfig(provider="claude_cli", model="claude-haiku-5-5",
                                         stage_models={"hierarchy_induction": "claude-sonnet-5-5"}))
@@ -85,7 +85,7 @@ def test_resume_warns_when_only_one_step_changed_model(tmp_path):
 def test_resume_of_a_run_without_stage_models_warns_for_the_changed_step(tmp_path):
     """The December run recorded only `model`: every step ran on it. Moving one
     step to another model on resume must still warn, once, for that step."""
-    from src.ontodisco.pipeline import LLMConfig
+    from src.ontodisco.core.pipeline import LLMConfig
 
     (tmp_path / "run_metadata.json").write_text(
         json.dumps({"llm": {"provider": "claude_cli", "model": "claude-haiku-5-5"}}), encoding="utf-8")
@@ -102,7 +102,7 @@ def test_each_step_gets_the_client_of_its_model(tmp_path, monkeypatch):
     """llm.stage_models: one client per distinct model, handed to its step."""
     from unittest.mock import Mock
 
-    from src.ontodisco import pipeline
+    from src.ontodisco.core import pipeline
 
     class _Stop(Exception):
         pass

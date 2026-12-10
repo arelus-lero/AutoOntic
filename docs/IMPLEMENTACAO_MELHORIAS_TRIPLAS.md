@@ -70,7 +70,7 @@ mudam a cada rodada.
 - Prompt `prompts/pt/dispositivo_rules.txt` (também `en/`, e `ru/` com o texto em inglês), anexado só quando o corpo
   tem marcadores. A saída ganha `"dispositivo": "Dn"`, validado em `parse_response` (string) e resolvido em
   `corpus_extraction.work` contra os marcadores da janela.
-- `src/ontodisco/provenance.py`: `atribuir_dispositivos` grava `dispositivo` (chunk_id), `dispositivo_origem`
+- `src/ontodisco/core/provenance.py`: `atribuir_dispositivos` grava `dispositivo` (chunk_id), `dispositivo_origem`
   (`llm` | `heuristica` | `nao_atribuido`), `dispositivo_char_start/end` (span do chunk no documento),
   `evidencia_char_start/end` (objeto dentro do chunk, relativo ao chunk) e `schema_version: 2`. O fallback usa
   `gatilhos.attribute`, que se apoia em `triplas.present`.
@@ -103,7 +103,7 @@ heurística de `triplas.py` sem duplicá-la. Até então nenhum módulo de `src`
   e uma linha "Remissões de <dispositivo>: …" no `context`, contada no orçamento. Reusa `chunker.remissoes()` sem
   alterá-lo (§1.3).
 - Prompt `prompts/pt/remissoes_rules.txt` (e `en/`, `ru/`), anexado só quando o Context traz remissões.
-- `src/ontodisco/remissoes.py`, sem LLM:
+- `src/ontodisco/normative/remissoes.py`, sem LLM:
   - `resolver_objeto` transforma uma referência nua na forma resolvida, escolhendo entre as remissões do dispositivo
     e depois as da janela. Se houver ambiguidade, devolve None.
   - `aplicar_remissoes` grava `*_remissao` / `*_eli`, e roda em `corpus_extraction` quando a janela traz remissões.
@@ -186,7 +186,7 @@ determinístico), se o critério de ganho pedir.
 
 ## Fase 4 — esquema normativo (§4.2, passo 3)
 
-- `src/ontodisco/normativo.py`: os 7 tipos de enunciado, o vocabulário fechado de 10 qualificadores e um JSON Schema
+- `src/ontodisco/normative/normativo.py`: os 7 tipos de enunciado, o vocabulário fechado de 10 qualificadores e um JSON Schema
   (draft 2020-12, `jsonschema`). `validar_normativo` recusa uma saída fora do esquema, que volta ao laço de reparo do
   extrator. Um qualificador fora do vocabulário é mantido e marcado `fora_vocabulario: true`, e a grafia de um rótulo
   do vocabulário é normalizada.
@@ -241,7 +241,7 @@ reparo, com custo, por um fato que de resto está certo. A canonicalização dos
 
 Três peças, cada uma atrás de uma flag em `canonicalization` (todas desligadas por padrão):
 
-- **`veto` — `src/ontodisco/veto_canonico.py`, sem LLM.** `compativel(a, b)` proíbe que duas formas de relação
+- **`veto` — `src/ontodisco/normative/veto_canonico.py`, sem LLM.** `compativel(a, b)` proíbe que duas formas de relação
   dividam o mesmo grupo canônico quando diferem em:
   - polaridade e extremos: com/sem, mínimo/máximo, inferior/superior, acima/abaixo… e negação oracional ("não
     pode", "é vedado"; "perdas não técnicas" é termo, não negação);
@@ -253,7 +253,7 @@ Três peças, cada uma atrás de uma flag em `canonicalization` (todas desligada
   `relation_veto.json` no run. O checkpoint de `relation_dedup` continua sendo o bruto.
 - **`qualificadores`:** os rótulos livres de qualificador passam pelo vocabulário fechado da Fase 4 antes da
   deduplicação; o rótulo extraído fica em `relation_original`.
-- **`definitions` — `src/ontodisco/definicoes.py`, EDC.** Uma definição por forma de relação, com
+- **`definitions` — `src/ontodisco/normative/definicoes.py`, EDC.** Uma definição por forma de relação, com
   `prompts/pt/relation_definition.txt` e o modelo da etapa `relation_dedup`, em lotes, com cache em
   `relation_definitions.json`. `deduplicate_relations(definitions=…)` embute "forma: definição" via
   `embedding_text_fn`.
@@ -318,7 +318,7 @@ não pioram) é o que decide se isso é aceitável. Sem gold, não dá para sabe
   e marca com `ontology_misaligned: {relation_id, esperado}` cada tripla cujo par (tipo do sujeito, tipo do objeto),
   orientado por `relation_directions`, não desce de nenhum par domínio/imagem HARD da sua relação. Nenhuma tripla
   é descartada. O resultado vai para `triplets_validated.jsonl` e `constraints_enforce.json` no run.
-- **`entity_canonicalization.seed_anchors_path`** (padrão `null`). `src/ontodisco/ancoras.py` lê a lista
+- **`entity_canonicalization.seed_anchors_path`** (padrão `null`). `src/ontodisco/normative/ancoras.py` lê a lista
   `entidades:` da semente e, depois do `entity_dedup`, move para uma entidade por âncora
   (`ent_ancora_<rótulo>`) toda forma "<nome> [<tipo>]" cujo nome é alias e cujo tipo passa nos filtros. O
   log vai para `entity_anchors.json`. É determinístico e não usa LLM.
@@ -352,7 +352,7 @@ hierarquia.
 
 ## Fase 7 — filtro de qualificador faltante (§4.2, passo 7)
 
-- `src/ontodisco/qualificador_faltante.py`, só regex, sem LLM. Uma tripla normativa (obrigação, permissão,
+- `src/ontodisco/normative/qualificador_faltante.py`, só regex, sem LLM. Uma tripla normativa (obrigação, permissão,
   proibição ou direito) recebe `qualificador_faltante: [tipos]` quando o texto do seu dispositivo tem a pista e a
   tripla não tem o qualificador correspondente. As pistas:
   - condição: "desde que", "contanto que", "condicionado a";

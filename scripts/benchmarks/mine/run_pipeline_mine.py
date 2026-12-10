@@ -2,7 +2,7 @@
 Run the ontology discovery pipeline over the combined MINE triplets
 ======================================================================
 
-Thin wrapper around src.ontodisco.pipeline.run_pipeline(): loads a base
+Thin wrapper around src.ontodisco.core.pipeline.run_pipeline(): loads a base
 config (configs/gpt_oss.yaml by default), overrides input_path/output_dir/
 corpus_id to point at the MINE corpus, and runs all five orchestrated steps
 (Relation Canonicalization -> Type Canonicalization -> Hierarchy Induction ->
@@ -28,7 +28,7 @@ from __future__ import annotations
 import argparse
 import logging
 
-from src.ontodisco.pipeline import load_config, run_pipeline
+from src.ontodisco.core.pipeline import load_config, run_pipeline
 from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

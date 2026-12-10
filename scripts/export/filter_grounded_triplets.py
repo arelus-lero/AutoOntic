@@ -4,7 +4,7 @@ Filter extracted triplets that their own source passage does not support
 
 Extraction only *asks* the model to stay faithful to the text; nothing checks
 it. This step re-reads each source window (the evidence region recorded by
-``src/ontodisco/corpus_extraction.py`` via ``source_char_start``/``_end`` and
+``src/ontodisco/corpus/corpus_extraction.py`` via ``source_char_start``/``_end`` and
 ``source_context_start``) and asks an LLM judge, once per window, whether each
 triplet extracted from it is stated or directly implied there (prompt
 ``prompts/<lang>/extraction_groundedness.txt``).
@@ -40,7 +40,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from src.ontodisco.utils.usage_gate import UsageLimitError
+from src.ontodisco.llm.usage_gate import UsageLimitError
 
 logger = logging.getLogger(__name__)
 
@@ -216,11 +216,11 @@ def _digest(context: str, text: str, facts: list[dict], salt: str = "") -> str:
 
 def judge_identity(config) -> str:
     """Cache salt: a verdict is reused only with the same model, language and prompt text."""
-    from src.ontodisco.utils.openai_utils import PROMPT_FOLDER, resolve_system_prompt_paths_for_language
+    from src.ontodisco.llm.openai_utils import PROMPT_FOLDER, resolve_system_prompt_paths_for_language
 
     prompt = (PROMPT_FOLDER / resolve_system_prompt_paths_for_language(config.language)["extraction_groundedness"])
     prompt_hash = hashlib.sha256(prompt.read_bytes()).hexdigest()
-    from src.ontodisco.utils.llm_client import stage_model
+    from src.ontodisco.llm.llm_client import stage_model
 
     return _json([getattr(config.llm, "provider", "openai"), stage_model(config.llm, "grounding_filter"),
                   config.language, prompt_hash])
@@ -320,8 +320,8 @@ def _write_jsonl(path: Path, rows: list[dict]):
 
 
 def _make_judge(config):
-    from src.ontodisco.utils.llm_client import llm_client_kwargs, stage_model
-    from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+    from src.ontodisco.llm.llm_client import llm_client_kwargs, stage_model
+    from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
     try:
         kwargs = llm_client_kwargs(config, model=stage_model(config.llm, "grounding_filter"))
@@ -363,7 +363,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
-    from src.ontodisco.pipeline import load_config
+    from src.ontodisco.core.pipeline import load_config
 
     output = Path(args.output)
     rejected_path = Path(args.rejected) if args.rejected else output.with_name(output.stem + ".rejected.jsonl")
@@ -395,7 +395,7 @@ def main(argv=None) -> int:
         return 2
     kept, rejected, stats = split_rows(rows, verdicts, set(orphans), args.drop_unchecked, enumerations)
     if args.chunks:
-        from src.ontodisco.qualificador_faltante import marcar
+        from src.ontodisco.normative.qualificador_faltante import marcar
 
         chunks = {c["chunk_id"]: c for c in _read_jsonl(Path(args.chunks))}
         kept, fila = marcar(kept, chunks)

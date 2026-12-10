@@ -18,9 +18,9 @@ import pickle
 import random
 from pathlib import Path
 
-from src.ontodisco.ancoras import _FORM, _fold, aplicar_ancoras, carregar_ancoras
-from src.ontodisco.constraints import ConstraintStrength, validate_constraints
-from src.ontodisco.pipeline import _merge_synthesized_types_into_vocab
+from src.ontodisco.normative.ancoras import _FORM, _fold, aplicar_ancoras, carregar_ancoras
+from src.ontodisco.hierarchy.constraints import ConstraintStrength, validate_constraints
+from src.ontodisco.core.pipeline import _merge_synthesized_types_into_vocab
 
 SEED = Path("configs/seeds/aneel_rag_pt_v2.yaml")
 FIX = Path("tests/fixtures/regressao")

@@ -10,13 +10,13 @@ from rdflib import Graph, Literal, Namespace
 from rdflib.namespace import OWL, RDF, RDFS
 
 from scripts.export import export_kg_formats as export
-from src.ontodisco import pipeline
-from src.ontodisco.constraints import ConstraintStrength, RelationConstraint, induce_constraints
-from src.ontodisco.entity_dedup import CanonicalEntity, EntityDeduplicationResult
-from src.ontodisco.hierarchy_induction import HierarchyEdge, HierarchyInductionResult, SynthesizedType, TypeHierarchy
-from src.ontodisco.relation_dedup import CanonicalRelation, RelationDeduplicationResult
-from src.ontodisco.type_dedup import CanonicalType, TypeDeduplicationResult
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+from src.ontodisco.core import pipeline
+from src.ontodisco.hierarchy.constraints import ConstraintStrength, RelationConstraint, induce_constraints
+from src.ontodisco.dedup.entity_dedup import CanonicalEntity, EntityDeduplicationResult
+from src.ontodisco.hierarchy.hierarchy_induction import HierarchyEdge, HierarchyInductionResult, SynthesizedType, TypeHierarchy
+from src.ontodisco.dedup.relation_dedup import CanonicalRelation, RelationDeduplicationResult
+from src.ontodisco.dedup.type_dedup import CanonicalType, TypeDeduplicationResult
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
 A = Namespace("https://autoontic.local/vocab#")
 DIRECTIONS = {"R": {"dirigiu": "forward", "foi dirigido por": "inverted"}}

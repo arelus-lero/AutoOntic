@@ -11,7 +11,7 @@ renamed or restructured -- tagged additionally with sample_id and
 source_text_id, copied straight from the source record, for provenance.
 This is the same sample_id convention already used for MuSiQue
 (CLAUDE.md sec. 17), so downstream per-sample scoping works the same way
-without new code. Downstream pipeline code (src/ontodisco/pipeline.py and
+without new code. Downstream pipeline code (src/ontodisco/core/pipeline.py and
 friends) only ever reads subject/subject_type/relation/object/object_type,
 so the extra keys are harmless.
 
@@ -51,8 +51,8 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from src.ontodisco.pipeline import load_config
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+from src.ontodisco.core.pipeline import load_config
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 from src.ontodisco.paths import DATA_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

@@ -79,9 +79,9 @@ from typing import Optional
 import numpy as np
 from unidecode import unidecode
 
-from src.ontodisco.utils.dedup_base import ContrieverEmbedder, normalize_label
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
-from src.ontodisco.entity_dedup import _make_compound, _normalize_compound, _parse_compound
+from src.ontodisco.dedup.dedup_base import ContrieverEmbedder, normalize_label
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
+from src.ontodisco.dedup.entity_dedup import _make_compound, _normalize_compound, _parse_compound
 from src.ontodisco.paths import DATA_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

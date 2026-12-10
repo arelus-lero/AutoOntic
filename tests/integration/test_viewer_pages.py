@@ -7,17 +7,17 @@ import pickle
 from pathlib import Path
 
 from apps.webapp.lib import data, graph, sandbox
-from src.ontodisco.constraints import ConstraintStrength, RelationConstraint
-from src.ontodisco.entity_dedup import CanonicalEntity, EntityDeduplicationResult
-from src.ontodisco.hierarchy_induction import (
+from src.ontodisco.hierarchy.constraints import ConstraintStrength, RelationConstraint
+from src.ontodisco.dedup.entity_dedup import CanonicalEntity, EntityDeduplicationResult
+from src.ontodisco.hierarchy.hierarchy_induction import (
     HierarchyEdge,
     HierarchyInductionResult,
     SynthesizedType,
     TypeHierarchy,
 )
-from src.ontodisco.pipeline import _save_checkpoint
-from src.ontodisco.relation_dedup import CanonicalRelation, RelationDeduplicationResult
-from src.ontodisco.type_dedup import CanonicalType, TypeDeduplicationResult
+from src.ontodisco.core.pipeline import _save_checkpoint
+from src.ontodisco.dedup.relation_dedup import CanonicalRelation, RelationDeduplicationResult
+from src.ontodisco.dedup.type_dedup import CanonicalType, TypeDeduplicationResult
 
 
 def _edge(child, parent):

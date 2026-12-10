@@ -47,7 +47,7 @@ import logging
 import random
 import re
 
-from src.ontodisco.corpus_extraction import Document, add_extraction_options, run_driver
+from src.ontodisco.corpus.corpus_extraction import Document, add_extraction_options, run_driver
 from src.ontodisco.paths import DATA_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

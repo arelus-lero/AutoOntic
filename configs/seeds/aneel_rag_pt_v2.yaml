@@ -5,7 +5,7 @@
 #
 # 1. Classe "Campo de dicionário de dados" sob Informação, separada de "Obrigação" (Posição jurídica):
 #    no run de dez/2026 o campo BDGD "obrigatório" e o dever legal "obrigação" caíram juntos (rel_03459).
-# 2. `entidades`: âncoras de agentes, lidas por src/ontodisco/ancoras.py quando
+# 2. `entidades`: âncoras de agentes, lidas por src/ontodisco/normative/ancoras.py quando
 #    entity_canonicalization.seed_anchors_path aponta para este arquivo. O carregador da hierarquia ignora
 #    esta chave. Cada alias é uma forma que existe no corpus: o número entre parênteses é a quantidade de
 #    formas "<nome> [<tipo>]" com esse nome no entity_dedup do run completo de dez/2026

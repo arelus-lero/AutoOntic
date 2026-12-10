@@ -35,7 +35,7 @@ GOOD_PAIRS = [("deve atender", "deve atender a"), ("deve atender a", "deve ser a
 
 
 def _veto(out: dict) -> None:
-    from src.ontodisco.veto_canonico import canonicalizar_relacoes
+    from src.ontodisco.normative.veto_canonico import canonicalizar_relacoes
 
     v1 = json.loads((FIX / "grupos_relacoes.json").read_text(encoding="utf-8"))
     v2 = {}
@@ -57,7 +57,7 @@ def _veto(out: dict) -> None:
 
 
 def _qualificadores(out: dict) -> None:
-    from src.ontodisco.veto_canonico import canonizar_qualificador
+    from src.ontodisco.normative.veto_canonico import canonizar_qualificador
 
     labels = collections.Counter()
     for line in open("data/pilot/triplets.jsonl", encoding="utf-8"):
@@ -84,11 +84,11 @@ def _qualificadores(out: dict) -> None:
 def _definicoes(out: dict, config: str, n: int, seed: int) -> None:
     import numpy as np
 
-    from src.ontodisco.definicoes import gerar_definicoes, tipos_por_relacao
-    from src.ontodisco.pipeline import load_config
-    from src.ontodisco.utils.dedup_base import ContrieverEmbedder
-    from src.ontodisco.utils.llm_client import llm_client_kwargs, stage_model
-    from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+    from src.ontodisco.normative.definicoes import gerar_definicoes, tipos_por_relacao
+    from src.ontodisco.core.pipeline import load_config
+    from src.ontodisco.dedup.dedup_base import ContrieverEmbedder
+    from src.ontodisco.llm.llm_client import llm_client_kwargs, stage_model
+    from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
     cfg = load_config(config)
     rel = pickle.load(FULL.open("rb"))

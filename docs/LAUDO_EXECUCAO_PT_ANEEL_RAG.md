@@ -260,10 +260,10 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
   - instruir o prompt a não juntar vários conceitos numa menção;
   - separar ou rejeitar, no filtro, menções que são enumerações;
   - encaminhar valores numéricos para literais tipados em vez de descartá-los. O projeto já tem
-    `parse_literal` (`src/ontodisco/literals.py`) e o `--typed-literals` do export. Falta ampliar o
+    `parse_literal` (`src/ontodisco/core/literals.py`) e o `--typed-literals` do export. Falta ampliar o
     reconhecimento para casos como `0.0578 [índice]` e aplicá-lo antes da deduplicação, não só no export.
-- **Onde:** `src/ontodisco/utils/prompts/pt/`, `scripts/export/filter_grounded_triplets.py`,
-  `src/ontodisco/literals.py`.
+- **Onde:** `src/ontodisco/prompts/pt/`, `scripts/export/filter_grounded_triplets.py`,
+  `src/ontodisco/core/literals.py`.
 - **Resolve:** crítica 6, e reduz as críticas 4 e 7.
 - **Como verificar:** contagem de menções compostas e numéricas numa amostra, antes e depois.
 - **Esforço:** médio.
@@ -277,7 +277,7 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
   - escolher o tempo limite pelo p95 da latência real. Esse dado não está nos logs desta execução e precisa
     ser registrado antes; o valor de 600 s não deve ser trocado por outro sem medir, porque a extração com o
     Sonnet produz respostas longas.
-- **Onde:** `src/ontodisco/utils/openai_utils.py` (`CLI_TIMEOUT` na l. 100; retentativas em
+- **Onde:** `src/ontodisco/llm/openai_utils.py` (`CLI_TIMEOUT` na l. 100; retentativas em
   `get_completion`).
 - **Resolve:** críticas 3 e 11.
 - **Como verificar:** teste com um provedor falso que devolve o erro de limite (zero retentativas rápidas e
@@ -296,7 +296,7 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
     delas;
   - acrescentar à semente um nó âncora, como "entidade do modelo BDGD" sob `Abstrato`, para o sentido de
     modelo de dados de "entidade" ter onde ficar.
-- **Onde:** `src/ontodisco/hierarchy_induction.py` (`_regroup_level`, l. 968; `_apply_seed_roots`, l. 1334);
+- **Onde:** `src/ontodisco/hierarchy/hierarchy_induction.py` (`_regroup_level`, l. 968; `_apply_seed_roots`, l. 1334);
   `configs/seeds/aneel_rag_pt.yaml`.
 - **Resolve:** crítica 1, e com ela o tamanho do estágio C (crítica 2).
 - **Como verificar:** teste unitário em que o regroup recebe raízes pinadas e não as agrupa. No piloto e na
@@ -310,7 +310,7 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
   fundidos pelo `type_dedup` (limiar 0,80). Verificar por que não foram: similaridade abaixo do limiar,
   veto do LLM ou outra causa. Só se a causa não tiver conserto ali, aceitar `aliases` na semente, o que hoje
   `load_seed_roots` (`pipeline.py:244`) não suporta.
-- **Onde:** `src/ontodisco/type_dedup.py`; `configs/pt_aneel_rag.yaml` (l. 62).
+- **Onde:** `src/ontodisco/dedup/type_dedup.py`; `configs/pt_aneel_rag.yaml` (l. 62).
 - **Resolve:** a parte de sinônimos da crítica 1.
 - **Como verificar:** os pares citados ficam no mesmo tipo canônico.
 - **Esforço:** pequeno (diagnóstico) a médio (aliases).
@@ -327,7 +327,7 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
   - confirmar que o caso de lista simples da crítica 13 já está coberto.
   Clusters acima de `max_cluster_size` já são divididos em sub-lotes (`dedup_base.py`, l. 643–680), então
   não há o que acrescentar nesse ponto.
-- **Onde:** `src/ontodisco/utils/dedup_base.py` (avisos nas l. 535–555; parse da resposta).
+- **Onde:** `src/ontodisco/dedup/dedup_base.py` (avisos nas l. 535–555; parse da resposta).
 - **Resolve:** críticas 4 e 13.
 - **Como verificar:** testes com respostas defeituosas; nº de novas perguntas e custo em tokens registrados.
 - **Esforço:** médio.
@@ -367,7 +367,7 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
   - avisar quando o cache for invalidado;
   - gravar o commit e o estado do git em `run_metadata.json`;
   - desligar o tqdm fora de terminal e registrar retentativas como WARNING.
-- **Onde:** `_write_run_metadata` (`src/ontodisco/pipeline.py:733`); `utils/logging_config.py`.
+- **Onde:** `_write_run_metadata` (`src/ontodisco/core/pipeline.py:733`); `utils/logging_config.py`.
 - **Resolve:** críticas 9, 10 e 12.
 - **Como verificar:** `run_metadata.json` com o commit; nenhuma linha de log com mais de ~1 KB.
 - **Esforço:** pequeno.

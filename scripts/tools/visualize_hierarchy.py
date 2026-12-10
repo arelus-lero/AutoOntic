@@ -1,7 +1,7 @@
 """
 Render an induced TypeHierarchy as a single self-contained, searchable HTML file.
 
-Reads the pickled checkpoints written by src/ontodisco/pipeline.py
+Reads the pickled checkpoints written by src/ontodisco/core/pipeline.py
 (output_dir/checkpoints/run_<n>/type_dedup.pkl and .../hierarchy_induction.pkl)
 and emits a static HTML page with a collapsible forest view: each of the
 (often 1000+) hierarchy roots is a top-level collapsed node; opening one
@@ -60,7 +60,7 @@ def _load_checkpoint(run_dir: Path, name: str):
 
 
 def _build_label_lookup(type_vocab, hierarchy_result, seed_labels: set[str] | None = None):
-    from src.ontodisco.utils.dedup_base import normalize_label
+    from src.ontodisco.dedup.dedup_base import normalize_label
 
     seed_labels = seed_labels or set()
     labels, counts, surface_forms, definitions, is_synth, is_seed = {}, {}, {}, {}, {}, {}
@@ -378,7 +378,7 @@ def main() -> None:
     type_vocab = _load_checkpoint(run_dir, "type_dedup")
     hierarchy_result = _load_checkpoint(run_dir, "hierarchy_induction")
 
-    from src.ontodisco.pipeline import load_seed_labels_for_run
+    from src.ontodisco.core.pipeline import load_seed_labels_for_run
     seed_labels = load_seed_labels_for_run(run_dir)
 
     tree = build_tree(hierarchy_result, type_vocab, seed_labels)

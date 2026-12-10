@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from src.ontodisco import pdf_to_corpus as conv
+from src.ontodisco.corpus import pdf_to_corpus as conv
 from src.ontodisco.paths import RAW_DIR
-from src.ontodisco.text_chunk import iter_chunks
+from src.ontodisco.core.text_chunk import iter_chunks
 
 
 _WORDS = ["zero", "um", "dois", "três", "quatro", "cinco"]

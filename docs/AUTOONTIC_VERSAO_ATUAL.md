@@ -35,7 +35,7 @@ Desde o último commit, a versão atual acrescentou, entre outras coisas:
 ```mermaid
 flowchart LR
     subgraph Entrada
-        PDF[PDFs / textos] -->|src/ontodisco/pdf_to_corpus.py| DOCS["docs JSON<br/>{id, topic, content}"]
+        PDF[PDFs / textos] -->|src/ontodisco/corpus/pdf_to_corpus.py| DOCS["docs JSON<br/>{id, topic, content}"]
         PDF -->|"regulatory_chunking<br/>+ to_corpus (opcional)"| SDOCS["docs JSON<br/>{id, topic, content, windows}"]
     end
     SDOCS -->|"extract_triplets.py<br/>(janelas estruturais)"| RAW
@@ -52,7 +52,7 @@ flowchart LR
         E --> C[constraints]
     end
 
-    TRIP -->|"python -m src.ontodisco.pipeline"| PIPE
+    TRIP -->|"python -m src.ontodisco.core.pipeline"| PIPE
     PIPE --> CK[(checkpoints/run_N/*.pkl<br/>run_metadata.json)]
     CK -->|export_kg_formats.py| OUT[ontology.ttl<br/>graph.cypher]
     CK -->|export_refined_triplets.py| REF[refined_triplets.jsonl]
@@ -82,7 +82,7 @@ flowchart LR
 
 ### 3.1 Formato das triplas
 
-`load_triplets` (`src/ontodisco/pipeline.py:226`) lê um JSONL com um objeto por linha:
+`load_triplets` (`src/ontodisco/core/pipeline.py:226`) lê um JSONL com um objeto por linha:
 
 ```json
 {"subject": "Distribuidora", "subject_type": "agente", "relation": "deve informar",
@@ -130,14 +130,14 @@ A ordem está em `STEP_NAMES` (`pipeline.py:96`) e a orquestração em `run_pipe
 - entidades dependem de tipos canônicos e da hierarquia;
 - restrições dependem de relações resolvidas e da hierarquia.
 
-### 4.1 `relation_dedup` (`src/ontodisco/relation_dedup.py`)
+### 4.1 `relation_dedup` (`src/ontodisco/dedup/relation_dedup.py`)
 
 - **Coleta:** `collect_relation_surface_forms` (`:61`) junta as relações das triplas principais e, se `include_qualifiers` estiver ligado, as dos qualificadores.
 - **Assinatura de tipos:** registra, para cada relação, os tipos brutos de sujeito e de objeto. Nos qualificadores só entra o tipo do objeto.
 - **Fusão:** `deduplicate_relations` (`:102`) chama `deduplicate_with_rounds` com `surface_form_type="relation"` (prompt `cluster_relations`). Os IDs ficam `rel_00000`.
 - **Saída:** `RelationDeduplicationResult`, com `CanonicalRelation.subject_types` e `object_types`. Checkpoint: `relation_dedup.pkl`.
 
-### 4.2 `type_dedup` (`src/ontodisco/type_dedup.py`)
+### 4.2 `type_dedup` (`src/ontodisco/dedup/type_dedup.py`)
 
 - `deduplicate_types` (`:84`) segue o mesmo motor, com `surface_form_type="entity_type"` (prompt `cluster_entity_types`) e IDs `type_0000`.
 - **Contexto relacional:** cada candidato recebe um `member_context` montado a partir de perfis PPMI de relações (`relation_context.py`), no formato *"often appears with: r1, r2…"* com os top-k = `relation_context_top_k`. Isso ajuda o LLM a distinguir homônimos.
@@ -147,7 +147,7 @@ A ordem está em `STEP_NAMES` (`pipeline.py:96`) e a orquestração em `run_pipe
 
 `relation_dedup.py:255` troca, em cada relação, os rótulos brutos de tipo pelos IDs de tipo canônicos. Como a operação não é idempotente, ela **não tem checkpoint**: é sempre recalculada a partir do `relation_dedup.pkl` bruto.
 
-### 4.4 `hierarchy_induction` (`src/ontodisco/hierarchy_induction.py`)
+### 4.4 `hierarchy_induction` (`src/ontodisco/hierarchy/hierarchy_induction.py`)
 
 A hierarquia é construída de cima para baixo por `induce_hierarchy` (`:1274`). A estrutura resultante é uma floresta: cada tipo tem no máximo um pai.
 
@@ -204,7 +204,7 @@ Funções auxiliares usadas pelas etapas seguintes: `ancestor_path` (`:1507`) e 
 
 `_merge_synthesized_types_into_vocab` (`pipeline.py:645`) adiciona ao vocabulário de tipos os pais criados durante a indução (`type_h…`, `type_seed…`), sem sobrescrever entradas já existentes.
 
-### 4.6 `entity_dedup` (`src/ontodisco/entity_dedup.py`)
+### 4.6 `entity_dedup` (`src/ontodisco/dedup/entity_dedup.py`)
 
 - **Rótulo composto:** cada menção vira `"nome [rótulo do tipo canônico]"`.
 - **Gate rígido pelo pai imediato:** as menções são particionadas pelo pai do tipo, ou pelo próprio tipo se ele for raiz. Partições diferentes nunca se comparam.
@@ -218,7 +218,7 @@ Funções auxiliares usadas pelas etapas seguintes: `ancestor_path` (`:1507`) e 
 - **Atribuição de classe:** `CanonicalEntity.type_ids` é a união dos tipos de todas as menções fundidas, e `primary_type_id` é o LCA desses tipos na hierarquia. IDs: `ent_00000`.
 - Checkpoint: `entity_dedup.pkl`. O progresso parcial fica em `entity_dedup.progress.pkl` *(não commitado)*.
 
-### 4.7 `constraints` (`src/ontodisco/constraints.py`)
+### 4.7 `constraints` (`src/ontodisco/hierarchy/constraints.py`)
 
 `induce_constraints` (`:314`) devolve `(constraints, direction_by_relation)`:
 
@@ -238,7 +238,7 @@ Checkpoints: `constraints.pkl`, que também marca a etapa como concluída, e `re
 
 ---
 
-## 5. Motor de deduplicação compartilhado (`src/ontodisco/utils/dedup_base.py`)
+## 5. Motor de deduplicação compartilhado (`src/ontodisco/dedup/dedup_base.py`)
 
 Relações, tipos e entidades usam o mesmo motor:
 
@@ -267,7 +267,7 @@ Relações, tipos e entidades usam o mesmo motor:
 
 ## 6. LLMs e embeddings
 
-### 6.1 Provedores (`src/ontodisco/utils/openai_utils.py`, classe `LLMTripletExtractor`, `:76`)
+### 6.1 Provedores (`src/ontodisco/llm/openai_utils.py`, classe `LLMTripletExtractor`, `:76`)
 
 | `provider` | Como chama | Credenciais |
 |---|---|---|
@@ -275,7 +275,7 @@ Relações, tipos e entidades usam o mesmo motor:
 | `anthropic` *(não commitado)* | `client.beta.messages.create`, `max_tokens=16000`, beta `server-side-fallback`, `effort` opcional; falha se `stop_reason=="refusal"` | `ANTHROPIC_API_KEY` ou login do SDK (opcional) |
 | `claude_cli` *(não commitado)* | Um subprocesso `claude -p --output-format json` por chamada, sem ferramentas, MCP, configurações nem persistência de sessão; timeout de 600 s | Conta logada no `claude` (sem chave). O binário vem de `llm.cli_path`, `CLAUDE_CODE_EXECPATH` ou do PATH |
 
-`llm_client_kwargs` (`src/ontodisco/utils/llm_client.py`, *não commitado*) monta os argumentos do cliente a partir de `LLMConfig`. O `.env` é carregado por `python-dotenv`.
+`llm_client_kwargs` (`src/ontodisco/llm/llm_client.py`, *não commitado*) monta os argumentos do cliente a partir de `LLMConfig`. O `.env` é carregado por `python-dotenv`.
 
 **Retries:** `get_completion` tenta até 5 vezes, com backoff exponencial aleatório de no máximo 60 s. A extração usa `MAX_ATTEMPTS = 1` (`openai_utils.py:34`) e faz as novas tentativas no nível de passada de `corpus_extraction` (ver §8).
 
@@ -341,19 +341,19 @@ Prompts por tarefa:
 - `quality_metrics`;
 - o `config` completo, com a semente já resolvida. Só o nome da variável de ambiente é guardado, nunca a chave.
 
-**Métricas** (`src/ontodisco/quality_metrics.py`, `compute_metrics`, `:205`), calculadas sem LLM:
+**Métricas** (`src/ontodisco/metrics/quality_metrics.py`, `compute_metrics`, `:205`), calculadas sem LLM:
 
 - **hierarquia:** nós, arestas, raízes, órfãos, profundidade máxima e média, tipos sintetizados, adiados;
 - **vocabulários:** redução e itens nunca fundidos;
 - **restrições:** contagem por nível e HARD com suporte menor que 3.
 
-O CLI (`python -m src.ontodisco.quality_metrics --run-dir ...`) ainda acrescenta métricas de grafo (`--graph`) e sinônimos residuais medidos por embedding.
+O CLI (`python -m src.ontodisco.metrics.quality_metrics --run-dir ...`) ainda acrescenta métricas de grafo (`--graph`) e sinônimos residuais medidos por embedding.
 
 ---
 
 ## 8. Extração de documentos *(não commitado)*
 
-### 8.1 Janelas (`src/ontodisco/text_chunk.py`)
+### 8.1 Janelas (`src/ontodisco/core/text_chunk.py`)
 
 `iter_chunks(text, max_chars, overlap)` gera objetos `TextChunk(start, context, body)`:
 
@@ -373,7 +373,7 @@ O CLI (`python -m src.ontodisco.quality_metrics --run-dir ...`) ainda acrescenta
 >
 > No modo padrão, uma janela pode cortar um artigo ao meio ou juntar o fim de um com o começo de outro. É isso que os critérios C1–C3 da auditoria medem. O modo estrutural (§9.4.1) resolve isso: as janelas de extração passam a ser grupos de chunks inteiros. O `regulatory_chunking` também reutiliza `iter_chunks` como fallback para texto sem estrutura.
 
-### 8.2 Extração retomável (`src/ontodisco/corpus_extraction.py`)
+### 8.2 Extração retomável (`src/ontodisco/corpus/corpus_extraction.py`)
 
 - **Entrada:** um array JSON `{id, topic, content}`, recebido via `scripts/benchmarks/mine/extract_triplets.py` (genérico) ou `scripts/benchmarks/bie/extract_triplets.py`.
 - **Envio ao LLM:** sem contexto, o texto vai direto ao prompt de extração. Com contexto, a mensagem leva JSON `{"Context", "Text"}` e uma instrução adicional.
@@ -411,14 +411,14 @@ O cabeçalho de `pt_aneel.yaml` registra que todos os encoders foram fracos no v
 ### 9.2 Componentes específicos
 
 - **Calibração:** `scripts/tools/calibrate_embedding_thresholds.py` mede a qualidade dos pares candidatos do HDBSCAN em pools de calibração e de holdout. Os probes estão em `tests/fixtures/pt_embedding_probe.json` e `pt_aneel_embedding_probe.json`.
-- **Literais tipados:** `src/ontodisco/literals.py`, função `parse_literal`, converte valores inteiros em português em literais XSD:
+- **Literais tipados:** `src/ontodisco/core/literals.py`, função `parse_literal`, converte valores inteiros em português em literais XSD:
   - datas → `xsd:date`, `gYearMonth` ou `gYear`;
   - percentuais → `decimal` com unidade `%`;
   - valores em R$ (com mil/milhões) → `decimal` com unidade `BRL`;
   - durações → `xsd:duration`;
   - grandezas com unidade (kV, kWh, dias úteis…).
   Números soltos só são convertidos quando o tipo do objeto indica um valor. Só o exportador usa este módulo.
-- **PDF → corpus:** `src/ontodisco/pdf_to_corpus.py`, com `pdftotext` do poppler:
+- **PDF → corpus:** `src/ontodisco/corpus/pdf_to_corpus.py`, com `pdftotext` do poppler:
   - remove cabeçalhos e rodapés repetidos e números de página, e reúne palavras hifenizadas;
   - abre parágrafos antes de Art., §, TÍTULO, CAPÍTULO, Seção e itens numerados;
   - trata arquivos `<família>_vN.pdf` como versões. Com `--versions latest`, um arquivo sem sufixo recebe `version: null` e é ordenado pela "Redação dada pela REN…" mais recente que cita.
@@ -430,10 +430,10 @@ O cabeçalho de `pt_aneel.yaml` registra que todos os encoders foram fracos no v
 ### 9.3 Sequência ANEEL completa (`README.md:157-165`)
 
 ```bash
-python -m src.ontodisco.pdf_to_corpus --input nos-fontes --output data/pt_aneel_docs.json --versions latest
+python -m src.ontodisco.corpus.pdf_to_corpus --input nos-fontes --output data/pt_aneel_docs.json --versions latest
 python -m scripts.benchmarks.mine.extract_triplets --essays data/pt_aneel_docs.json --output data/pt_aneel_triplets.raw.jsonl --config configs/pt_aneel.yaml
 python -m scripts.export.filter_grounded_triplets --triplets data/pt_aneel_triplets.raw.jsonl --documents data/pt_aneel_docs.json --output data/pt_aneel_triplets.jsonl --config configs/pt_aneel.yaml
-python -m src.ontodisco.pipeline --config configs/pt_aneel.yaml
+python -m src.ontodisco.core.pipeline --config configs/pt_aneel.yaml
 python -m scripts.export.export_kg_formats --triplets data/pt_aneel_triplets.jsonl --output-dir output/pt_aneel --typed-literals
 ```
 
@@ -736,7 +736,7 @@ Não há `pytest.ini`, `conftest.py` nem markers customizados. Alguns testes usa
 1. **README desatualizado sobre versões de PDF.** O README (`README.md:157`) diz que um PDF sem sufixo conta como versão 0. O código e `audit/RELATORIO_CHUNKING.md` dizem que agora ele recebe `version: null` e é ordenado pelo ato de alteração mais recente que cita.
 2. **Sem `morph_key` nas entidades.** `deduplicate_entities` não recebe `language`, então a fusão por plural e acentos do português não se aplica a entidades.
 3. **Auto-correção inativa na extração.** Só a primeira janela de cada documento (a que não tem contexto) passa por `extract_triplets_from_text`. As demais chamam `get_completion` direto (`corpus_extraction.py:71-87`). Nesse caminho, com `MAX_ATTEMPTS = 1` (`openai_utils.py:34`) e `reset_error_state` a cada janela, uma falha devolve `None` em vez de relançar o erro. Assim, o `@retry` não age e a dica de auto-correção nunca dispara. Na prática, as novas tentativas acontecem no nível de passada (`--retry-passes`).
-4. **Defeito de prompt.** `src/ontodisco/utils/prompts/en/cluster_entity_types.txt` termina com um `"""` sobrando.
+4. **Defeito de prompt.** `src/ontodisco/prompts/en/cluster_entity_types.txt` termina com um `"""` sobrando.
 5. **Arquivo solto.** O arquivo `15`, não rastreado, na raiz parece uma saída redirecionada por engano do `triplas.py`.
 6. **Docstrings desatualizadas.** As docstrings do MINE ainda dizem que a venv do repositório é Python 3.8; a `.venv` atual é 3.13.
 7. **Limiares ANEEL não calibrados.** `pt_aneel.yaml` ainda usa os limiares genéricos de `pt.yaml`, e o probe mostrou encoders fracos nesse vocabulário.

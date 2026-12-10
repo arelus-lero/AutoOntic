@@ -35,7 +35,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 from scripts.benchmarks.text2kgbench.run_judge_eval import summarize
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

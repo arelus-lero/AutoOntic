@@ -27,7 +27,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from src.ontodisco.utils.dedup_base import normalize_label
+from src.ontodisco.dedup.dedup_base import normalize_label
 
 
 SOURCE_FIELDS = ("source_essay_id", "source_item_id", "source_sentence_id", "sentence_id", "source_document_id")
@@ -206,11 +206,11 @@ def score_gold_semantic(gold: dict, predictions: list[dict], matcher) -> dict:
 
 def _llm_matcher(config_path: str):
 
-    from src.ontodisco.pipeline import load_config
-    from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+    from src.ontodisco.core.pipeline import load_config
+    from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
     config = load_config(config_path)
-    from src.ontodisco.utils.llm_client import llm_client_kwargs
+    from src.ontodisco.llm.llm_client import llm_client_kwargs
 
     try:
         client = LLMTripletExtractor(**llm_client_kwargs(config))

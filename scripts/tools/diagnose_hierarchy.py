@@ -22,8 +22,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from src.ontodisco.pipeline import load_seed_roots
-from src.ontodisco.utils.dedup_base import morph_key, normalize_label
+from src.ontodisco.core.pipeline import load_seed_roots
+from src.ontodisco.dedup.dedup_base import morph_key, normalize_label
 
 
 def _labels(run: Path, hierarchy_result) -> dict[str, str]:

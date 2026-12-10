@@ -8,8 +8,8 @@ from scripts.export import filter_grounded_triplets as flt
 from scripts.benchmarks.mine import extract_triplets as mine
 from src.ontodisco.chunking import to_corpus
 from src.ontodisco.chunking.schema import RegulatoryChunk
-from src.ontodisco import corpus_extraction as corpus
-from src.ontodisco.text_chunk import TextChunk
+from src.ontodisco.corpus import corpus_extraction as corpus
+from src.ontodisco.core.text_chunk import TextChunk
 
 FACT = {"subject": "distribuidora", "subject_type": "agente", "relation": "deve enviar",
         "object": "dados", "object_type": "informação", "qualifiers": []}

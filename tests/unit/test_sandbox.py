@@ -18,11 +18,11 @@ from apps.webapp.lib.sandbox import (
     affected_type_ids, demo_delete_subtree, demo_reparent, diff_affected_constraints,
     diff_delete_impact, diff_merge_candidates, save_sandbox_as_run,
 )
-from src.ontodisco.constraints import ConstraintConfig, ConstraintStrength, RelationConstraint
-from src.ontodisco.entity_dedup import CanonicalEntity, EntityDeduplicationResult
-from src.ontodisco.hierarchy_induction import HierarchyEdge, HierarchyInductionResult, TypeHierarchy
-from src.ontodisco.relation_dedup import CanonicalRelation, RelationDeduplicationResult
-from src.ontodisco.type_dedup import CanonicalType, TypeDeduplicationResult
+from src.ontodisco.hierarchy.constraints import ConstraintConfig, ConstraintStrength, RelationConstraint
+from src.ontodisco.dedup.entity_dedup import CanonicalEntity, EntityDeduplicationResult
+from src.ontodisco.hierarchy.hierarchy_induction import HierarchyEdge, HierarchyInductionResult, TypeHierarchy
+from src.ontodisco.dedup.relation_dedup import CanonicalRelation, RelationDeduplicationResult
+from src.ontodisco.dedup.type_dedup import CanonicalType, TypeDeduplicationResult
 
 
 def _edge(child, parent):

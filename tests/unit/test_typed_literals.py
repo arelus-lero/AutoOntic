@@ -11,10 +11,10 @@ from rdflib import Graph, Literal, Namespace
 from rdflib.namespace import OWL, RDF, RDFS, XSD
 
 from scripts.export import export_kg_formats as export
-from src.ontodisco.entity_dedup import CanonicalEntity, EntityDeduplicationResult
-from src.ontodisco.literals import TypedLiteral, parse_literal
-from src.ontodisco.relation_dedup import CanonicalRelation, RelationDeduplicationResult
-from src.ontodisco.type_dedup import CanonicalType, TypeDeduplicationResult
+from src.ontodisco.dedup.entity_dedup import CanonicalEntity, EntityDeduplicationResult
+from src.ontodisco.core.literals import TypedLiteral, parse_literal
+from src.ontodisco.dedup.relation_dedup import CanonicalRelation, RelationDeduplicationResult
+from src.ontodisco.dedup.type_dedup import CanonicalType, TypeDeduplicationResult
 
 
 @pytest.mark.parametrize("text,expected", [
@@ -142,7 +142,7 @@ def test_identifier_numbers_stay_entities(vocab):
 
 
 def test_number_typed_as_an_identifier_is_not_a_value():
-    from src.ontodisco.literals import is_literal_entity
+    from src.ontodisco.core.literals import is_literal_entity
     assert not is_literal_entity("414", "número da resolução")
     assert not is_literal_entity("8", "número do módulo")
     assert is_literal_entity("12", "número de unidades consumidoras")

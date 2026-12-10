@@ -12,7 +12,7 @@ import time
 
 import numpy as np
 
-from src.ontodisco.utils.dedup_base import (
+from src.ontodisco.dedup.dedup_base import (
     deduplicate_with_rounds,
     verify_clusters_with_llm,
 )
@@ -431,7 +431,7 @@ from unittest.mock import patch
 
 import torch
 
-from src.ontodisco.utils.dedup_base import ContrieverEmbedder
+from src.ontodisco.dedup.dedup_base import ContrieverEmbedder
 
 _FakeModelOutput = namedtuple("_FakeModelOutput", ["last_hidden_state"])
 
@@ -486,9 +486,9 @@ class _FakeHFModel:
 
 
 def _patched_embedder(model_name):
-    with patch("src.ontodisco.utils.dedup_base.AutoTokenizer", _FakeTokenizer), \
-         patch("src.ontodisco.utils.dedup_base.AutoModel", _FakeHFModel), \
-         patch("src.ontodisco.utils.dedup_base.T5EncoderModel", _FakeHFModel):
+    with patch("src.ontodisco.dedup.dedup_base.AutoTokenizer", _FakeTokenizer), \
+         patch("src.ontodisco.dedup.dedup_base.AutoModel", _FakeHFModel), \
+         patch("src.ontodisco.dedup.dedup_base.T5EncoderModel", _FakeHFModel):
         return ContrieverEmbedder(model_name=model_name, device="cpu")
 
 
@@ -528,7 +528,7 @@ def test_contriever_backend_does_not_prefix_and_uses_mean_pooling():
     np.testing.assert_allclose(vectors[0], expected_mean[0], atol=1e-6)
 
 
-from src.ontodisco.utils.dedup_base import resolve_embedding_spec
+from src.ontodisco.dedup.dedup_base import resolve_embedding_spec
 
 
 def test_resolve_embedding_spec_known_families():
@@ -547,8 +547,8 @@ def test_resolve_embedding_spec_overrides_and_validation():
 
 
 def test_cls_override_and_prefix_reach_tokenizer():
-    with patch("src.ontodisco.utils.dedup_base.AutoTokenizer", _FakeTokenizer), \
-         patch("src.ontodisco.utils.dedup_base.AutoModel", _FakeHFModel):
+    with patch("src.ontodisco.dedup.dedup_base.AutoTokenizer", _FakeTokenizer), \
+         patch("src.ontodisco.dedup.dedup_base.AutoModel", _FakeHFModel):
         embedder = ContrieverEmbedder("BAAI/bge-m3", device="cpu", prefix="p: ")
     vectors = embedder.embed(["a"])
     assert embedder.tokenizer.calls == [["p: a"]]
@@ -583,7 +583,7 @@ def test_min_round_reduction_stops_low_yield_rounds():
 
 def test_sparse_clustering_matches_dense_on_separated_groups():
     import numpy as np
-    from src.ontodisco.utils.dedup_base import cluster_hdbscan
+    from src.ontodisco.dedup.dedup_base import cluster_hdbscan
 
     rng = np.random.default_rng(0)
     centers = np.eye(8, dtype=np.float32)
@@ -600,7 +600,7 @@ def test_sparse_clustering_matches_dense_on_separated_groups():
 
 def test_sparse_clustering_scales_without_dense_matrix():
     import numpy as np
-    from src.ontodisco.utils.dedup_base import cluster_hdbscan
+    from src.ontodisco.dedup.dedup_base import cluster_hdbscan
 
     rng = np.random.default_rng(1)
     x = rng.normal(size=(20000, 8)).astype(np.float32)   # dense float64 would need 3.2 GB
@@ -610,7 +610,7 @@ def test_sparse_clustering_scales_without_dense_matrix():
 
 def test_groups_key_blocks_same_key_pairs_dense_and_sparse():
     import numpy as np
-    from src.ontodisco.utils.dedup_base import cluster_hdbscan
+    from src.ontodisco.dedup.dedup_base import cluster_hdbscan
 
     x = np.array([[1, 0], [0.999, 0.04], [0.998, 0.06], [0, 1]], dtype=np.float32)
     x /= np.linalg.norm(x, axis=1, keepdims=True)
@@ -626,7 +626,7 @@ def test_groups_key_blocks_same_key_pairs_dense_and_sparse():
 def test_llm_gate_bounds_concurrency_and_checkpoint_fires():
     import threading
     import time
-    from src.ontodisco.utils import dedup_base as db
+    from src.ontodisco.dedup import dedup_base as db
 
     active, peak, lock = [0], [0], threading.Lock()
 
@@ -652,7 +652,7 @@ def test_llm_gate_bounds_concurrency_and_checkpoint_fires():
 
 
 def test_bound_verdict_cache_is_reused_by_a_new_verifier_binding():
-    from src.ontodisco.utils import dedup_base as db
+    from src.ontodisco.dedup import dedup_base as db
 
     class Verifier:
         def __init__(self):
@@ -715,8 +715,8 @@ def test_probe_pairs_log_cosine_cluster_and_verdict(caplog):
 
 from unittest import mock
 
-from src.ontodisco.utils.dedup_base import _parse_cluster_response
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor, cluster_group_errors, normalize_cluster_groups
+from src.ontodisco.dedup.dedup_base import _parse_cluster_response
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor, cluster_group_errors, normalize_cluster_groups
 
 
 def _cli_extractor():
@@ -767,9 +767,9 @@ def test_failed_reask_keeps_first_answer_and_parser_stays_safe():
 #  Review fixes: exhausted usage limit propagates; a re-ask never makes it worse
 # ═══════════════════════════════════════════════════════════════════════════════
 
-from src.ontodisco.utils.dedup_base import _verdict_cache_for
-from src.ontodisco.utils.openai_utils import cluster_group_damage
-from src.ontodisco.utils.usage_gate import UsageLimitExhausted
+from src.ontodisco.dedup.dedup_base import _verdict_cache_for
+from src.ontodisco.llm.openai_utils import cluster_group_damage
+from src.ontodisco.llm.usage_gate import UsageLimitExhausted
 
 
 class _ExhaustedVerifier:

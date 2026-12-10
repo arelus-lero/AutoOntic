@@ -104,10 +104,10 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from src.ontodisco.utils.dedup_base import normalize_label
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
-from src.ontodisco.relation_dedup import update_relation_type_map
-from src.ontodisco.constraints import ConstraintConfig, induce_constraints
+from src.ontodisco.dedup.dedup_base import normalize_label
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
+from src.ontodisco.dedup.relation_dedup import update_relation_type_map
+from src.ontodisco.hierarchy.constraints import ConstraintConfig, induce_constraints
 
 from scripts.benchmarks.text2kgbench.ontology import Text2KGOntology, parse_ontology
 

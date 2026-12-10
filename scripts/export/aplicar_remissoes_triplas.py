@@ -1,6 +1,6 @@
 """D12: resolve bare references in triples that were ALREADY extracted, with the chunker's remissões.
 
-Deterministic, no LLM: src/ontodisco/remissoes.aplicar_remissoes over each row's
+Deterministic, no LLM: src/ontodisco/normative/remissoes.aplicar_remissoes over each row's
 ``source_regulatory_chunk_ids``. Adds ``*_remissao``/``*_eli`` fields; never rewrites subject/object.
 
     python -m scripts.export.aplicar_remissoes_triplas --triplets data/pilot/triplets.jsonl \
@@ -13,7 +13,7 @@ import argparse
 import json
 from pathlib import Path
 
-from src.ontodisco.remissoes import aplicar_remissoes
+from src.ontodisco.normative.remissoes import aplicar_remissoes
 
 
 def aplicar(rows: list[dict], chunks: dict[str, dict]) -> dict:

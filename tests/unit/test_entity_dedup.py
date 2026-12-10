@@ -17,9 +17,9 @@ from unittest.mock import patch
 
 import numpy as np
 
-from src.ontodisco.entity_dedup import deduplicate_entities
-from src.ontodisco.hierarchy_induction import TypeHierarchy
-from src.ontodisco.type_dedup import CanonicalType, TypeDeduplicationResult
+from src.ontodisco.dedup.entity_dedup import deduplicate_entities
+from src.ontodisco.hierarchy.hierarchy_induction import TypeHierarchy
+from src.ontodisco.dedup.type_dedup import CanonicalType, TypeDeduplicationResult
 
 # Deterministic embedding-text -> vector lookup, avoiding a real Contriever
 # download. Families (Oppenheimer / Human Planet / Amazon) are mutually
@@ -107,7 +107,7 @@ def test_disconnected_types_are_never_compared():
     triplets = [_mention("Atlantic", "film"), _mention("Atlantic", "ocean current")]
     llm = _FakeLLMVerifier()
 
-    with patch("src.ontodisco.entity_dedup.ContrieverEmbedder", _FakeEmbedder):
+    with patch("src.ontodisco.dedup.entity_dedup.ContrieverEmbedder", _FakeEmbedder):
         result = deduplicate_entities(
             triplets=triplets, type_vocab=_type_vocab(), hierarchy=_hierarchy(),
             llm_extractor=llm, similarity_threshold=0.85,
@@ -132,7 +132,7 @@ def test_parent_child_types_now_reach_the_llm_via_stage_c():
     triplets = [_mention("Oppenheimer", "film"), _mention("Oppenheimer", "documentary film")]
     llm = _FakeLLMVerifier()
 
-    with patch("src.ontodisco.entity_dedup.ContrieverEmbedder", _FakeEmbedder):
+    with patch("src.ontodisco.dedup.entity_dedup.ContrieverEmbedder", _FakeEmbedder):
         result = deduplicate_entities(
             triplets=triplets, type_vocab=_type_vocab(), hierarchy=_hierarchy(),
             llm_extractor=llm, similarity_threshold=0.85,
@@ -153,7 +153,7 @@ def test_sibling_types_are_merged():
     ]
     llm = _FakeLLMVerifier()
 
-    with patch("src.ontodisco.entity_dedup.ContrieverEmbedder", _FakeEmbedder):
+    with patch("src.ontodisco.dedup.entity_dedup.ContrieverEmbedder", _FakeEmbedder):
         result = deduplicate_entities(
             triplets=triplets, type_vocab=_type_vocab(), hierarchy=_hierarchy(),
             llm_extractor=llm, similarity_threshold=0.85,
@@ -178,7 +178,7 @@ def test_disjoint_root_types_are_not_merged():
     triplets = [_mention("Amazon", "ocean current"), _mention("Amazon", "film")]
     llm = _FakeLLMVerifier()
 
-    with patch("src.ontodisco.entity_dedup.ContrieverEmbedder", _FakeEmbedder):
+    with patch("src.ontodisco.dedup.entity_dedup.ContrieverEmbedder", _FakeEmbedder):
         result = deduplicate_entities(
             triplets=triplets, type_vocab=_type_vocab(), hierarchy=_hierarchy(),
             llm_extractor=llm, similarity_threshold=0.85,
@@ -197,7 +197,7 @@ def test_two_stage_partition_never_unions_without_the_llm():
     by dict collision with no LLM call, the same unverified merge
     _parse_cluster_response exists to prevent.
     """
-    from src.ontodisco import entity_dedup as ed
+    from src.ontodisco.dedup import entity_dedup as ed
 
     seen_pools = []
 
@@ -239,7 +239,7 @@ def test_progress_file_replays_finished_work_without_llm_calls(tmp_path):
     triplets = [_mention("Oppenheimer", "film"), _mention("Oppenheimer", "documentary film"),
                 _mention("Human Planet", "documentary film"), _mention("Human Planet", "biography")]
     progress = tmp_path / "entity.progress.pkl"
-    with patch("src.ontodisco.entity_dedup.ContrieverEmbedder", _FakeEmbedder):
+    with patch("src.ontodisco.dedup.entity_dedup.ContrieverEmbedder", _FakeEmbedder):
         first_llm = _FakeLLMVerifier()
         first = deduplicate_entities(
             triplets=triplets, type_vocab=_type_vocab(), hierarchy=_hierarchy(),
@@ -257,7 +257,7 @@ def test_progress_file_replays_finished_work_without_llm_calls(tmp_path):
 
 # ── Stage C fixes (pt_aneel_rag OOM, Dec 2026) ─────────────────────────────
 
-from src.ontodisco.entity_dedup import _reconcile_cross_type_entities, _recursive_hierarchy_partition
+from src.ontodisco.dedup.entity_dedup import _reconcile_cross_type_entities, _recursive_hierarchy_partition
 
 
 def _groups(type_id: str, n: int) -> list[tuple[str, list[str], str]]:
@@ -297,7 +297,7 @@ def test_stage_c_resume_skips_finished_buckets():
 
     # Crash in the stitch's embedding phase: buckets and stitch phase 1 are saved.
     import pytest
-    from src.ontodisco import entity_dedup as ed
+    from src.ontodisco.dedup import entity_dedup as ed
     partial_only = {}
     llm_a = _FakeLLMVerifier()
     real_phase = ed._embedding_phase
@@ -335,7 +335,7 @@ def test_stage_c_skips_single_type_buckets():
     type_ids = {m[0]: ("type_doc" if m[0].startswith("doc") else "type_bio") for _, m in verified}
     llm = _FakeLLMVerifier()
     seen = []
-    from src.ontodisco import entity_dedup as ed
+    from src.ontodisco.dedup import entity_dedup as ed
     real = ed._reconcile_via_synthetic_labels
 
     def spy(groups, *a, **kw):
@@ -351,7 +351,7 @@ def test_stage_c_skips_single_type_buckets():
 
 
 def test_merge_rounds_embed_each_text_once():
-    from src.ontodisco.entity_dedup import _run_partition_merge_rounds
+    from src.ontodisco.dedup.entity_dedup import _run_partition_merge_rounds
 
     class CountingEmbedder(_FakeEmbedder):
         def __init__(self):
@@ -385,7 +385,7 @@ def test_parallel_buckets_match_sequential():
                 "amazon [film]": "type_film"}
     kwargs = dict(similarity_threshold=0.85, embed_batch_size=8, max_merge_rounds=2,
                   max_parallel_workers=2, max_cluster_size=2)
-    from src.ontodisco import entity_dedup as ed
+    from src.ontodisco.dedup import entity_dedup as ed
 
     def mixed_buckets(groups, *a, **kw):   # two multi-type buckets + one singleton
         by_name = {}
@@ -404,7 +404,7 @@ def test_parallel_buckets_match_sequential():
 
 
 def test_same_name_phase_skips_single_type_sets():
-    from src.ontodisco.entity_dedup import _same_name_phase
+    from src.ontodisco.dedup.entity_dedup import _same_name_phase
 
     llm = _FakeLLMVerifier()
     groups = [("Paris", ["paris [city]"], "city"), ("Paris", ["paris [city]#2"], "city"),
@@ -425,7 +425,7 @@ def test_typed_values_skip_entity_dedup():
     triplets = [_mention("30 dias", "prazo"), _mention("30 (trinta) dias", "prazo")]
     for bypass, expected_calls in ((True, 0), (False, 1)):
         llm = _FakeLLMVerifier()
-        with patch("src.ontodisco.entity_dedup.ContrieverEmbedder", _FakeEmbedder):
+        with patch("src.ontodisco.dedup.entity_dedup.ContrieverEmbedder", _FakeEmbedder):
             result = deduplicate_entities(
                 triplets=triplets, type_vocab=vocab, hierarchy=hierarchy,
                 llm_extractor=llm, similarity_threshold=0.85, literals_bypass=bypass,
@@ -438,7 +438,7 @@ def test_typed_values_skip_entity_dedup():
 
 def test_entity_embedding_text_forms():
     import pytest
-    from src.ontodisco.entity_dedup import entity_embedding_text
+    from src.ontodisco.dedup.entity_dedup import entity_embedding_text
     assert entity_embedding_text("tusd", "tarifa") == "tusd tarifa"
     assert entity_embedding_text("tusd", "tarifa", "label") == "tusd"
     assert entity_embedding_text("tusd", "tarifa", "label_bracket") == "tusd [tarifa]"

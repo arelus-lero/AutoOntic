@@ -13,7 +13,7 @@ from scripts.benchmarks.mine.build_kg_graph import (
     _resolve_relation_id,
     _resolve_type_id,
 )
-from src.ontodisco.hierarchy_induction import ancestor_path
+from src.ontodisco.hierarchy.hierarchy_induction import ancestor_path
 
 
 @dataclass
@@ -26,7 +26,7 @@ class GraphIndex:
 def build_graph(type_vocab, relation_vocab, entity_vocab, triplets_path: str,
                 triplets: list[dict] | None = None) -> GraphIndex:
     """Resolve triplets into an id-keyed MultiDiGraph for interactive browsing."""
-    from src.ontodisco.pipeline import load_triplets
+    from src.ontodisco.core.pipeline import load_triplets
 
     if triplets is None:
         triplets = load_triplets(triplets_path)

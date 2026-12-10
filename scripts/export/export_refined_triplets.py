@@ -39,7 +39,7 @@ import logging
 from collections import Counter
 from pathlib import Path
 
-from src.ontodisco.pipeline import _load_checkpoint, load_triplets
+from src.ontodisco.core.pipeline import _load_checkpoint, load_triplets
 from scripts.benchmarks.mine.build_kg_graph import (
     _entity_label,
     _resolve_entity_id,

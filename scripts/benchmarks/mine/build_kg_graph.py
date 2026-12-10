@@ -59,9 +59,9 @@ import json
 import logging
 from pathlib import Path
 
-from src.ontodisco.entity_dedup import _make_compound, _normalize_compound, _parse_compound
-from src.ontodisco.pipeline import _existing_run_numbers, _load_checkpoint, load_triplets
-from src.ontodisco.utils.dedup_base import normalize_label
+from src.ontodisco.dedup.entity_dedup import _make_compound, _normalize_compound, _parse_compound
+from src.ontodisco.core.pipeline import _existing_run_numbers, _load_checkpoint, load_triplets
+from src.ontodisco.dedup.dedup_base import normalize_label
 from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

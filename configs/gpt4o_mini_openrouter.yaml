@@ -1,6 +1,6 @@
 # configs/gpt_oss.yaml
 #
-# Config for src/ontodisco/pipeline.py -- covers all five orchestrated steps:
+# Config for src/ontodisco/core/pipeline.py -- covers all five orchestrated steps:
 # Relation Canonicalization, Type Canonicalization, Hierarchy Induction,
 # Entity Deduplication, Constraint Induction. Extraction / Serialization are
 # not implemented yet and have no config section here.

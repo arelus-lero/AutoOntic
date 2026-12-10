@@ -54,10 +54,10 @@ from pathlib import Path
 
 import dotenv
 
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
 # Unlike extract_triplets.py/run_judge_eval.py, this script never imports
-# src.ontodisco.pipeline (it doesn't need pipeline config), so it doesn't
+# src.ontodisco.core.pipeline (it doesn't need pipeline config), so it doesn't
 # get .env loaded as a side effect of that import chain (pipeline.py ->
 # relation_dedup.py -> dedup_base.py, which calls dotenv.load_dotenv() at
 # module level) -- load it explicitly instead.

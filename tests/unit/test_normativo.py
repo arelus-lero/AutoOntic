@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.ontodisco import corpus_extraction
-from src.ontodisco.normativo import QUALIFICADORES, TIPOS_ENUNCIADO, contar, validar_normativo
+from src.ontodisco.corpus import corpus_extraction
+from src.ontodisco.normative.normativo import QUALIFICADORES, TIPOS_ENUNCIADO, contar, validar_normativo
 from src.ontodisco.paths import DATA_DIR
-from src.ontodisco.pipeline import ExtractionConfig
-from src.ontodisco.utils.openai_utils import PROMPT_FOLDER
+from src.ontodisco.core.pipeline import ExtractionConfig
+from src.ontodisco.llm.openai_utils import PROMPT_FOLDER
 
 ROOT = Path(__file__).parents[2]
 # core.autocrlf may check the prompt out with CRLF; the recorded literal text uses LF
@@ -113,8 +113,8 @@ class _Fake:
 
 
 def test_extract_window_uses_the_given_validator():
-    from src.ontodisco.corpus_extraction import extract_window
-    from src.ontodisco.text_chunk import TextChunk
+    from src.ontodisco.corpus.corpus_extraction import extract_window
+    from src.ontodisco.core.text_chunk import TextChunk
 
     chunk = TextChunk(0, "", "x")
     ok = {"triplets": [dict(ROW)]}

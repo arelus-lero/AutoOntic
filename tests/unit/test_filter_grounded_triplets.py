@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from scripts.export import filter_grounded_triplets as flt
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
 DOC = "Preâmbulo. A distribuidora deve enviar os dados em até 30 dias. Outra frase."
 
@@ -94,7 +94,7 @@ def test_client_parses_batched_verdicts(response, expected):
 
 
 def test_pt_prompt_is_bundled():
-    from src.ontodisco.utils.openai_utils import PROMPT_FOLDER, resolve_system_prompt_paths_for_language
+    from src.ontodisco.llm.openai_utils import PROMPT_FOLDER, resolve_system_prompt_paths_for_language
 
     path = resolve_system_prompt_paths_for_language("pt")["extraction_groundedness"]
     assert path == "pt/extraction_groundedness.txt"

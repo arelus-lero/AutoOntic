@@ -43,13 +43,13 @@ embedding:
 ```
 
 ```bash
-python -m src.ontodisco.pipeline --config configs/example.yaml
+python -m src.ontodisco.core.pipeline --config configs/example.yaml
 ```
 
 Use the same input and config when resuming an interrupted run:
 
 ```bash
-python -m src.ontodisco.pipeline --config configs/example.yaml --resume
+python -m src.ontodisco.core.pipeline --config configs/example.yaml --resume
 ```
 
 A fresh run creates a new numbered directory under `output/example/checkpoints/`. With `--resume`, the pipeline uses the highest-numbered run and skips stages that already have checkpoints. Start a fresh run after changing the input, model, or stage settings so that all outputs come from the new configuration.
@@ -96,7 +96,7 @@ The HTML files go directly in `output/example/`. The exporter writes `refined_tr
 - **Embeddings.** Set `embedding.device` to `cpu`, `cuda`, or `null` for automatic selection. Reduce `embedding.embed_batch_size` if embedding batches exceed available memory.
 - **Canonicalization.** Each canonicalization section controls clustering, merge rounds, and verifier concurrency. Reduce `max_parallel_workers` if the provider throttles requests.
 - **Hierarchy.** The default starts from the types in the corpus. Supply `hierarchy.seed_roots` as a list of labels or nested `label` and `children` entries. To reuse a seed file, set `hierarchy.seed_roots_path`, which takes precedence over inline seeds. See [configs/seeds/](configs/seeds/) for DOLCE, Wikidata, and BIE/UMLS examples. Set `hierarchy.max_depth` to cap depth or `hierarchy.skip: true` for a flat-hierarchy ablation.
-- **Language.** Set `language: ru` or `language: pt` to load prompts from `src/ontodisco/utils/prompts/ru/` or `prompts/pt/`. Missing translations fall back to `prompts/en/`, the default language folder. See [Portuguese](#portuguese) for the Portuguese preset.
+- **Language.** Set `language: ru` or `language: pt` to load prompts from `src/ontodisco/prompts/ru/` or `prompts/pt/`. Missing translations fall back to `prompts/en/`, the default language folder. See [Portuguese](#portuguese) for the Portuguese preset.
 - **Constraints.** The `hard_threshold`, `soft_threshold`, and `hint_threshold` settings control how inferred domain and range pairs are classified.
 
 ## Extraction and evaluation
@@ -136,7 +136,7 @@ O [preset português](configs/pt.yaml) seleciona os prompts `pt`, o encoder `fac
 
 ```shell
 python -m scripts.benchmarks.mine.extract_triplets --essays data/documents.json --output data/pt_triplets.jsonl --config configs/pt.yaml
-python -m src.ontodisco.pipeline --config configs/pt.yaml
+python -m src.ontodisco.core.pipeline --config configs/pt.yaml
 python -m scripts.export.export_kg_formats --triplets data/pt_triplets.jsonl --output-dir output/pt
 ```
 
@@ -157,10 +157,10 @@ python -m scripts.eval.score_gold --predictions data/pt_gold_predictions.jsonl
 **Normas da ANEEL em PDF.** O [preset ANEEL](configs/pt_aneel.yaml) usa a [semente de domínio](configs/seeds/aneel_pt.yaml), que estende a DOLCE com `extends`/`attach` (distribuidora, unidade consumidora, indicadores, prazo, tarifa etc.). O conversor usa o `pdftotext` do poppler, remove cabeçalhos e rodapés repetidos e abre parágrafos antes de artigos, §, seções e itens numerados, para o fatiamento não cortar dispositivos ao meio. Arquivos `<família>_vN.pdf` são versões; `--versions latest` mantém só a maior (um arquivo sem sufixo conta como versão 0), e `all` mantém todas com `family`/`version` no registro. O filtro de suporte relê cada janela de origem e descarta, com o motivo, as triplas que o próprio trecho não sustenta (uma chamada ao juiz por janela, com cache para retomada):
 
 ```shell
-python -m src.ontodisco.pdf_to_corpus --input nos-fontes --output data/pt_aneel_docs.json --versions latest
+python -m src.ontodisco.corpus.pdf_to_corpus --input nos-fontes --output data/pt_aneel_docs.json --versions latest
 python -m scripts.benchmarks.mine.extract_triplets --essays data/pt_aneel_docs.json --output data/pt_aneel_triplets.raw.jsonl --config configs/pt_aneel.yaml
 python -m scripts.export.filter_grounded_triplets --triplets data/pt_aneel_triplets.raw.jsonl --documents data/pt_aneel_docs.json --output data/pt_aneel_triplets.jsonl --config configs/pt_aneel.yaml
-python -m src.ontodisco.pipeline --config configs/pt_aneel.yaml
+python -m src.ontodisco.core.pipeline --config configs/pt_aneel.yaml
 python -m scripts.export.export_kg_formats --triplets data/pt_aneel_triplets.jsonl --output-dir output/pt_aneel --typed-literals
 ```
 

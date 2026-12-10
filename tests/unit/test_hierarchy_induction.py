@@ -27,11 +27,11 @@ import hashlib
 
 import numpy as np
 
-from src.ontodisco import hierarchy_induction as hi
+from src.ontodisco.hierarchy import hierarchy_induction as hi
 import pytest
-from src.ontodisco.hierarchy_induction import HierarchyConfig, induce_hierarchy
-from src.ontodisco.relation_dedup import RelationDeduplicationResult
-from src.ontodisco.type_dedup import CanonicalType, TypeDeduplicationResult
+from src.ontodisco.hierarchy.hierarchy_induction import HierarchyConfig, induce_hierarchy
+from src.ontodisco.dedup.relation_dedup import RelationDeduplicationResult
+from src.ontodisco.dedup.type_dedup import CanonicalType, TypeDeduplicationResult
 
 
 class _FakeEmbedder:
@@ -277,7 +277,7 @@ def test_resolve_or_mint_parent_is_race_free_across_concurrent_anchors(monkeypat
     import threading
     from concurrent.futures import ThreadPoolExecutor
 
-    from src.ontodisco.hierarchy_induction import SynthesizedType, _Node, _resolve_or_mint_parent
+    from src.ontodisco.hierarchy.hierarchy_induction import SynthesizedType, _Node, _resolve_or_mint_parent
 
     n_threads = 8
     barrier = threading.Barrier(n_threads)
@@ -409,7 +409,7 @@ def test_seed_label_used_as_root_and_child_keeps_first_position(monkeypatch, see
 
 
 def test_resume_reports_hierarchy_built_from_another_seed(tmp_path):
-    from src.ontodisco.pipeline import PipelineConfig, _write_hierarchy_seed, check_hierarchy_seed
+    from src.ontodisco.core.pipeline import PipelineConfig, _write_hierarchy_seed, check_hierarchy_seed
 
     config = PipelineConfig()
     config.hierarchy.seed_roots = ["S1"]
@@ -493,7 +493,7 @@ def test_seed_alias_pins_corpus_synonym_when_seed_label_exists(monkeypatch):
 
 
 def test_load_seed_roots_attach_aliases(tmp_path):
-    from src.ontodisco.pipeline import flatten_seed_labels, load_seed_roots
+    from src.ontodisco.core.pipeline import flatten_seed_labels, load_seed_roots
     (tmp_path / "base.yaml").write_text("seed_roots:\n  - label: Ato normativo\n", encoding="utf-8")
     (tmp_path / "ext.yaml").write_text(
         "extends: base.yaml\nattach:\n  - under: Ato normativo\n    aliases: [norma]\n", encoding="utf-8")
@@ -506,7 +506,7 @@ def test_exhausted_usage_limit_stops_induction_instead_of_leaving_roots(monkeypa
     """An exhausted usage limit fails every later call at once. Swallowing it
     as "no parent" would finish with every type a root (revisão das correções
     do laudo pt_aneel_rag)."""
-    from src.ontodisco.utils.usage_gate import UsageLimitExhausted
+    from src.ontodisco.llm.usage_gate import UsageLimitExhausted
 
     class _Exhausted(_FakeLLM):
         def check_hierarchy_parent(self, focal_label, candidate_labels, **kwargs):
@@ -533,7 +533,7 @@ def test_seed_alias_naming_another_seed_label_is_ignored_whatever_the_order(monk
 
 
 def test_seed_scalar_alias_is_one_alias_not_letters(monkeypatch, tmp_path):
-    from src.ontodisco.pipeline import flatten_seed_labels, load_seed_roots
+    from src.ontodisco.core.pipeline import flatten_seed_labels, load_seed_roots
     (tmp_path / "base.yaml").write_text("seed_roots:\n  - label: Ato normativo\n", encoding="utf-8")
     (tmp_path / "ext.yaml").write_text(
         "extends: base.yaml\nattach:\n  - under: Ato normativo\n    aliases: norma\n", encoding="utf-8")

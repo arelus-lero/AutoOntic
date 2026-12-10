@@ -54,7 +54,7 @@ def split_form(form: str) -> tuple[str, str]:
 
 
 def _norm(text: str) -> str:
-    from src.ontodisco.utils.dedup_base import normalize_label
+    from src.ontodisco.dedup.dedup_base import normalize_label
 
     return normalize_label(text)
 
@@ -111,7 +111,7 @@ def separated_pairs(
 ) -> list[tuple]:
     """Mutual-or-not nearest neighbours among DIFFERENT entities with cosine
     >= min_cos: (entity a, entity b, cosine), each unordered pair once."""
-    from src.ontodisco.entity_dedup import entity_embedding_text
+    from src.ontodisco.dedup.entity_dedup import entity_embedding_text
 
     ids = [eid for eid, e in entities.items() if not getattr(e, "is_literal", False)]
     if len(ids) < 2:
@@ -222,7 +222,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
-    from src.ontodisco.pipeline import load_config
+    from src.ontodisco.core.pipeline import load_config
 
     config = load_config(args.config)
     run = Path(args.run)
@@ -230,7 +230,7 @@ def main(argv=None) -> int:
         entities = pickle.load(f).items
     embed = None
     if not args.sem_separados:
-        from src.ontodisco.utils.dedup_base import ContrieverEmbedder
+        from src.ontodisco.dedup.dedup_base import ContrieverEmbedder
 
         embedder = ContrieverEmbedder(model_name=config.embedding.contriever_model, device=config.embedding.device,
                                       pooling=config.embedding.pooling, prefix=config.embedding.prefix)

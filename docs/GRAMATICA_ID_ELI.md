@@ -1,7 +1,7 @@
 # Gramática dos ids ELI-like (§4.2, passo 2)
 
 Ids estáveis para atos e dispositivos, inspirados no European Legislation Identifier (ELI), sem pretender
-conformidade formal com ele. Gerados por `src/ontodisco/remissoes.py` (`eli_remissao`, `eli_dispositivo`) e
+conformidade formal com ele. Gerados por `src/ontodisco/normative/remissoes.py` (`eli_remissao`, `eli_dispositivo`) e
 usados nas triplas `remete a` e nos campos `*_eli`.
 
 ```

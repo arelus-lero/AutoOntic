@@ -7,7 +7,7 @@ import threading
 import pytest
 from tenacity import wait_none
 
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
 # The decorated method without the random backoff, called as (self, text).
 _extract = LLMTripletExtractor.extract_triplets_from_text.retry_with(wait=wait_none())
@@ -121,7 +121,7 @@ def test_context_appends_rules_and_sends_json():
 
 
 def test_validation_error_is_repaired_with_the_error_in_the_prompt():
-    from src.ontodisco.corpus_extraction import parse_response
+    from src.ontodisco.corpus.corpus_extraction import parse_response
 
     ex = _extractor()
     answers = iter(["not json at all", {"triplets": []}])
@@ -155,8 +155,8 @@ def test_window_usage_sums_attempts_and_resets():
 
 def test_answer_cut_mid_json_is_not_repaired():
     """A truncated window would truncate again on every repair (revisão)."""
-    from src.ontodisco.corpus_extraction import parse_response
-    from src.ontodisco.utils.openai_utils import OutputTruncatedError, _looks_truncated
+    from src.ontodisco.corpus.corpus_extraction import parse_response
+    from src.ontodisco.llm.openai_utils import OutputTruncatedError, _looks_truncated
 
     ex = _extractor()
     calls = []

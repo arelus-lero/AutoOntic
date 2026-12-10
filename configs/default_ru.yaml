@@ -5,7 +5,7 @@
 # that embeds surface forms -- relation/type/entity canonicalization and
 # hierarchy induction -- switches to ai-forever/FRIDA, a T5-encoder model
 # with native Russian support. This is the only change from default.yaml:
-# ContrieverEmbedder (src/ontodisco/utils/dedup_base.py) picks its pooling
+# ContrieverEmbedder (src/ontodisco/dedup/dedup_base.py) picks its pooling
 # method and "paraphrase: " prefix automatically from this model name, so
 # no other config or code changes are needed. The LLM extraction/verification
 # prompts themselves are not localized -- point `llm.model` at a model that

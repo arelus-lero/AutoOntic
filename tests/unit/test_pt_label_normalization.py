@@ -5,8 +5,8 @@ import threading
 import numpy as np
 import pytest
 
-from src.ontodisco import hierarchy_induction as hi
-from src.ontodisco.utils.dedup_base import (
+from src.ontodisco.hierarchy import hierarchy_induction as hi
+from src.ontodisco.dedup.dedup_base import (
     deduplicate,
     deduplicate_with_rounds,
     merge_clusters_by_morph_key,

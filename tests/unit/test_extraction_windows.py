@@ -11,8 +11,8 @@ import pytest
 
 from scripts.benchmarks.bie import extract_triplets as bie
 from scripts.benchmarks.mine import extract_triplets as mine
-from src.ontodisco import corpus_extraction as corpus
-from src.ontodisco.text_chunk import chunk_text, iter_chunks
+from src.ontodisco.corpus import corpus_extraction as corpus
+from src.ontodisco.core.text_chunk import chunk_text, iter_chunks
 
 
 FACT = {"subject": "Ana", "subject_type": "pessoa", "relation": "visita",
@@ -75,7 +75,7 @@ def test_missing_qualifiers_are_filled_for_consumers():
 
 def test_pt_prompt_example_uses_canonical_contract():
     root = Path(__file__).resolve().parents[2]
-    folder = root / "src/ontodisco/utils/prompts/pt"
+    folder = root / "src/ontodisco/prompts/pt"
     prompt = (folder / "prompt_1_with_types_and_qualifiers.txt").read_text(encoding="utf-8")
     assert '{"triplets": []}' in prompt
     block = prompt.split("### Saída:")[1].split("</exemplo>")[0].strip()
@@ -90,7 +90,7 @@ def test_pt_prompt_example_uses_canonical_contract():
 @pytest.mark.parametrize("language", ["pt", "en", "ru"])
 def test_every_language_has_context_rules(language):
     root = Path(__file__).resolve().parents[2]
-    rules = (root / f"src/ontodisco/utils/prompts/{language}/context_rules.txt").read_text(encoding="utf-8")
+    rules = (root / f"src/ontodisco/prompts/{language}/context_rules.txt").read_text(encoding="utf-8")
     assert '"Context"' in rules and '{"triplets": []}' in rules
 
 
@@ -134,7 +134,7 @@ def test_crash_after_chunk_commit_before_next_chunk(tmp_path):
     program = textwrap.dedent("""\
         import json, os, sys
         from pathlib import Path
-        from src.ontodisco.corpus_extraction import Document, extract_documents
+        from src.ontodisco.corpus.corpus_extraction import Document, extract_documents
         def interrupt(chunk):
             if chunk.body == "ghi":
                 os._exit(17)
@@ -227,8 +227,8 @@ def test_cli_adapters_with_fake_model_preserve_distinct_occurrences(tmp_path, mo
         def calculate_cost(self):
             return 0
 
-    monkeypatch.setitem(sys.modules, "src.ontodisco.pipeline", SimpleNamespace(load_config=lambda _: config))
-    monkeypatch.setitem(sys.modules, "src.ontodisco.utils.openai_utils", SimpleNamespace(LLMTripletExtractor=Fake))
+    monkeypatch.setitem(sys.modules, "src.ontodisco.core.pipeline", SimpleNamespace(load_config=lambda _: config))
+    monkeypatch.setitem(sys.modules, "src.ontodisco.llm.openai_utils", SimpleNamespace(LLMTripletExtractor=Fake))
     monkeypatch.setenv("TEST_EXTRACTION_KEY", "not-a-real-key")
     text = "Ana visita Porto. / Ana visita Porto. Fim."
     source, output = tmp_path / "docs.json", tmp_path / "triplets.jsonl"

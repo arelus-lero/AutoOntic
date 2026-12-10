@@ -19,7 +19,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from src.ontodisco.type_dedup import deduplicate_types
+from src.ontodisco.dedup.type_dedup import deduplicate_types
 
 # Deterministic label -> embedding lookup, avoiding a real Contriever
 # download. Pairs within a family are near-identical (guaranteed to
@@ -83,7 +83,7 @@ def test_hypernym_types_are_not_merged():
         ],
     })
 
-    with patch("src.ontodisco.type_dedup.ContrieverEmbedder", _FakeEmbedder):
+    with patch("src.ontodisco.dedup.type_dedup.ContrieverEmbedder", _FakeEmbedder):
         result = deduplicate_types(
             raw_type_labels=["journal", "academic journal"],
             llm_extractor=llm,
@@ -109,7 +109,7 @@ def test_synonym_types_are_still_merged():
         ],
     })
 
-    with patch("src.ontodisco.type_dedup.ContrieverEmbedder", _FakeEmbedder):
+    with patch("src.ontodisco.dedup.type_dedup.ContrieverEmbedder", _FakeEmbedder):
         result = deduplicate_types(
             raw_type_labels=["movie", "film"],
             llm_extractor=llm,
@@ -129,7 +129,7 @@ def test_hyponymy_guard_present_in_prompt():
     silently regress the fix without a test failure."""
     prompt_path = (
         Path(__file__).resolve().parents[2]
-        / "src" / "ontodisco" / "utils" / "prompts" / "en" / "cluster_entity_types.txt"
+        / "src" / "ontodisco" / "prompts" / "en" / "cluster_entity_types.txt"
     )
     text = prompt_path.read_text(encoding="utf-8").lower()
 

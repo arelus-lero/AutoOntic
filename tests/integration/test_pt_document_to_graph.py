@@ -15,9 +15,9 @@ from rdflib.namespace import OWL, RDF, RDFS
 
 from scripts.export import export_kg_formats
 from scripts.benchmarks.mine import extract_triplets
-from src.ontodisco import pipeline
-from src.ontodisco.utils.dedup_base import ContrieverEmbedder
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+from src.ontodisco.core import pipeline
+from src.ontodisco.dedup.dedup_base import ContrieverEmbedder
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
 
 class _RejectSyntaxError(ErrorListener):

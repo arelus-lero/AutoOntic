@@ -2,7 +2,7 @@
 #
 # Same as configs/pt.yaml except the seed (configs/seeds/aneel_pt.yaml, a
 # domain extension of the Portuguese DOLCE seed) and the corpus paths.
-# Build the corpus with src/ontodisco/pdf_to_corpus.py, then extract triplets.
+# Build the corpus with src/ontodisco/corpus/pdf_to_corpus.py, then extract triplets.
 # Candidate thresholds from calibration-pool HDBSCAN pair metrics:
 #   python -m scripts.tools.calibrate_embedding_thresholds --config configs/pt.yaml
 # Relations/types: maximize micro candidate-pair F1 (0.90 / 0.80).

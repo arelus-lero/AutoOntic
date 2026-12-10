@@ -24,7 +24,7 @@ from src.ontodisco.chunking.extract import EMBEDDING_MAX_TOKENS, SourceText, cou
 from src.ontodisco.chunking.schema import RegulatoryChunk
 from src.ontodisco.chunking.structure import TRAILER_LABEL, Heading, Node, Parsed, act_label, find_quotes
 from src.ontodisco.chunking.tables import TableRegion
-from src.ontodisco.text_chunk import iter_chunks
+from src.ontodisco.core.text_chunk import iter_chunks
 
 MAX_TOKENS = EMBEDDING_MAX_TOKENS
 MARGIN = 16                      # tokens kept free for join/breadcrumb approximation

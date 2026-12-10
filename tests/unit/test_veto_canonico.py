@@ -4,10 +4,10 @@ from collections import defaultdict
 
 import pytest
 
-from src.ontodisco import pipeline
-from src.ontodisco.definicoes import gerar_definicoes, texto_embedding, tipos_por_relacao
-from src.ontodisco.relation_dedup import CanonicalRelation, RelationDeduplicationResult
-from src.ontodisco.veto_canonico import (aplicar_veto, canonicalizar_relacoes, canonizar_qualificador,
+from src.ontodisco.core import pipeline
+from src.ontodisco.normative.definicoes import gerar_definicoes, texto_embedding, tipos_por_relacao
+from src.ontodisco.dedup.relation_dedup import CanonicalRelation, RelationDeduplicationResult
+from src.ontodisco.normative.veto_canonico import (aplicar_veto, canonicalizar_relacoes, canonizar_qualificador,
                                          canonizar_qualificadores, compativel, modalidade, unir_regencia)
 
 

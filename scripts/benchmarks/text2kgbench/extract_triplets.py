@@ -11,7 +11,7 @@ tagged with "source_sentence_id" (the ground-truth record's "id" field) AND
 run_judge_eval.py can (a) bucket generated triples per sentence for matching
 against gold, and (b) in a multi-domain run, know WHICH domain's ontology to
 score a given sentence's matches against. Downstream pipeline code
-(src/ontodisco/pipeline.py and friends) only ever reads
+(src/ontodisco/core/pipeline.py and friends) only ever reads
 subject/subject_type/relation/object/object_type, so the extra keys are
 harmless (same pattern as scripts/benchmarks/mine/extract_triplets.py's
 source_essay_id tagging).
@@ -56,8 +56,8 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from src.ontodisco.pipeline import load_config
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+from src.ontodisco.core.pipeline import load_config
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)

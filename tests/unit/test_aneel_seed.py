@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from src.ontodisco.pipeline import flatten_seed_labels, load_config, load_seed_roots
+from src.ontodisco.core.pipeline import flatten_seed_labels, load_config, load_seed_roots
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -68,7 +68,7 @@ def test_every_domain_node_has_a_description():
 
 def test_extends_cycle_is_reported(tmp_path):
     import pytest
-    from src.ontodisco.pipeline import load_seed_roots
+    from src.ontodisco.core.pipeline import load_seed_roots
 
     (tmp_path / "a.yaml").write_text("extends: b.yaml\nseed_roots: [A]\n", encoding="utf-8")
     (tmp_path / "b.yaml").write_text("extends: a.yaml\nseed_roots: [B]\n", encoding="utf-8")

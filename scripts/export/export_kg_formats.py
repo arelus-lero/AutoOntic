@@ -9,7 +9,7 @@ Labels carry --lang (default pt) and merged surface forms become
 skos:altLabel. --format xml|json-ld|nt also writes ontology.owl/.jsonld/.nt
 (rdflib re-serialization of the Turtle). --typed-literals turns
 objects that are whole Portuguese values (dates, amounts, durations; see
-src/ontodisco/literals.py) and are never a subject into XSD-typed values of
+src/ontodisco/core/literals.py) and are never a subject into XSD-typed values of
 an owl:DatatypeProperty (Turtle) or node properties (Cypher), instead of
 individuals. Constraints retain their
 joint (relation, domain, range) signature and strength. OWL domain/range
@@ -31,10 +31,10 @@ from pathlib import Path
 
 from scripts.export.export_refined_triplets import _entity_block
 from scripts.benchmarks.mine.build_kg_graph import _entity_label, _resolve_relation_id, _resolve_run_dir
-from src.ontodisco.entity_dedup import _parse_compound
-from src.ontodisco.literals import TypedLiteral, parse_literal
-from src.ontodisco.pipeline import _has_checkpoint, _load_checkpoint, load_seed_labels_for_run, load_triplets
-from src.ontodisco.utils.dedup_base import normalize_label
+from src.ontodisco.dedup.entity_dedup import _parse_compound
+from src.ontodisco.core.literals import TypedLiteral, parse_literal
+from src.ontodisco.core.pipeline import _has_checkpoint, _load_checkpoint, load_seed_labels_for_run, load_triplets
+from src.ontodisco.dedup.dedup_base import normalize_label
 from src.ontodisco.paths import OUTPUT_DIR
 
 logger = logging.getLogger(__name__)

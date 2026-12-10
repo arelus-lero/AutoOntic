@@ -130,7 +130,7 @@ def test_c4_controle_ren1137_art3():
     (52, "PRODIST Módulo 5, item 6"),
 ])
 def test_c5_remissao_resolvida(n, esperado):
-    from src.ontodisco.remissoes import resolver_objeto
+    from src.ontodisco.normative.remissoes import resolver_objeto
 
     t = linha(n)
     chunks = [CHUNKS[c] for c in t["source_regulatory_chunk_ids"] if c in CHUNKS]
@@ -140,7 +140,7 @@ def test_c5_remissao_resolvida(n, esperado):
 # ───────────────────────── C6: per-device provenance ─────────────────────────
 
 def test_c6_um_dispositivo():
-    from src.ontodisco.provenance import atribuir_dispositivos
+    from src.ontodisco.core.provenance import atribuir_dispositivos
 
     t = linha(18490)
     (out,) = atribuir_dispositivos([dict(t)], CHUNKS)
@@ -239,14 +239,14 @@ def test_n4_revogacoes_ren1000(revogada):
 # The v1 predicates above stay as they are (xfail, pending). These are the pre-registered v2 ones.
 
 def _distribuidora(t: dict) -> bool:
-    from src.ontodisco.ancoras import _matcher, carregar_ancoras
+    from src.ontodisco.normative.ancoras import _matcher, carregar_ancoras
     match = _matcher(carregar_ancoras("configs/seeds/aneel_rag_pt_v2.yaml"))
     a = match(f"{t['subject']} [{t.get('subject_type') or 'agente'}]")
     return bool(a) and a["rotulo"] == "distribuidora"
 
 
 def _prazo_30_dias(t: dict) -> bool:
-    from src.ontodisco.veto_canonico import canonizar_qualificador
+    from src.ontodisco.normative.veto_canonico import canonizar_qualificador
     return any(canonizar_qualificador(q.get("relation") or "") == "prazo"
                and re.fullmatch(r"(em )?(ate )?30 dias", fold(q.get("object") or "").strip())
                for q in t.get("qualifiers") or [])

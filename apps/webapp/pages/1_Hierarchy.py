@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from apps.webapp.lib.data import require_run_bundle  # noqa: E402
 from scripts.tools.visualize_hierarchy import build_tree, render_html  # noqa: E402
-from src.ontodisco.pipeline import load_seed_labels_for_run  # noqa: E402
+from src.ontodisco.core.pipeline import load_seed_labels_for_run  # noqa: E402
 
 st.set_page_config(page_title="Hierarchy - AutoOntic", layout="wide")
 st.title("Type Hierarchy")

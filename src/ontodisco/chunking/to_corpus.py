@@ -282,7 +282,7 @@ def main(argv=None) -> int:
     pack, table_pack, markers = args.pack_chars, args.table_pack_chars, args.marcadores_dispositivo
     rems, resolver = args.remissoes, args.resolver_remissoes
     if args.config and (pack is None or table_pack is None or markers is None or rems is None or resolver is None):
-        from src.ontodisco.pipeline import load_config
+        from src.ontodisco.core.pipeline import load_config
 
         cfg = load_config(args.config)
         extraction = cfg.extraction

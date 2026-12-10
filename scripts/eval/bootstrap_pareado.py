@@ -26,8 +26,8 @@ from pathlib import Path
 
 import yaml
 
-from src.ontodisco.utils.dedup_base import normalize_label
-from src.ontodisco.veto_canonico import canonizar_qualificador
+from src.ontodisco.dedup.dedup_base import normalize_label
+from src.ontodisco.normative.veto_canonico import canonizar_qualificador
 from src.ontodisco.paths import OUTPUT_DIR
 
 QUAL_TIPOS = {"prazo", "condição", "exceção"}

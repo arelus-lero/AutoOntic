@@ -2,11 +2,11 @@
 
 from types import SimpleNamespace
 
-from src.ontodisco.ancoras import aplicar_ancoras, carregar_ancoras
-from src.ontodisco.constraints import ConstraintConfig, ConstraintStrength, RelationConstraint, validate_constraints
-from src.ontodisco.entity_dedup import CanonicalEntity, EntityDeduplicationResult
-from src.ontodisco.hierarchy_induction import TypeHierarchy
-from src.ontodisco.pipeline import EntityCanonicalizationConfig, load_seed_roots
+from src.ontodisco.normative.ancoras import aplicar_ancoras, carregar_ancoras
+from src.ontodisco.hierarchy.constraints import ConstraintConfig, ConstraintStrength, RelationConstraint, validate_constraints
+from src.ontodisco.dedup.entity_dedup import CanonicalEntity, EntityDeduplicationResult
+from src.ontodisco.hierarchy.hierarchy_induction import TypeHierarchy
+from src.ontodisco.core.pipeline import EntityCanonicalizationConfig, load_seed_roots
 
 ANC = [{"rotulo": "ONS", "aliases": ["ONS", "Operador Nacional do Sistema"],
         "tipos_permitidos": "entidade|organiza|operador", "tipos_excluidos": "encargo|componente"}]

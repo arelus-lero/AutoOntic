@@ -6,19 +6,19 @@ import json
 import logging
 from pathlib import Path
 
-from src.ontodisco.constraints import ConstraintStrength, RelationConstraint
-from src.ontodisco.entity_dedup import CanonicalEntity, EntityDeduplicationResult
-from src.ontodisco.hierarchy_induction import (
+from src.ontodisco.hierarchy.constraints import ConstraintStrength, RelationConstraint
+from src.ontodisco.dedup.entity_dedup import CanonicalEntity, EntityDeduplicationResult
+from src.ontodisco.hierarchy.hierarchy_induction import (
     HierarchyEdge,
     HierarchyInductionResult,
     SynthesizedType,
     TypeHierarchy,
 )
-from src.ontodisco.pipeline import load_config, load_seed_roots
-from src.ontodisco.relation_dedup import CanonicalRelation, RelationDeduplicationResult
-from src.ontodisco.text_chunk import chunk_text
-from src.ontodisco.type_dedup import CanonicalType, TypeDeduplicationResult
-from src.ontodisco.utils.openai_utils import (
+from src.ontodisco.core.pipeline import load_config, load_seed_roots
+from src.ontodisco.dedup.relation_dedup import CanonicalRelation, RelationDeduplicationResult
+from src.ontodisco.core.text_chunk import chunk_text
+from src.ontodisco.dedup.type_dedup import CanonicalType, TypeDeduplicationResult
+from src.ontodisco.llm.openai_utils import (
     DEFAULT_SYSTEM_PROMPT_PATHS,
     PROMPT_FOLDER,
     resolve_system_prompt_paths_for_language,

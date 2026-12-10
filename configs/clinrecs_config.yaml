@@ -1,6 +1,6 @@
 # configs/default.yaml
 #
-# Config for src/ontodisco/pipeline.py -- covers all five orchestrated steps:
+# Config for src/ontodisco/core/pipeline.py -- covers all five orchestrated steps:
 # Relation Canonicalization, Type Canonicalization, Hierarchy Induction,
 # Entity Deduplication, Constraint Induction. Extraction / Serialization are
 # not implemented yet and have no config section here.
@@ -26,7 +26,7 @@ llm:
 # ── Embedding client ──────────────────────────────────────────────────────────
 embedding:
   contriever_model: "ai-forever/FRIDA"   # Russian-capable (facebook/contriever has no meaningful
-                                         # Russian coverage) -- see src/ontodisco/utils/dedup_base.py
+                                         # Russian coverage) -- see src/ontodisco/dedup/dedup_base.py
   device: "cuda:2"                    # pinned: GPUs 0/1 on this shared box are occupied by other
                                        # jobs (near-OOM); "cuda" alone defaults to device 0
   embed_batch_size: 32                 # FRIDA is larger than Contriever -- lower the batch if this OOMs

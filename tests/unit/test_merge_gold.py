@@ -6,7 +6,7 @@ import numpy as np
 
 from scripts.eval.sample_merge_gold import build_sample, jaccard, merged_pairs, split_form
 from scripts.eval.score_merge_gold import score, wilson
-from src.ontodisco.entity_dedup import CanonicalEntity
+from src.ontodisco.dedup.entity_dedup import CanonicalEntity
 
 
 def _entity(eid, label, forms, primary="t1", literal=False):

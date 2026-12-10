@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from scripts.tools import calibrate_embedding_thresholds as probe
-from src.ontodisco import entity_dedup
+from src.ontodisco.dedup import entity_dedup
 
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pt_embedding_probe.json"

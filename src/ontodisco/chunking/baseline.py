@@ -18,9 +18,9 @@ from pathlib import Path
 
 import yaml
 
-from src.ontodisco import pdf_to_corpus as conv
+from src.ontodisco.corpus import pdf_to_corpus as conv
 from src.ontodisco.chunking.extract import count_tokens
-from src.ontodisco.text_chunk import iter_chunks
+from src.ontodisco.core.text_chunk import iter_chunks
 
 
 def baseline_chunks(input_dir: Path, max_chars: int, overlap: int) -> list[dict]:

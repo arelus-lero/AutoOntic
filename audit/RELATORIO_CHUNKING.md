@@ -18,19 +18,19 @@ Fontes: 8 PDFs (REN 1.000/2021 consolidada, REN 1.095/2024, REN 1.137/2025, REN 
 
 ## Etapa 1 — Diagnóstico do código
 
-As linhas citadas de `src/ontodisco/pdf_to_corpus.py` são da versão **anterior** à correção (cópia em `…/scratchpad/pdf_to_corpus.orig.py`). O arquivo não está versionado no git.
+As linhas citadas de `src/ontodisco/corpus/pdf_to_corpus.py` são da versão **anterior** à correção (cópia em `…/scratchpad/pdf_to_corpus.orig.py`). O arquivo não está versionado no git.
 
 | Ponto | Onde | Problema para RAG autossuficiente |
 |---|---|---|
-| Extração | `src/ontodisco/pdf_to_corpus.py:126-134` (`pdf_pages`) | Só modo raw do `pdftotext`. As tabelas viram texto corrido, sem colunas (C4). |
-| Junção das páginas | `src/ontodisco/pdf_to_corpus.py:159-172` (`clean_pages`) | Junta todas as páginas em uma string (`"\n\n".join`). **O número da página se perde** e o chunk não pode ser citado por página. |
-| Estrutura | `src/ontodisco/pdf_to_corpus.py:188-198` (`normalize_structure`) | Só insere quebras antes de Art./§/títulos/itens. Não há árvore de dispositivos. |
-| Registro | `src/ontodisco/pdf_to_corpus.py:218-225` | `{id, topic, content, source_file, family, version}`. Sem tipo de ato, número, ano, módulo, dispositivo ou vigência (C5). |
-| Versões | `src/ontodisco/pdf_to_corpus.py:85-89` | O arquivo sem sufixo recebe `version = 0`; `select_versions` (`:92-107`) ordena por esse número e, com `latest`, **descartaria `prodist_modulo_8.pdf`** sem evidência de que seja mais antigo (C9). |
-| Corte | `src/ontodisco/text_chunk.py:71-83` (`iter_chunks`) | Janela por **caracteres**, que prefere linha em branco, depois fim de frase, depois espaço (`_BREAKS`, `:10-14`). Corta artigos, enumerações e tabelas no meio (C1/C3). |
-| Overlap | `src/ontodisco/text_chunk.py:71-83` | O contexto é os 400 caracteres anteriores, não o enunciado do dispositivo. Um inciso pode ficar sem o caput. |
+| Extração | `src/ontodisco/corpus/pdf_to_corpus.py:126-134` (`pdf_pages`) | Só modo raw do `pdftotext`. As tabelas viram texto corrido, sem colunas (C4). |
+| Junção das páginas | `src/ontodisco/corpus/pdf_to_corpus.py:159-172` (`clean_pages`) | Junta todas as páginas em uma string (`"\n\n".join`). **O número da página se perde** e o chunk não pode ser citado por página. |
+| Estrutura | `src/ontodisco/corpus/pdf_to_corpus.py:188-198` (`normalize_structure`) | Só insere quebras antes de Art./§/títulos/itens. Não há árvore de dispositivos. |
+| Registro | `src/ontodisco/corpus/pdf_to_corpus.py:218-225` | `{id, topic, content, source_file, family, version}`. Sem tipo de ato, número, ano, módulo, dispositivo ou vigência (C5). |
+| Versões | `src/ontodisco/corpus/pdf_to_corpus.py:85-89` | O arquivo sem sufixo recebe `version = 0`; `select_versions` (`:92-107`) ordena por esse número e, com `latest`, **descartaria `prodist_modulo_8.pdf`** sem evidência de que seja mais antigo (C9). |
+| Corte | `src/ontodisco/core/text_chunk.py:71-83` (`iter_chunks`) | Janela por **caracteres**, que prefere linha em branco, depois fim de frase, depois espaço (`_BREAKS`, `:10-14`). Corta artigos, enumerações e tabelas no meio (C1/C3). |
+| Overlap | `src/ontodisco/core/text_chunk.py:71-83` | O contexto é os 400 caracteres anteriores, não o enunciado do dispositivo. Um inciso pode ficar sem o caput. |
 | Tamanho | `configs/pt_aneel.yaml:52-53` (`max_chars: 6000`, `overlap_chars: 400`) vs `:47` (`facebook/mcontriever`) | ≈ 1.500 tokens por janela contra 512 do encoder: o embedding truncaria ⅔ do texto (C7). |
-| Consumidores | `src/ontodisco/corpus_extraction.py:182` (assinatura `windows-v1`), `:189`, `:197-200`; `scripts/export/filter_grounded_triplets.py:60-66` | Usam os offsets das janelas no `content`. Por isso `iter_chunks` e o `content` **não podiam mudar** (ver "Impacto nas triplas"). |
+| Consumidores | `src/ontodisco/corpus/corpus_extraction.py:182` (assinatura `windows-v1`), `:189`, `:197-200`; `scripts/export/filter_grounded_triplets.py:60-66` | Usam os offsets das janelas no `content`. Por isso `iter_chunks` e o `content` **não podiam mudar** (ver "Impacto nas triplas"). |
 
 Não existe RAG no repositório. O único chunking servia à extração de triplas.
 
@@ -104,12 +104,12 @@ Pacote novo **`src/ontodisco/chunking/`**; o CLI é `python -m src.ontodisco.chu
 
 | Arquivo | Mudança | Por quê |
 |---|---|---|
-| `src/ontodisco/pdf_to_corpus.py` | `parse_source`: um arquivo sem sufixo `_vN` passa a ter `version = None` em vez de 0. **Quebra documentada:** o campo `version` do registro deixa de ser sempre `int`; ninguém no repositório o lê (grep em `src/` e `scripts/`). | Bug de C9: rev. 0 inventada. |
-| `src/ontodisco/pdf_to_corpus.py` | `latest_amendment()` e `select_versions(…, evidence)`: o arquivo sem número é ordenado pela nota de alteração mais recente que cita. **Em empate ou sem evidência, os dois ficam**, com aviso. | `--versions latest` descartava `prodist_modulo_8.pdf` às cegas. |
-| `src/ontodisco/pdf_to_corpus.py` | `pdf_pages(…, layout=False)` e `clean_page_list()`; `clean_pages` delega a ela, sem mudar o comportamento. | Reuso pelo pacote novo (páginas e tabelas). |
+| `src/ontodisco/corpus/pdf_to_corpus.py` | `parse_source`: um arquivo sem sufixo `_vN` passa a ter `version = None` em vez de 0. **Quebra documentada:** o campo `version` do registro deixa de ser sempre `int`; ninguém no repositório o lê (grep em `src/` e `scripts/`). | Bug de C9: rev. 0 inventada. |
+| `src/ontodisco/corpus/pdf_to_corpus.py` | `latest_amendment()` e `select_versions(…, evidence)`: o arquivo sem número é ordenado pela nota de alteração mais recente que cita. **Em empate ou sem evidência, os dois ficam**, com aviso. | `--versions latest` descartava `prodist_modulo_8.pdf` às cegas. |
+| `src/ontodisco/corpus/pdf_to_corpus.py` | `pdf_pages(…, layout=False)` e `clean_page_list()`; `clean_pages` delega a ela, sem mudar o comportamento. | Reuso pelo pacote novo (páginas e tabelas). |
 | `tests/unit/test_pdf_to_corpus.py` | Expectativas de `latest` atualizadas; novo `test_unsuffixed_file_has_unknown_version`. | Acompanha a correção acima. |
 
-`src/ontodisco/text_chunk.py` e `src/ontodisco/corpus_extraction.py` **não foram alterados**.
+`src/ontodisco/core/text_chunk.py` e `src/ontodisco/corpus/corpus_extraction.py` **não foram alterados**.
 
 ## Etapa 6 — Validação
 
@@ -267,7 +267,7 @@ Pedido: revisar as heurísticas corrigidas no fim da primeira rodada, procurando
 ## Impacto nas triplas sujeito → relação → objeto
 
 - O pacote novo não é importado pela extração nem pelo filtro de suporte. **Os chunks RAG são uma saída paralela.**
-- `corpus_extraction` usa o checkpoint `sha256(id, metadata, content)` (`src/ontodisco/corpus_extraction.py:142`). O corpus foi regenerado depois das correções e comparado com `data/pt_aneel_docs.json`: `content` e `topic` são **byte-idênticos** nos 6 documentos. As 10.865 triplas brutas e as 9.785 filtradas continuam válidas, e a retomada não é recusada.
+- `corpus_extraction` usa o checkpoint `sha256(id, metadata, content)` (`src/ontodisco/corpus/corpus_extraction.py:142`). O corpus foi regenerado depois das correções e comparado com `data/pt_aneel_docs.json`: `content` e `topic` são **byte-idênticos** nos 6 documentos. As 10.865 triplas brutas e as 9.785 filtradas continuam válidas, e a retomada não é recusada.
 - Diferença de política: com `--versions latest`, `prodist_modulo_8` agora **entra junto com** `prodist_modulo_8_v14`, por empate na evidência (antes, o arquivo sem sufixo era descartado). As triplas atuais do Módulo 8 vêm só do v14.
   - Para reextrair, use um `--output` **novo**: `_publish` (`corpus_extraction.py:150-159`) despeja todas as linhas da tabela de chunks, e reaproveitar o arquivo deixaria as triplas antigas misturadas.
   - Nada foi reextraído, porque reextrair custa chamadas de LLM.

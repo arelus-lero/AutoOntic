@@ -6,7 +6,7 @@ from unittest import mock
 
 import pytest
 
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
 
 def _extractor():
@@ -42,7 +42,7 @@ def test_cli_passes_effort_when_set():
 
 
 def test_cli_max_tokens_stop_is_raised_once_without_retries():
-    from src.ontodisco.utils.openai_utils import OutputTruncatedError
+    from src.ontodisco.llm.openai_utils import OutputTruncatedError
 
     payload = {"is_error": False, "result": '{"triplets": [', "stop_reason": "max_tokens",
                "usage": {"input_tokens": 1, "output_tokens": 32000}}
@@ -84,7 +84,7 @@ def test_cli_call_runs_isolated_from_user_mcp_and_settings():
 
 # ── Usage limit: pause and probe instead of quick retries (laudo pt_aneel_rag, crítica 3) ──
 
-from src.ontodisco.utils import usage_gate as ug
+from src.ontodisco.llm import usage_gate as ug
 
 _LIMIT = {"is_error": True, "result": "You've hit your 5-hour limit · resets 3am"}
 _OK = {"is_error": False, "result": "{\"ok\": true}", "usage": {"input_tokens": 1, "output_tokens": 1}}

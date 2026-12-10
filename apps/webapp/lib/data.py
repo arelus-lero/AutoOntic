@@ -8,8 +8,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from src.ontodisco.constraints import ConstraintConfig
-from src.ontodisco.pipeline import (
+from src.ontodisco.hierarchy.constraints import ConstraintConfig
+from src.ontodisco.core.pipeline import (
     _existing_run_numbers,
     _from_dict,
     _has_checkpoint,
@@ -17,7 +17,7 @@ from src.ontodisco.pipeline import (
     load_seed_labels_for_run,
     load_triplets,
 )
-from src.ontodisco.utils.dedup_base import normalize_label
+from src.ontodisco.dedup.dedup_base import normalize_label
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

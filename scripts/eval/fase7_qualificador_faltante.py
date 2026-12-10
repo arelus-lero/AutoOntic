@@ -13,7 +13,7 @@ import json
 import random
 from pathlib import Path
 
-from src.ontodisco.qualificador_faltante import marcar, normativa
+from src.ontodisco.normative.qualificador_faltante import marcar, normativa
 
 CASOS = {18490: "condição", 17814: "exceção", 21342: "prazo"}
 

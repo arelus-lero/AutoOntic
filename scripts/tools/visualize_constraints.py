@@ -1,7 +1,7 @@
 """
 Render induced RelationConstraints as a single self-contained, searchable HTML file.
 
-Reads the pickled checkpoints written by src/ontodisco/pipeline.py
+Reads the pickled checkpoints written by src/ontodisco/core/pipeline.py
 (output_dir/checkpoints/run_<n>/relation_dedup.pkl, type_dedup.pkl, and
 constraints.pkl) and emits a static HTML page: one collapsible group per
 canonical relation, each listing its domain/range constraint rows (support,

@@ -1,9 +1,9 @@
-"""Unit tests for src/ontodisco/constraints.py (no LLM, no network)."""
+"""Unit tests for src/ontodisco/hierarchy/constraints.py (no LLM, no network)."""
 
 import threading
 from types import SimpleNamespace
 
-from src.ontodisco.constraints import (
+from src.ontodisco.hierarchy.constraints import (
     ConstraintConfig,
     ConstraintStrength,
     _apply_direction,
@@ -14,7 +14,7 @@ from src.ontodisco.constraints import (
     _ResolvedTriplet,
     induce_constraints,
 )
-from src.ontodisco.hierarchy_induction import TypeHierarchy
+from src.ontodisco.hierarchy.hierarchy_induction import TypeHierarchy
 
 
 def _hierarchy(parent_of: dict[str, str]) -> TypeHierarchy:
@@ -173,7 +173,7 @@ def test_induce_constraints_end_to_end_with_inversion():
 # ── retry on an unusable direction answer (openai_utils) ──────────────────────
 
 def test_classify_relation_direction_retries_once_on_unusable_answer():
-    from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+    from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
     extractor = LLMTripletExtractor.__new__(LLMTripletExtractor)
     extractor.prompts = {"relation_direction": "sys"}
@@ -241,7 +241,7 @@ def test_default_config_keeps_exact_lca():
 
 # ── coverage signatures ───────────────────────────────────────────────────────
 
-from src.ontodisco.constraints import _signatures_for_relation  # noqa: E402
+from src.ontodisco.hierarchy.constraints import _signatures_for_relation  # noqa: E402
 
 
 def _rts(pairs):
@@ -320,7 +320,7 @@ def test_webapp_bundle_reads_run_constraint_config(tmp_path):
 
 # ── seed-root ceiling ─────────────────────────────────────────────────────────
 
-from src.ontodisco.constraints import ceiling_ancestors, seed_ceiling_type_ids  # noqa: E402
+from src.ontodisco.hierarchy.constraints import ceiling_ancestors, seed_ceiling_type_ids  # noqa: E402
 
 # "super" was put above the two seed roots a and b (like "categoria ontológica")
 HS = _hierarchy({"a": "super", "b": "super", "a1": "a", "a2": "a", "b1": "b"})
@@ -369,7 +369,7 @@ def test_observed_type_above_ceiling_is_kept():
 # ── direction answers with rewritten or missing keys (openai_utils) ───────────
 
 def _extractor(answers):
-    from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+    from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
     extractor = LLMTripletExtractor.__new__(LLMTripletExtractor)
     extractor.prompts = {"relation_direction": "sys"}

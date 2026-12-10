@@ -36,15 +36,15 @@ from pathlib import Path
 
 import numpy as np
 
-from src.ontodisco.entity_dedup import (
+from src.ontodisco.dedup.entity_dedup import (
     ENTITY_EMBEDDING_TEXTS,
     _make_compound,
     _normalize_compound,
     _parse_compound,
     entity_embedding_text,
 )
-from src.ontodisco.pipeline import load_config
-from src.ontodisco.utils.dedup_base import ContrieverEmbedder, cluster_hdbscan, normalize_label
+from src.ontodisco.core.pipeline import load_config
+from src.ontodisco.dedup.dedup_base import ContrieverEmbedder, cluster_hdbscan, normalize_label
 
 DEFAULT_PROBE = Path("tests/fixtures/pt_embedding_probe.json")
 TRACKS = ("relations", "types", "entities")

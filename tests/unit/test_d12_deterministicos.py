@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from scripts.export.aplicar_remissoes_triplas import aplicar
 from src.ontodisco.chunking.to_corpus import anexar_remissoes
-from src.ontodisco.pipeline import ProvenanceConfig, load_config
+from src.ontodisco.core.pipeline import ProvenanceConfig, load_config
 
 
 def test_anexar_remissoes_touches_meta_only():

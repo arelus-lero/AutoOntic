@@ -6,7 +6,7 @@ from pathlib import Path
 
 from src.ontodisco.chunking import to_corpus
 from src.ontodisco.chunking.schema import RegulatoryChunk
-from src.ontodisco.remissoes import (aplicar_remissoes, eli_dispositivo, eli_remissao, is_reference,
+from src.ontodisco.normative.remissoes import (aplicar_remissoes, eli_dispositivo, eli_remissao, is_reference,
                                      resolver_objeto, triplas_remissao)
 
 FIX = Path(__file__).parents[1] / "fixtures" / "regressao" / "chunks_casos.jsonl"

@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from src.ontodisco.utils import logging_config as lc
+from src.ontodisco import logging_config as lc
 
 
 @pytest.fixture(autouse=True)
@@ -30,7 +30,7 @@ def test_app_debug_does_not_enable_pymongo_debug(monkeypatch, caplog):
     monkeypatch.setenv(lc.ENV_VAR, "DEBUG")
     lc.configure_logging(force=True)
 
-    app_logger = logging.getLogger("src.ontodisco.utils.dedup_base")
+    app_logger = logging.getLogger("src.ontodisco.dedup.dedup_base")
     pymongo_logger = logging.getLogger("pymongo.topology")
 
     assert app_logger.getEffectiveLevel() == logging.DEBUG
@@ -72,7 +72,7 @@ def test_force_keeps_host_handlers_and_reapplies_levels(caplog):
 
 
 def test_fresh_cli_writes_once_to_stderr():
-    program = ("from src.ontodisco.utils.logging_config import configure_logging, get_logger; "
+    program = ("from src.ontodisco.logging_config import configure_logging, get_logger; "
                "configure_logging('INFO'); configure_logging('INFO', force=True); "
                "get_logger('cli').info('cli sentinel')")
     result = subprocess.run([sys.executable, "-c", program], capture_output=True, check=True, text=True)

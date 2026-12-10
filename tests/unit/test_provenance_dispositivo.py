@@ -5,8 +5,8 @@ import json
 
 from src.ontodisco.chunking import to_corpus
 from src.ontodisco.chunking.schema import RegulatoryChunk
-from src.ontodisco.corpus_extraction import Document, extract_documents, parse_response, windows_from_json
-from src.ontodisco.provenance import atribuir_dispositivos, marked_chunks, strip_markers
+from src.ontodisco.corpus.corpus_extraction import Document, extract_documents, parse_response, windows_from_json
+from src.ontodisco.core.provenance import atribuir_dispositivos, marked_chunks, strip_markers
 
 
 def _chunk(i, texto, **kw):

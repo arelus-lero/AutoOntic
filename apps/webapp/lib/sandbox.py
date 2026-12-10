@@ -14,7 +14,7 @@ from uuid import uuid4
 
 import numpy as np
 
-from src.ontodisco.constraints import (
+from src.ontodisco.hierarchy.constraints import (
     ConstraintConfig,
     RelationConstraint,
     _assign_strength,
@@ -23,7 +23,7 @@ from src.ontodisco.constraints import (
     ceiling_ancestors,
     seed_ceiling_type_ids,
 )
-from src.ontodisco.entity_dedup import (
+from src.ontodisco.dedup.entity_dedup import (
     CanonicalEntity,
     _make_compound,
     _normalize_compound,
@@ -31,14 +31,14 @@ from src.ontodisco.entity_dedup import (
     _parent_key,
     _run_partition_merge_rounds,
 )
-from src.ontodisco.hierarchy_induction import (
+from src.ontodisco.hierarchy.hierarchy_induction import (
     HierarchyEdge,
     HierarchyInductionResult,
     TypeHierarchy,
     ancestor_path,
 )
-from src.ontodisco.pipeline import _existing_run_numbers, _has_checkpoint, _load_checkpoint, _save_checkpoint
-from src.ontodisco.utils.dedup_base import normalize_label
+from src.ontodisco.core.pipeline import _existing_run_numbers, _has_checkpoint, _load_checkpoint, _save_checkpoint
+from src.ontodisco.dedup.dedup_base import normalize_label
 
 logger = logging.getLogger(__name__)
 

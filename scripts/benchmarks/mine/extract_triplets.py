@@ -23,7 +23,7 @@ import argparse
 import json
 import logging
 
-from src.ontodisco.corpus_extraction import Document, add_extraction_options, run_driver, windows_from_json
+from src.ontodisco.corpus.corpus_extraction import Document, add_extraction_options, run_driver, windows_from_json
 from src.ontodisco.paths import DATA_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

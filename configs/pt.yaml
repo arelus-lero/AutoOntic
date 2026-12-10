@@ -1,6 +1,6 @@
 # Portuguese ontology induction.
 #
-# Prompts load from src/ontodisco/utils/prompts/pt/. The embedder is
+# Prompts load from src/ontodisco/prompts/pt/. The embedder is
 # facebook/mcontriever (mean pooling, no prefix), which covers Portuguese.
 # The chat key stays in the environment named by llm.api_key_env. Swap
 # llm.model and llm.base_url to use another OpenAI-compatible provider.

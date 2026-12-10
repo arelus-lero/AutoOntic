@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.ontodisco.pipeline import llm_client_kwargs, load_config
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+from src.ontodisco.core.pipeline import llm_client_kwargs, load_config
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
 
 class _FakeMessages:
@@ -53,7 +53,7 @@ def test_request_shape_and_parsing():
 
 def test_max_tokens_stop_is_raised_once_without_retries():
     """The same input truncates again: no transport retry may repeat it (revisão)."""
-    from src.ontodisco.utils.openai_utils import OutputTruncatedError
+    from src.ontodisco.llm.openai_utils import OutputTruncatedError
 
     ex, fake = _extractor(_response(stop_reason="max_tokens"))
     with pytest.raises(OutputTruncatedError, match="truncated"):

@@ -1,6 +1,6 @@
 """Sample passages from a document corpus into a gold-annotation template.
 
-Reads the JSON array written by src/ontodisco/pdf_to_corpus.py and writes the
+Reads the JSON array written by src/ontodisco/corpus/pdf_to_corpus.py and writes the
 format scripts/eval/score_gold.py reads, with empty ``types``/``triples``
 for a person to fill in:
 

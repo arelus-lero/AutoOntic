@@ -30,8 +30,8 @@ from apps.webapp.lib.sandbox import (  # noqa: E402
     diff_delete_impact, diff_merge_candidates, run_sandbox_remerge, save_sandbox_as_run,
 )
 from apps.webapp.components.reparent_tree import reparent_tree  # noqa: E402
-from src.ontodisco.utils.dedup_base import ContrieverEmbedder  # noqa: E402
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor  # noqa: E402
+from src.ontodisco.dedup.dedup_base import ContrieverEmbedder  # noqa: E402
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor  # noqa: E402
 
 
 def _load_run_config(run_dir: Path) -> dict:

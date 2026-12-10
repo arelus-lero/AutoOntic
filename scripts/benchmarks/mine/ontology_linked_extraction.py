@@ -94,10 +94,10 @@ from typing import Optional
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
 
-from src.ontodisco.entity_dedup import _parent_key
-from src.ontodisco.hierarchy_induction import TypeHierarchy
-from src.ontodisco.utils.dedup_base import ContrieverEmbedder, _parse_cluster_response, normalize_label
-from src.ontodisco.utils.openai_utils import LLMTripletExtractor
+from src.ontodisco.dedup.entity_dedup import _parent_key
+from src.ontodisco.hierarchy.hierarchy_induction import TypeHierarchy
+from src.ontodisco.dedup.dedup_base import ContrieverEmbedder, _parse_cluster_response, normalize_label
+from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 from src.ontodisco.paths import DATA_DIR, OUTPUT_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -440,7 +440,7 @@ def process_essay(
     when isolating "what does per-essay scoping alone cost" (see
     CLAUDE.md-adjacent discussion in this module's git history / session
     notes)."""
-    from src.ontodisco.utils.usage_gate import UsageLimitError
+    from src.ontodisco.llm.usage_gate import UsageLimitError
 
     llm.reset_tokens()
     llm.reset_error_state()

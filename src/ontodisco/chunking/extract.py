@@ -13,13 +13,13 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-from src.ontodisco.pdf_to_corpus import (
+from src.ontodisco.corpus.pdf_to_corpus import (
     _LEADER_RE,
     clean_page_list,
     parse_source,
     pdf_pages,
 )
-from src.ontodisco.pdf_to_corpus import latest_amendment as _latest_act
+from src.ontodisco.corpus.pdf_to_corpus import latest_amendment as _latest_act
 
 MIN_PAGE_CHARS = 40          # fewer non-space characters in the raw page = no text layer
 EMBEDDING_MODEL = "facebook/mcontriever"  # configs/pt_aneel.yaml: embedding.contriever_model
