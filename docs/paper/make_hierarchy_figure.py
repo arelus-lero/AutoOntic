@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the AutoOntic hierarchy-induction worked-example figure as SVG:
 all 8 placement decisions from a toy film-domain run, 2 rows x 4 columns,
-matching src/ontodisco/hierarchy_induction.py's two-call (PARENT CHECK /
+matching src/ontodisco/hierarchy/hierarchy_induction.py's two-call (PARENT CHECK /
 CHILD CHECK) + capacity-triggered regroup algorithm. Kept deliberately
 minimal: a bordered box per step, a plain monospace tree, one caption line
 -- no color-coding, no legend, no per-decision badges."""
@@ -188,6 +188,8 @@ H = MARGIN + n_rows * BOX_H + (n_rows - 1) * ROW_GAP + MARGIN
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
        f'<rect x="0" y="0" width="{W}" height="{H}" fill="{PAGE_BG}"/>' + "".join(parts) + '</svg>')
 
-with open("hierarchy_induction.svg", "w", encoding="utf-8") as f:
-    f.write(svg)
-print(f"wrote hierarchy_induction.svg ({W}x{H})")
+from pathlib import Path
+
+out = Path(__file__).resolve().with_name("hierarchy_induction.svg")  # beside this script, any cwd
+out.write_text(svg, encoding="utf-8")
+print(f"wrote {out} ({W}x{H})")
