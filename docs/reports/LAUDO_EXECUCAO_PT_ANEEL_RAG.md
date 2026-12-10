@@ -12,7 +12,7 @@ ela é por amostragem e leitura, não por gold set anotado.
 
 - **Corpus:** 153 arquivos `.md` de `mds_ren_prodist_proret/rag/docs` (4 REN, 67 PRODIST de 2009 a 2020,
   82 PRORET), com todas as revisões, inclusive revogadas.
-- **Config:** `configs/pt_aneel_rag.yaml`, derivado de `pt_aneel.yaml` (saída em `output/pt_aneel_rag`).
+- **Config:** `configs/pt_aneel/pt_aneel_rag.yaml`, derivado de `pt_aneel.yaml` (saída em `output/pt_aneel_rag`).
 - **Semente:** `configs/seeds/aneel_rag_pt.yaml`, que estende `aneel_pt.yaml` com classes de dicionário de
   dados, divisões de documento e valores. A cobertura das menções de tipo pelas âncoras subiu de 35,8% para
   57,4%.
@@ -147,7 +147,7 @@ como tal) e **estado/ação** (com o item correspondente da §4).
 - **Evidência:** 696 clusters passaram de `max_cluster_size` (40) e foram cortados. Os clusters agrupam pela
   forma do rótulo (prefixo "a…" nas obrigações), não pelo sentido.
 - **Impacto:** o verificador recebe listas sem relação entre si, o que alimenta a crítica 4, e gasta tokens.
-- **Causa:** embeddings de rótulos curtos com tipo entre colchetes. Os limiares de `configs/pt_aneel_rag.yaml`
+- **Causa:** embeddings de rótulos curtos com tipo entre colchetes. Os limiares de `configs/pt_aneel/pt_aneel_rag.yaml`
   (0,90 / 0,80 / 0,63) foram calibrados no pool geral em português. No probe ANEEL anotado na própria
   config, o mcontriever tem F1 de 0,080 em relações e 0,092 em tipos. **Para entidades, porém, ele recupera
   9 de 10 pares do gold a 0,55** (111 candidatos). Então o risco no estágio C é de candidatos ruidosos, que o
@@ -310,7 +310,7 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
   fundidos pelo `type_dedup` (limiar 0,80). Verificar por que não foram: similaridade abaixo do limiar,
   veto do LLM ou outra causa. Só se a causa não tiver conserto ali, aceitar `aliases` na semente, o que hoje
   `load_seed_roots` (`pipeline.py:244`) não suporta.
-- **Onde:** `src/ontodisco/dedup/type_dedup.py`; `configs/pt_aneel_rag.yaml` (l. 62).
+- **Onde:** `src/ontodisco/dedup/type_dedup.py`; `configs/pt_aneel/pt_aneel_rag.yaml` (l. 62).
 - **Resolve:** a parte de sinônimos da crítica 1.
 - **Como verificar:** os pares citados ficam no mesmo tipo canônico.
 - **Esforço:** pequeno (diagnóstico) a médio (aliases).
@@ -338,7 +338,7 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
   de modelo não basta. Testar também a forma do texto que vai para o embedding: rótulo sem o tipo entre
   colchetes, ou rótulo com um trecho de contexto. Usar `scripts/tools/calibrate_embedding_thresholds.py` com
   `tests/fixtures/pt_aneel_embedding_probe.json`.
-- **Onde:** `configs/pt_aneel_rag.yaml` (l. 22–30 e 57–67); a montagem do texto embutido nas etapas de
+- **Onde:** `configs/pt_aneel/pt_aneel_rag.yaml` (l. 22–30 e 57–67); a montagem do texto embutido nas etapas de
   dedup.
 - **Resolve:** crítica 7, com efeito indireto na 4.
 - **Como verificar:** F1 do probe por combinação de modelo e forma do texto; nº de clusters acima de
@@ -516,7 +516,7 @@ fica enterrada); um rótulo usado como raiz e como filho na semente ainda causa 
 | Achado lateral do M10 | Corrigido | O `.md` não dá nível aos títulos sem número (todos nível 9), então "Entidades relacionadas:" substituía a entidade na `hierarquia`. Nos anexos da BDGD: grupo (Entidades Geográficas / Não Geográficas) > entidade > subtítulo. Num documento com blocos da BDGD, todo título sem número é entidade (ou entrada do dicionário do Anexo II) e fica no mesmo nível que os outros; "Entidades relacionadas:" fica um nível abaixo do título anterior. A linha curta antes de "Designação da Entidade:" ("Subestação") vira título. Na revisão, a 1ª versão aninhava cada entrada do Anexo II sob a anterior (`TARE > TGRUTEN`); corrigido, com teste. No M10 r00, os breadcrumbs com "Entidades relacionadas" passam de 2 para 23, nenhuma entrada fica sob outra, e M10 r00 e M06 r06 ficam com sequência idêntica. Exige refazer os chunks e o corpus. Resta um título falso no `.md` ("## UCBT; UCMT; UCAT; PIP", lista formatada como título), que é da fonte | `structure.py` |
 | Modelo por etapa | Feito | `llm.stage_models` fixa o modelo de `relation_dedup`, `type_dedup`, `hierarchy_induction`, `entity_dedup`, `constraints`, `extraction` e `grounding_filter`. Chave desconhecida é erro. O pipeline cria um cliente por modelo. O `run_metadata.json` e o `llm_stamp.json` gravam o modelo de cada etapa, e o `--resume` avisa a etapa que mudou, inclusive num run antigo sem `stage_models` (todas as etapas no `model`). A chave de cache do filtro e do estado da extração usa o modelo da etapa | `pipeline.py`, `llm_client.py`, `corpus_extraction.py`, `filter_grounded_triplets.py` |
 | Gold set | Ferramentas e amostras prontas; anotação pendente | `sample_merge_gold.py` sorteia fusões fáceis, fusões difíceis (Jaccard < 0,34) e entidades separadas vizinhas por embedding; `score_merge_gold.py` dá precisão e duplicatas perdidas por estrato, com IC de Wilson e estimativa sobre a população. Amostras em `data/gold/` (fora do git): passagens do corpus vigente para triplas e pares de fusão do run de dez/2026 | `scripts/eval/` |
-| Piloto | Concluído; **reprovado** no checklist | A 1ª tentativa foi parada durante a extração, porque usava os chunks com o aninhamento errado do Anexo II. A 2ª terminou, com dois itens reprovados na fusão de entidades. Ver §6.3 | `configs/pt_aneel_rag_pilot.yaml` |
+| Piloto | Concluído; **reprovado** no checklist | A 1ª tentativa foi parada durante a extração, porque usava os chunks com o aninhamento errado do Anexo II. A 2ª terminou, com dois itens reprovados na fusão de entidades. Ver §6.3 | `configs/pt_aneel/pt_aneel_rag_pilot.yaml` |
 
 A suíte passa (460 testes).
 
@@ -524,7 +524,7 @@ A suíte passa (460 testes).
 
 **Escopo:** 10 documentos vigentes (REN 1000 e 1137; PRODIST M05, M06, M09 e M10; PRORET 2.1, 2.3, 6.1 e 8.1),
 395 janelas, chunks refeitos com as correções da §6.2. Extração com `claude-sonnet-5-5`; filtro e pipeline com
-`claude-haiku-5-5` (`configs/pt_aneel_rag_pilot.yaml`). Checkpoints em `output/pt_aneel_rag_pilot/checkpoints/run_1/`;
+`claude-haiku-5-5` (`configs/pt_aneel/pt_aneel_rag_pilot.yaml`). Checkpoints em `output/pt_aneel_rag_pilot/checkpoints/run_1/`;
 logs, checklist e diagnóstico em `data/pilot/` (fora do git).
 
 **Linha do tempo:**

@@ -451,7 +451,7 @@ registra (vale sem mudança de código ou cabe a pessoas).
   (`anexar_remissoes`). Para triplas já extraídas, `scripts/export/aplicar_remissoes_triplas.py` faz a resolução offline.
 - **`provenance.obra_expressao`:** o export passa a ler esse valor da configuração do run quando
   `--obra-expressao/--no-obra-expressao` não é dado.
-- **Configs de produção** (`configs/pt_aneel_rag.yaml` e `configs/pt_aneel_rag_pilot.yaml`): ligados
+- **Configs de produção** (`configs/pt_aneel/pt_aneel_rag.yaml` e `configs/pt_aneel/pt_aneel_rag_pilot.yaml`): ligados
   `resolver_remissoes`, `obra_expressao` e `seed_anchors_path: configs/seeds/aneel_rag_pt_v2.yaml`. Ficam
   desligados `provenance.remissoes`, o veto, `definitions`, `constraints.enforce` e o modo normativo. Os
   padrões das dataclasses continuam desligados.

@@ -401,8 +401,8 @@ O CLI (`python -m src.ontodisco.metrics.quality_metrics --run-dir ...`) ainda ac
 
 | Arquivo | Conteúdo |
 |---|---|
-| `configs/pt.yaml` | `language: pt`, `gpt-4o-mini` (OpenAI), `facebook/mcontriever`, semente DOLCE-pt, janelas 6000/400, limiares 0.90 (relações), 0.80 (tipos), 0.63 (entidades) |
-| `configs/pt_aneel.yaml` | Corpus ANEEL; `provider: claude_cli`, `claude-sonnet-5-5`; mcontriever; semente `aneel_pt.yaml`; 12 workers por etapa; `max_merge_rounds: 3` nas entidades; hierarquia com `candidate_batch_size: 40`, `label_collision_threshold: 0.95`, `max_depth: 20` |
+| `configs/pt_aneel/pt.yaml` | `language: pt`, `gpt-4o-mini` (OpenAI), `facebook/mcontriever`, semente DOLCE-pt, janelas 6000/400, limiares 0.90 (relações), 0.80 (tipos), 0.63 (entidades) |
+| `configs/pt_aneel/pt_aneel.yaml` | Corpus ANEEL; `provider: claude_cli`, `claude-sonnet-5-5`; mcontriever; semente `aneel_pt.yaml`; 12 workers por etapa; `max_merge_rounds: 3` nas entidades; hierarquia com `candidate_batch_size: 40`, `label_collision_threshold: 0.95`, `max_depth: 20` |
 | `configs/seeds/dolce_pt.yaml` | Quatro raízes DOLCE (Endurante, Perdurante, Qualidade, Abstrato), com descrições |
 | `configs/seeds/aneel_pt.yaml` | Estende DOLCE-pt com classes de PRODIST, PRORET e REN 1000 (distribuidora, unidade consumidora, indicador, prazo, tarifa…), com definições do glossário |
 
@@ -431,9 +431,9 @@ O cabeçalho de `pt_aneel.yaml` registra que todos os encoders foram fracos no v
 
 ```bash
 python -m src.ontodisco.corpus.pdf_to_corpus --input nos-fontes --output data/pt_aneel_docs.json --versions latest
-python -m scripts.benchmarks.mine.extract_triplets --essays data/pt_aneel_docs.json --output data/pt_aneel_triplets.raw.jsonl --config configs/pt_aneel.yaml
-python -m scripts.export.filter_grounded_triplets --triplets data/pt_aneel_triplets.raw.jsonl --documents data/pt_aneel_docs.json --output data/pt_aneel_triplets.jsonl --config configs/pt_aneel.yaml
-python -m src.ontodisco.core.pipeline --config configs/pt_aneel.yaml
+python -m scripts.benchmarks.mine.extract_triplets --essays data/pt_aneel_docs.json --output data/pt_aneel_triplets.raw.jsonl --config configs/pt_aneel/pt_aneel.yaml
+python -m scripts.export.filter_grounded_triplets --triplets data/pt_aneel_triplets.raw.jsonl --documents data/pt_aneel_docs.json --output data/pt_aneel_triplets.jsonl --config configs/pt_aneel/pt_aneel.yaml
+python -m src.ontodisco.core.pipeline --config configs/pt_aneel/pt_aneel.yaml
 python -m scripts.export.export_kg_formats --triplets data/pt_aneel_triplets.jsonl --output-dir output/pt_aneel --typed-literals
 ```
 
@@ -447,9 +447,9 @@ Pacote que transforma os PDFs da ANEEL em chunks estruturais **autossuficientes*
 
 ```powershell
 python -m src.ontodisco.chunking --input nos-fontes --output data/pt_aneel_chunks.jsonl
-python -m src.ontodisco.chunking.to_corpus --chunks data/pt_aneel_chunks.jsonl --output data/pt_aneel_docs_struct.json --config configs/pt_aneel.yaml --doc-ids prodist_modulo_1,prodist_modulo_8_v14,ren_1000_2021_consolidada,ren_1095_2024,ren_1137_2025,ren_1162_2026
-python -m scripts.benchmarks.mine.extract_triplets --essays data/pt_aneel_docs_struct.json --output data/pt_aneel_triplets_struct.raw.jsonl --config configs/pt_aneel.yaml
-python -m scripts.export.filter_grounded_triplets --triplets data/pt_aneel_triplets_struct.raw.jsonl --documents data/pt_aneel_docs_struct.json --output data/pt_aneel_triplets_struct.jsonl --config configs/pt_aneel.yaml
+python -m src.ontodisco.chunking.to_corpus --chunks data/pt_aneel_chunks.jsonl --output data/pt_aneel_docs_struct.json --config configs/pt_aneel/pt_aneel.yaml --doc-ids prodist_modulo_1,prodist_modulo_8_v14,ren_1000_2021_consolidada,ren_1095_2024,ren_1137_2025,ren_1162_2026
+python -m scripts.benchmarks.mine.extract_triplets --essays data/pt_aneel_docs_struct.json --output data/pt_aneel_triplets_struct.raw.jsonl --config configs/pt_aneel/pt_aneel.yaml
+python -m scripts.export.filter_grounded_triplets --triplets data/pt_aneel_triplets_struct.raw.jsonl --documents data/pt_aneel_docs_struct.json --output data/pt_aneel_triplets_struct.jsonl --config configs/pt_aneel/pt_aneel.yaml
 ```
 
 - `content` = os `texto` dos chunks de cada `doc_id`, unidos por uma linha em branco. Os offsets das triplas apontam para esse texto, que **não** é o mesmo do `pdf_to_corpus`.
@@ -740,7 +740,7 @@ Não há `pytest.ini`, `conftest.py` nem markers customizados. Alguns testes usa
 5. **Arquivo solto.** O arquivo `15`, não rastreado, na raiz parece uma saída redirecionada por engano do `triplas.py`.
 6. **Docstrings desatualizadas.** As docstrings do MINE ainda dizem que a venv do repositório é Python 3.8; a `.venv` atual é 3.13.
 7. **Limiares ANEEL não calibrados.** `pt_aneel.yaml` ainda usa os limiares genéricos de `pt.yaml`, e o probe mostrou encoders fracos nesse vocabulário.
-8. **Execução pt_aneel parcial.** `output/pt_aneel/checkpoints/run_1/` não tem `entity_dedup` nem `constraints`. Na verificação de 2026-12-05, o processo `pipeline --config configs/pt_aneel.yaml --resume` ainda estava ativo. O `data/pipeline.log` mostra a etapa de entidades rodando com `max_merge_rounds=5`, valor anterior à mudança do config para 3, e cerca de 187M tokens acumulados (166M de prompt e 20M de completion).
+8. **Execução pt_aneel parcial.** `output/pt_aneel/checkpoints/run_1/` não tem `entity_dedup` nem `constraints`. Na verificação de 2026-12-05, o processo `pipeline --config configs/pt_aneel/pt_aneel.yaml --resume` ainda estava ativo. O `data/pipeline.log` mostra a etapa de entidades rodando com `max_merge_rounds=5`, valor anterior à mudança do config para 3, e cerca de 187M tokens acumulados (166M de prompt e 20M de completion).
 9. **Páginas sem OCR.** 77 páginas em `nos-fontes/` não têm camada de texto (REN 1.137: 23; REN 1.162: 53, o anexo inteiro; M8 v14: 1), e o `pdf_to_corpus` não faz OCR.
 10. **Limites de escala.** Não há `--limit` nem amostragem nos CLIs de extração do fluxo PT (só `--sample-per-task` no BIE). Pilotos exigem um JSON de documentos menor. O custo das etapas de clusterização cresce de forma superlinear com o número de triplas.
 11. **Empacotamento.** Não há `pyproject.toml` nem versão declarada, e os imports dependem de rodar a partir da raiz (`src.ontodisco…`).

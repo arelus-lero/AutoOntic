@@ -3,7 +3,7 @@
 ## Contexto
 Pedido: auditar (1) a janela de contexto entregue à extração, (2) a granularidade das triplas brutas e (3) a eficiência do prompt e da chamada ao LLM. Base de evidência: código atual (`chunker.py`, `to_corpus.py`, `corpus_extraction.py`, `openai_utils.py`, prompt `pt/prompt_1_with_types_and_qualifiers.txt`) e medições somente leitura sobre os artefatos do run de dez/2026: `data/pt_aneel_rag_docs_struct.json` (2.922 janelas), `data/pt_aneel_rag_vigente_docs_struct.json` (718 janelas) e `data/pt_aneel_rag_triplets.raw.jsonl` (136.622 triplas, Sonnet, ~US$ 166).
 
-Ressalva: os números de triplas vêm do prompt **anterior** às correções do laudo (proibição de enumerações, valor com unidade). O piloto (`configs/pt_aneel_rag_pilot.yaml`) ainda não rodou. Por isso vários achados precisam ser medidos de novo no piloto.
+Ressalva: os números de triplas vêm do prompt **anterior** às correções do laudo (proibição de enumerações, valor com unidade). O piloto (`configs/pt_aneel/pt_aneel_rag_pilot.yaml`) ainda não rodou. Por isso vários achados precisam ser medidos de novo no piloto.
 
 ---
 
@@ -77,7 +77,7 @@ Ressalva: os números de triplas vêm do prompt **anterior** às correções do 
 | R7 | Passar `effort` ao `claude_cli` (verificar a flag suportada pela CLI) e registrar tokens por janela no payload ou log | `openai_utils._claude_cli_completion`, `corpus_extraction.work` | mede e corta o pensamento oculto |
 | R8 | Corrigir a contabilidade de cache (preço de leitura de cache separado) | `openai_utils.py:377`, `calculate_cost` | custo reportado correto |
 | R9 | Tabelas da BDGD e dicionários de dados: extração determinística a partir de `TableRegion` (cabeçalho → relação), sem LLM | novo módulo em `src/ontodisco/chunking/`, reusando `tables.py` | cerca de 35% das triplas sem custo e sem ruído de tipos |
-| R10 | A/B no piloto: Sonnet × Haiku e prompt atual × R1–R4, com métricas de groundedness (`filter_grounded_triplets.py`), localização (`triplas.py`), triplas por 1k chars, objetos com mais de 8 palavras e enumerações, relações distintas e US$ por janela | `configs/pt_aneel_rag_pilot.yaml` | decisão de modelo com base em dados |
+| R10 | A/B no piloto: Sonnet × Haiku e prompt atual × R1–R4, com métricas de groundedness (`filter_grounded_triplets.py`), localização (`triplas.py`), triplas por 1k chars, objetos com mais de 8 palavras e enumerações, relações distintas e US$ por janela | `configs/pt_aneel/pt_aneel_rag_pilot.yaml` | decisão de modelo com base em dados |
 
 Ordem sugerida: R1 → R2 → R5 → R7/R8 (baratos, sem risco), depois R10 para medir, e então R3, R4, R6 e R9 conforme o resultado do piloto.
 
@@ -94,7 +94,7 @@ Ordem sugerida: R1 → R2 → R5 → R7/R8 (baratos, sem risco), depois R10 para
 
 **Efeito medido sem LLM (corpus vigente):** foi regenerado com a config atual num diretório de rascunho. O `content` ficou idêntico (2.982.578 chars). As janelas passaram de 718 para 1.015, e as que têm tabela de 299 para 504. O tamanho das janelas com tabela caiu de p50 5.595 / máx 5.996 para p50 2.579 / máx 2.999 chars. O custo extra é repetir o prompt de sistema (cerca de 0,65 M tokens de entrada), pequeno diante da saída.
 
-**Revisão da implementação:** corrigida uma rajada de até 45 chamadas por janela truncada. O retry de transporte (5×), o reparo (3×) e as passadas (3×) se multiplicavam. Agora uma janela truncada custa no máximo uma chamada por passada. Também deixou de existir o limite de tabela aplicado por padrão a qualquer config. Conferido byte a byte: `--config configs/pt_aneel_rag.yaml` gera 1.015 janelas, e com `--table-pack-chars 0` o resultado é idêntico ao `data/pt_aneel_rag_vigente_docs_struct.json` atual (718 janelas).
+**Revisão da implementação:** corrigida uma rajada de até 45 chamadas por janela truncada. O retry de transporte (5×), o reparo (3×) e as passadas (3×) se multiplicavam. Agora uma janela truncada custa no máximo uma chamada por passada. Também deixou de existir o limite de tabela aplicado por padrão a qualquer config. Conferido byte a byte: `--config configs/pt_aneel/pt_aneel_rag.yaml` gera 1.015 janelas, e com `--table-pack-chars 0` o resultado é idêntico ao `data/pt_aneel_rag_vigente_docs_struct.json` atual (718 janelas).
 
 **Ainda falta:**
 - Regenerar `data/pt_aneel_rag_vigente_docs_struct.json` com o comando da config.

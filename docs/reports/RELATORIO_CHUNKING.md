@@ -29,7 +29,7 @@ As linhas citadas de `src/ontodisco/corpus/pdf_to_corpus.py` são da versão **a
 | Versões | `src/ontodisco/corpus/pdf_to_corpus.py:85-89` | O arquivo sem sufixo recebe `version = 0`; `select_versions` (`:92-107`) ordena por esse número e, com `latest`, **descartaria `prodist_modulo_8.pdf`** sem evidência de que seja mais antigo (C9). |
 | Corte | `src/ontodisco/core/text_chunk.py:71-83` (`iter_chunks`) | Janela por **caracteres**, que prefere linha em branco, depois fim de frase, depois espaço (`_BREAKS`, `:10-14`). Corta artigos, enumerações e tabelas no meio (C1/C3). |
 | Overlap | `src/ontodisco/core/text_chunk.py:71-83` | O contexto é os 400 caracteres anteriores, não o enunciado do dispositivo. Um inciso pode ficar sem o caput. |
-| Tamanho | `configs/pt_aneel.yaml:52-53` (`max_chars: 6000`, `overlap_chars: 400`) vs `:47` (`facebook/mcontriever`) | ≈ 1.500 tokens por janela contra 512 do encoder: o embedding truncaria ⅔ do texto (C7). |
+| Tamanho | `configs/pt_aneel/pt_aneel.yaml:52-53` (`max_chars: 6000`, `overlap_chars: 400`) vs `:47` (`facebook/mcontriever`) | ≈ 1.500 tokens por janela contra 512 do encoder: o embedding truncaria ⅔ do texto (C7). |
 | Consumidores | `src/ontodisco/corpus/corpus_extraction.py:182` (assinatura `windows-v1`), `:189`, `:197-200`; `scripts/export/filter_grounded_triplets.py:60-66` | Usam os offsets das janelas no `content`. Por isso `iter_chunks` e o `content` **não podiam mudar** (ver "Impacto nas triplas"). |
 
 Não existe RAG no repositório. O único chunking servia à extração de triplas.
