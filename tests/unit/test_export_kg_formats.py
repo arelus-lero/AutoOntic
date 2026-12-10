@@ -321,3 +321,98 @@ def test_unanswered_direction_neither_inverts_nor_asserts_a_fact(schema, rows, r
     assert [(s.domain_type_id, s.range_type_id, s.support, s.total) for s in signatures] == [("P", "F", 1, 1)]
     _, unclassified = export.resolve_statements(rows, tv, rv, ev, directions)
     assert unclassified["direction"] == "unknown" and unclassified["subject_id"] is None
+
+
+# ───────────── §4.2 step 3: Work / Expression ─────────────
+
+@pytest.mark.parametrize("doc, obra, expr", [
+    ("PRODIST_M03_r10_2018-12-28", "prodist/mod_3", "prodist/mod_3/rev_10@2018-12-28"),
+    ("PRODIST_M03_r11_2021-01-01", "prodist/mod_3", "prodist/mod_3/rev_11@2021-01-01"),
+    ("REN_1000_2021-12-07", "ren/2021/1000", "ren/2021/1000@2021-12-07"),
+    ("PRORET_S8.1_v2.0_2016-03-28", "proret/sub_8_1", "proret/sub_8_1/v_2_0@2016-03-28"),
+    ("REN_1000_2021-12-07@8", "ren/2021/1000", "ren/2021/1000@2021-12-07"),
+    ("PRODIST_M03_r04-ret2_2012-09-20", "prodist/mod_3", "prodist/mod_3/rev_4/ret_2@2012-09-20"),
+    ("PRORET_S2.1_v1.0-ret1_2012-02-17", "proret/sub_2_1", "proret/sub_2_1/v_1_0/ret_1@2012-02-17"),
+])
+def test_obra_expressao_grammar(doc, obra, expr):
+    assert export.obra_expressao(doc) == (obra, expr)
+
+
+def test_obra_expressao_outside_grammar_is_none():
+    assert export.obra_expressao(SOURCE["source_essay_id"]) is None
+
+
+def _versioned_rows(rows):
+    docs = [("PRODIST_M03_r10_2018-12-28", "revogado"), ("PRODIST_M03_r11_2021-01-01", "vigente")]
+    return [{**r, "source_essay_id": d, "source_status_vigencia": st} for r, (d, st) in zip(rows, docs)]
+
+
+def test_versions_flag_off_is_unchanged(schema, rows):
+    tv, rv, h, ev, _ = schema
+    records = export.resolve_statements(_versioned_rows(rows), tv, rv, ev, DIRECTIONS)
+    assert export.render_turtle(*schema, records) == export.render_turtle(*schema, records, versions=False)
+    assert "Expression" not in export.render_turtle(*schema, records)
+
+
+def test_versions_link_occurrences_to_distinct_expressions_of_one_work(schema, rows):
+    tv, rv, h, ev, _ = schema
+    records = export.resolve_statements(_versioned_rows(rows), tv, rv, ev, DIRECTIONS)
+    graph, ns = parse_ttl(export.render_turtle(*schema, records, versions=True))
+    works = set(graph.subjects(RDF.type, A.Work))
+    exprs = set(graph.subjects(RDF.type, A.Expression))
+    assert len(works) == 1 and len(exprs) == 2
+    assert {graph.value(e, A.realizes) for e in exprs} == works
+    assert {str(graph.value(e, A.statusVigencia)) for e in exprs} == {"revogado", "vigente"}
+    last = {str(graph.value(e, A.documento)): graph.value(e, A.ultimaExpressao).toPython() for e in exprs}
+    assert last == {"PRODIST_M03_r10_2018-12-28": False, "PRODIST_M03_r11_2021-01-01": True}
+    by_doc = {str(graph.value(e, A.documento)): e for e in exprs}
+    assert graph.value(by_doc["PRODIST_M03_r10_2018-12-28"], A.substituidaPor) == by_doc["PRODIST_M03_r11_2021-01-01"]
+    assert graph.value(by_doc["PRODIST_M03_r11_2021-01-01"], A.substituidaPor) is None
+    for occ in graph.subjects(RDF.type, A.Occurrence):
+        assert graph.value(occ, A.expression) in exprs
+    # the deduplicated fact stays one fact across both versions; the versions live on its occurrences
+    assert len(set(graph.subject_objects(ns["rel"].R))) == 1
+
+    cypher = export.render_cypher(*schema, records, versions=True)
+    from tests.integration.test_pt_document_to_graph import _validate_cypher
+    for statement in cypher.splitlines():
+        _validate_cypher(statement)
+    assert sum(line.startswith("MERGE (n:Expression ") for line in cypher.splitlines()) == 2
+    assert sum("[:REALIZES]" in line for line in cypher.splitlines()) == 2
+    assert sum("[:SUBSTITUIDA_POR]" in line for line in cypher.splitlines()) == 1
+
+
+def test_pipeline_canonicalization_flags(schema, rows, tmp_path, monkeypatch):
+    """§4.2 step 5 wired in run_pipeline: definitions reach deduplicate_relations, the veto log is written,
+    and qualifier labels are canonicalized before relation dedup."""
+    tv, rv, hierarchy, ev, _ = schema
+    source = tmp_path / "data.jsonl"
+    rows = [{**r, "qualifiers": [{"relation": "base legal", "object": "Lei", "object_type": "lei"}]} for r in rows]
+    source.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    config = pipeline.PipelineConfig(input_path=str(source), output_dir=str(tmp_path))
+    config.canonicalization = pipeline.CanonicalizationConfig(definitions=True, veto=True, qualificadores=True)
+    config.constraints.enforce = True  # §4.2 step 6 wiring
+    config.entity_canonicalization.seed_anchors_path = "configs/seeds/aneel_rag_pt_v2.yaml"
+    monkeypatch.setenv(config.llm.api_key_env, "offline-test-only")
+    llm = Mock()
+    llm.prompts = {"relation_definition": "defina"}
+    llm.get_usage_snapshot.return_value = {"cost_usd": 0}
+    llm.classify_relation_direction.return_value = DIRECTIONS["R"]
+    llm.get_completion.side_effect = lambda s, u: {"definitions": {r["relation"]: "d" for r in json.loads(u)["relations"]}}
+    monkeypatch.setattr(pipeline, "LLMTripletExtractor", lambda **kwargs: llm)
+    dedup = Mock(return_value=rv)
+    monkeypatch.setattr(pipeline, "deduplicate_relations", dedup)
+    for name, result in [("deduplicate_types", tv), ("induce_hierarchy", hierarchy), ("deduplicate_entities", ev)]:
+        monkeypatch.setattr(pipeline, name, Mock(return_value=result))
+    pipeline.run_pipeline(config)
+    kwargs = dedup.call_args.kwargs
+    assert set(kwargs["definitions"]) >= {"dirigiu", "base normativa"}
+    assert all(q["relation"] == "base normativa" for t in kwargs["triplets"] for q in t["qualifiers"])
+    run = tmp_path / "checkpoints" / "run_1"
+    # "dirigiu" / "foi dirigido por" are inverse forms: kept together, oriented by relation_directions
+    assert json.loads((run / "relation_veto.json").read_text(encoding="utf-8")) == {"veto": [], "regencia": []}
+    assert json.loads((run / "relation_definitions.json").read_text(encoding="utf-8"))["dirigiu"] == "d"
+    validated = [json.loads(x) for x in (run / "triplets_validated.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(validated) == len(rows)
+    assert json.loads((run / "constraints_enforce.json").read_text(encoding="utf-8"))["total"] == len(rows)
+    assert json.loads((run / "entity_anchors.json").read_text(encoding="utf-8")) == {}

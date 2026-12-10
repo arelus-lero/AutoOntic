@@ -24,3 +24,4 @@ tenacity>=9.2
 tqdm>=4.70
 PyYAML>=6.0
 python-dotenv>=1.2
+jsonschema>=4.20       # validação da saída normativa (src/ontodisco/normativo.py)

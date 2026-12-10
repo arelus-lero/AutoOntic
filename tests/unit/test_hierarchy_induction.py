@@ -362,6 +362,64 @@ def test_progress_snapshot_resumes_after_interrupted_slice(monkeypatch, tmp_path
     assert sorted(resumed.hierarchy.roots) == sorted(reference.hierarchy.roots)
 
 
+def test_progress_snapshot_from_another_seed_is_ignored(monkeypatch, tmp_path):
+    """Laudo pt_aneel_rag §6.1: a snapshot saved with one seed must not be
+    resumed with another -- it carries the old seed's nodes and edges."""
+    labels = [f"tipo {i}" for i in range(7)]
+    monkeypatch.setattr(hi, "ContrieverEmbedder", _FakeEmbedder)
+    progress = tmp_path / "h.progress.pkl"
+
+    class _Crash(_FakeLLM):
+        def check_hierarchy_parent(self, focal_label, candidate_labels, **kw):
+            if focal_label == "tipo 5":
+                raise KeyboardInterrupt
+            return super().check_hierarchy_parent(focal_label, candidate_labels, **kw)
+
+    old = HierarchyConfig(max_parallel_workers=1, progress_slice_size=2, seed_roots=["S1"])
+    with pytest.raises(KeyboardInterrupt):
+        induce_hierarchy(*_vocabs(labels), _Crash(), triplets=[], config=old, progress_path=progress)
+    assert progress.exists()
+
+    llm = _FakeLLM()
+    new = HierarchyConfig(max_parallel_workers=1, progress_slice_size=2, seed_roots=["S2"])
+    result = induce_hierarchy(*_vocabs(labels), llm, triplets=[], config=new, progress_path=progress)
+    assert "tipo 0" in {f for f, _ in llm.parent_asked}, "snapshot should have been discarded"
+    assert "S1" not in {t.canonical_label for t in result.synthesized_types}
+
+
+@pytest.mark.parametrize("seed_roots", [
+    ["X", {"label": "P", "children": ["X", "Y"]}],                       # root first, then child
+    [{"label": "P", "children": [{"label": "X", "children": ["Z"]}]}, {"label": "X", "children": ["Y"]}],
+])
+def test_seed_label_used_as_root_and_child_keeps_first_position(monkeypatch, seed_roots):
+    """Laudo pt_aneel_rag §6.1: a seed label used as root and as child raised
+    KeyError (pinned root missing from the pool). The first position wins,
+    in either order, and the later occurrence's children are kept."""
+    labels = ["a"]
+    result, _ = _run(labels, monkeypatch=monkeypatch, seed_roots=seed_roots)
+    by_id = _by_id(labels, result)
+    id_of = {lab: tid for tid, lab in by_id.items()}
+    parent = {e.child_type_id: e.parent_type_id for e in result.hierarchy.edges}
+    roots = {by_id[r] for r in result.hierarchy.roots}
+    if seed_roots[0] == "X":
+        assert "X" in roots and id_of["X"] not in parent
+    else:
+        assert "X" not in roots and parent[id_of["X"]] == id_of["P"]
+    assert parent[id_of["Y"]] == id_of["X"] or parent[id_of["Y"]] == id_of["P"]
+
+
+def test_resume_reports_hierarchy_built_from_another_seed(tmp_path):
+    from src.ontodisco.pipeline import PipelineConfig, _write_hierarchy_seed, check_hierarchy_seed
+
+    config = PipelineConfig()
+    config.hierarchy.seed_roots = ["S1"]
+    assert check_hierarchy_seed(tmp_path, config) is None  # no record: not verified, no error
+    _write_hierarchy_seed(tmp_path, config)
+    assert check_hierarchy_seed(tmp_path, config) is None
+    config.hierarchy.seed_roots = [{"label": "S1", "aliases": ["norma"]}]
+    assert "another seed" in check_hierarchy_seed(tmp_path, config)
+
+
 # ── Seed nodes keep their position (laudo pt_aneel_rag, crítica 1) ─────────────
 
 def test_regroup_never_offers_seed_roots_and_they_stay_roots(monkeypatch):

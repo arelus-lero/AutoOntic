@@ -497,9 +497,25 @@ Checklist do piloto sobre o run de dez/2026 depois da revisão: continua reprova
 DOLCE a 11 níveis sob `entidade bdgd`; 94,8% dos tipos; 96,9% das entidades; clusters sem stitching; 179
 enumerações e 3.390 rótulos só número, 7,9%).
 
-**Pendências conhecidas, não corrigidas:** o contador de retentativas da extração (`_refine_attempt`,
+**Pendências conhecidas na revisão 5:** o contador de retentativas da extração (`_refine_attempt`,
 `_prev_error`) é compartilhado entre os workers de `corpus_extraction` (pré-existente); a checagem de
 fidelidade classifica como `cabecalho_repetido` um trecho perdido igual a qualquer título do documento;
 um snapshot da hierarquia aceito no resume pode trazer uma semente desatualizada (há ERROR quando uma raiz
 fica enterrada); um rótulo usado como raiz e como filho na semente ainda causa `KeyError` no log
-(pré-existente).
+(pré-existente). Todas foram corrigidas na revisão 6 (§6.2).
+
+### 6.2 Revisão 6 (9/12/2026): pendências, modelo por etapa, gold set e piloto
+
+| Item | Estado | O que mudou | Onde |
+|---|---|---|---|
+| Contador de retentativas | Corrigido | `_refine_attempt` e `_prev_error` passam a ser por thread (`threading.local`). Uma janela não conta mais as falhas de outra, nem recebe o erro dela no prompt. **Alcance:** só janelas sem `context`. No preset RAG todas têm contexto (as 395 do piloto e as do run de dezembro), e `extract_window` chama `get_completion` direto, sem esse contador e sem nova pergunta com o erro: lá uma resposta inválida vai para a passada de retentativa da janela | `openai_utils.py` |
+| Nova pergunta com o erro (pré-existente) | Corrigido | Com `MAX_ATTEMPTS = 1`, `extract_triplets_from_text` devolvia `None` na 1ª falha, sem relançar: o `@retry` nunca repetia a pergunta com o erro no prompt, e a janela falhava. Agora a falha é relançada, a 2ª e a 3ª tentativas levam o erro anterior, e no fim o chamador recebe o erro original (`reraise`). `ontology_linked_extraction` mantém o grafo vazio por ensaio que falha, agora com ERROR no log | `openai_utils.py`, `ontology_linked_extraction.py` |
+| `cabecalho_repetido` | Corrigido | Só vale numa fronteira de chunk, para um título que o chunk traz na `hierarquia` sem transição (`_boundary_headings`). O mesmo texto perdido no meio de um chunk é `texto`. Os 4 documentos do laudo continuam equivalentes com a regra nova | `fidelity.py` |
+| Semente no resume | Corrigido | Impressão digital da semente no snapshot de progresso (snapshot de outra semente é descartado com WARNING) e em `hierarchy_induction.seed.json`, ao lado do checkpoint. No `--resume`, outra semente gera ERROR com o que apagar para refazer. A hierarquia não é recalculada sozinha, porque o `entity_dedup` e o `constraints` foram feitos sobre ela | `hierarchy_induction.py`, `pipeline.py` |
+| Rótulo raiz e filho na semente | Corrigido | Vale a primeira posição, em qualquer ordem; as ocorrências seguintes só acrescentam filhos. Antes, o nó ficava em `pinned_roots` fora do `pool` (`KeyError`) | `hierarchy_induction.py` |
+| Achado lateral do M10 | Corrigido | O `.md` não dá nível aos títulos sem número (todos nível 9), então "Entidades relacionadas:" substituía a entidade na `hierarquia`. Nos anexos da BDGD: grupo (Entidades Geográficas / Não Geográficas) > entidade > subtítulo. Num documento com blocos da BDGD, todo título sem número é entidade (ou entrada do dicionário do Anexo II) e fica no mesmo nível que os outros; "Entidades relacionadas:" fica um nível abaixo do título anterior. A linha curta antes de "Designação da Entidade:" ("Subestação") vira título. Na revisão, a 1ª versão aninhava cada entrada do Anexo II sob a anterior (`TARE > TGRUTEN`); corrigido, com teste. No M10 r00, os breadcrumbs com "Entidades relacionadas" passam de 2 para 23, nenhuma entrada fica sob outra, e M10 r00 e M06 r06 ficam com sequência idêntica. Exige refazer os chunks e o corpus. Resta um título falso no `.md` ("## UCBT; UCMT; UCAT; PIP", lista formatada como título), que é da fonte | `structure.py` |
+| Modelo por etapa | Feito | `llm.stage_models` fixa o modelo de `relation_dedup`, `type_dedup`, `hierarchy_induction`, `entity_dedup`, `constraints`, `extraction` e `grounding_filter`. Chave desconhecida é erro. O pipeline cria um cliente por modelo. O `run_metadata.json` e o `llm_stamp.json` gravam o modelo de cada etapa, e o `--resume` avisa a etapa que mudou, inclusive num run antigo sem `stage_models` (todas as etapas no `model`). A chave de cache do filtro e do estado da extração usa o modelo da etapa | `pipeline.py`, `llm_client.py`, `corpus_extraction.py`, `filter_grounded_triplets.py` |
+| Gold set | Ferramentas e amostras prontas; anotação pendente | `sample_merge_gold.py` sorteia fusões fáceis, fusões difíceis (Jaccard < 0,34) e entidades separadas vizinhas por embedding; `score_merge_gold.py` dá precisão e duplicatas perdidas por estrato, com IC de Wilson e estimativa sobre a população. Amostras em `data/gold/` (fora do git): passagens do corpus vigente para triplas e pares de fusão do run de dez/2026 | `scripts/pt_eval/` |
+| Piloto | Refeito do início | A 1ª tentativa foi parada durante a extração, porque usava os chunks com o aninhamento errado do Anexo II. Ver §6.3 | `configs/pt_aneel_rag_pilot.yaml` |
+
+A suíte passa (460 testes).

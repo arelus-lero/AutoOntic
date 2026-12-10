@@ -566,12 +566,63 @@ def _md_heading_marker(flow: str, start: int, end: int) -> dict:
     return {**base, "level": 9, "short": None}
 
 
+# BDGD annexes (PRODIST M06/M10): every entity is a block "<name>" + "Designação da
+# Entidade: <name> …", followed by "Entidades relacionadas:" and its field table. In the
+# .md these are unnumbered "###" headings (all level 9 above), and some entity names are
+# plain lines, so "Entidades relacionadas:" replaced the entity in ``hierarquia`` and every
+# list got the same breadcrumb (laudo pt_aneel_rag, §6 item 3, achado lateral).
+_BDGD_DESIGNACAO = re.compile(r"Designa[çc][ãa]o da Entidade:\s*")
+_BDGD_GRUPO = re.compile(r"Entidades\s+(?:N[ãa]o\s+)?Geogr[áa]ficas:?$", re.IGNORECASE)
+_BDGD_RELACIONADAS = re.compile(r"Entidades\s+relacionad[ao]s:?$", re.IGNORECASE)
+_BDGD_GROUP_LEVEL, _BDGD_ENTITY_LEVEL, _BDGD_SUB_LEVEL = 7, 8, 9
+
+
+def _bdgd_entity_headings(flow: str, headings: list[dict], table_spans) -> list[dict]:
+    """Nest BDGD annexes as group (7) > entity (8) > "Entidades relacionadas:" (9).
+
+    In a document with BDGD blocks every unnumbered heading is an entity (or a
+    data-dictionary entry, Annex II), so all of them become siblings at level 8;
+    only "Entidades relacionad[ao]s:" stays one level below, under the heading
+    that precedes it, and "Entidades (Não) Geográficas" one level above. A short
+    plain line right before "Designação da Entidade:" that the designation
+    repeats ("Subestação") is an entity name too and becomes a level-8 heading."""
+    if not _BDGD_DESIGNACAO.search(flow) and not any(_BDGD_RELACIONADAS.match(h["text"]) for h in headings):
+        return headings
+    out = [dict(h) for h in headings]
+    by_start = {h["start"]: h for h in out}
+    for m in _BDGD_DESIGNACAO.finditer(flow):
+        if m.start() == 0 or flow[m.start() - 1] != "\n":
+            continue                                   # only at the start of a line
+        prev_end = m.start() - 1
+        prev_start = flow.rfind("\n", 0, prev_end) + 1
+        if prev_start >= prev_end or prev_start in by_start or _in_spans(prev_start, table_spans):
+            continue
+        name = _norm(flow[prev_start:prev_end])
+        if len(name) > 80 or not _norm(flow[m.end():m.end() + len(name) + 1]).startswith(name):
+            continue
+        marker = _md_heading_marker(flow, prev_start, prev_end)
+        if marker["level"] == 9:                       # an unnumbered line, not an item or section
+            out.append(marker)
+            by_start[prev_start] = marker
+    for h in out:
+        if h["level"] != 9:
+            continue                                   # sections, annexes, numbered headings keep theirs
+        if _BDGD_GRUPO.match(h["text"]):
+            h["level"] = _BDGD_GROUP_LEVEL
+        elif _BDGD_RELACIONADAS.match(h["text"]):
+            h["level"] = _BDGD_SUB_LEVEL
+        else:
+            h["level"] = _BDGD_ENTITY_LEVEL
+    return sorted(out, key=lambda h: h["start"])
+
+
 def parse_md_numbered(src: SourceText, tables: list[TableRegion]) -> Parsed:
     flow = src.flow
     family = src.meta.familia
     proret = family == "PRORET"
     table_spans = [(t.start, t.end) for t in tables]
     headings = [_md_heading_marker(flow, a, b) for a, b, _ in src.md_headings if not _in_spans(a, table_spans)]
+    headings = _bdgd_entity_headings(flow, headings, table_spans)
     skip = table_spans + [(h["start"], h["end"]) for h in headings]
     events = [(h["start"], 0, "heading", h) for h in headings]
     for kind, rx in (("item", _MD_ITEM), ("alinea", _MD_ALINEA), ("roman", _MD_ROMAN)):

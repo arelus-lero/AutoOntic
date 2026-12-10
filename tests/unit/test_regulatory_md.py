@@ -274,3 +274,103 @@ def test_context_is_capped_for_huge_enunciados():
     assert parts
     assert all(c.n_tokens <= 512 for c in parts)
     assert all(count_tokens(c.contexto) <= CTX_MAX_TOKENS + 5 for c in parts)
+
+
+# ─────────────── BDGD annexes (laudo pt_aneel_rag, §6 item 3, achado lateral) ───────────────
+
+BDGD_MD = """---
+doc_id: PRODIST_M10_r00_2016-07-18
+norma: PRODIST
+modulo: '10'
+revisao: '0'
+data: '2016-07-18'
+instrumento_aprovacao: Resolução Normativa nº 724/2016
+arquivo_original: prodist/M10/PRODIST_M10_r00_2016-07-18.md
+---
+## SEÇÃO 10.1 - BASE DE DADOS GEOGRÁFICA DA DISTRIBUIDORA
+
+## 1 OBJETIVO
+
+- 1.1 Estabelecer a estrutura da base de dados geográfica da distribuidora.
+
+## ANEXO I - ESTRUTURA DA BASE DE DADOS GEOGRÁFICA DA DISTRIBUIDORA - BDGD
+
+### Entidades Geográficas
+
+As entidades geográficas representam o conjunto de informações que terão representação geográfica no SIG-R.
+
+Subestação
+
+Designação da Entidade: Subestação Designação da Modelagem: SUB Tipo: Polígono
+
+Entidades relacionadas:
+
+UCBT; UCMT; UCAT
+
+### Ponto Notável
+
+Designação da Entidade: Ponto Notável
+
+### Entidades relacionadas:
+
+SSDBT; SSDMT
+
+### Unidade Transformadora de Distribuição
+
+Designação da Entidade: Unidade Transformadora de Distribuição
+
+### Entidades relacionadas:
+
+UCBT; RAMLIG
+
+### Indicadores Gerenciais
+
+Os indicadores gerenciais consolidam informações por conjunto elétrico.
+
+## ANEXO II - DICIONÁRIO DE DADOS ANEEL DO SIG-R - DDA
+
+### Tipo da Referência da Área de Localização (TARE)
+
+### Entidades relacionadas:
+
+UCBT; UCMT; PIP
+
+### Tipo de Grupo de Tensão (TGRUTEN)
+
+### Entidades relacionadas:
+
+UGBT; UGMT
+
+### Tipo de Grupo Tarifário (TGRUTAR)
+
+O grupo tarifário classifica as unidades consumidoras por nível de tensão.
+
+### Tipo de Estrutura (TESTR)
+
+A estrutura identifica o suporte físico da rede de distribuição.
+"""
+
+
+def test_bdgd_entity_name_enters_hierarquia():
+    from scripts.regulatory_chunking.fidelity import check
+
+    _, parsed, chunks = _run("m10.md", BDGD_MD)
+    related = {tuple(c.hierarquia) for c in chunks if "UCBT; RAMLIG" in c.texto or "SSDBT; SSDMT" in c.texto
+               or "UCBT; UCMT; PIP" in c.texto or "UGBT; UGMT" in c.texto}
+    assert len(related) == 4, related   # one breadcrumb per entity, not one shared "Entidades relacionadas:"
+    assert any(h[-2:] == ("Ponto Notável", "Entidades relacionadas:") for h in related)
+    assert any(h[-2:] == ("Tipo de Grupo de Tensão (TGRUTEN)", "Entidades relacionadas:") for h in related)
+    ponto = next(h for h in related if "Ponto Notável" in h)
+    assert "Entidades Geográficas" in ponto
+    # the plain-line entity name "Subestação" becomes a heading too
+    sub = next(c for c in chunks if "UCBT; UCMT; UCAT" in c.texto)
+    assert "Subestação" in sub.hierarquia
+    # entries without "Entidades relacionadas:" are siblings, not children of the previous entry
+    by_text = {c.texto: tuple(c.hierarquia) for c in chunks}
+    tgrutar = next(h for t, h in by_text.items() if "grupo tarifário classifica" in t)
+    testr = next(h for t, h in by_text.items() if "estrutura identifica" in t)
+    indicadores = next(h for t, h in by_text.items() if "indicadores gerenciais consolidam" in t)
+    assert tgrutar[-1] == "Tipo de Grupo Tarifário (TGRUTAR)" and "Tipo de Grupo de Tensão (TGRUTEN)" not in tgrutar
+    assert testr[-1] == "Tipo de Estrutura (TESTR)" and "Tipo de Grupo Tarifário (TGRUTAR)" not in testr
+    assert indicadores[-1] == "Indicadores Gerenciais" and "Unidade Transformadora de Distribuição" not in indicadores
+    assert check(parsed, chunks)["sequencia_identica"]

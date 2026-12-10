@@ -22,7 +22,7 @@ import re
 import threading
 import unicodedata
 from pathlib import Path
-from typing import Dict, List, Union, Optional
+from typing import Callable, Dict, List, Union, Optional
 import time
 import tenacity
 import httpx
@@ -120,10 +120,32 @@ def cluster_group_errors(groups: list | None, members: list[str]) -> list[str]:
     return errors
 
 
-# Retries skip the usage limit: it is waited out at the shared gate
-# (utils/usage_gate.py), and quick retries only burn the window.
+class OutputTruncatedError(RuntimeError):
+    """The answer hit the output-token limit. Asking again with the same input
+    truncates again, so it is never retried or format-repaired; shrink the
+    window (extraction.max_chars / table_max_chars) instead."""
+
+
+def _looks_truncated(raw) -> bool:
+    """An answer that opens a JSON value and breaks off at its very end."""
+    if not isinstance(raw, str):
+        return False
+    text = raw.strip()
+    if not text.startswith(("{", "[")):
+        return False
+    try:
+        json.loads(text)
+    except json.JSONDecodeError as error:
+        return error.pos >= len(text) - 5
+    return False
+
+
+# Retries skip the usage limit (waited out at the shared gate,
+# utils/usage_gate.py: quick retries only burn the window) and a truncated
+# answer (the same input truncates again).
+_NO_RETRY = (UsageLimitError, OutputTruncatedError)
 _RETRY = dict(
-    retry=retry_if_not_exception_type(UsageLimitError),
+    retry=retry_if_not_exception_type(_NO_RETRY),
     wait=wait_random_exponential(multiplier=1, max=60),
     before_sleep=before_sleep_log(logger, logging.WARNING),
     stop=stop_after_attempt(5),
@@ -133,9 +155,20 @@ PROMPT_FOLDER = Path(__file__).parent / "prompts"
 
 DEFAULT_SYSTEM_PROMPT_PATHS = {
     "triplet_extraction": "prompt_1_with_types_and_qualifiers.txt",
+    # Appended to triplet_extraction when a window has a read-only "Context"
+    # (overlap tail or structural breadcrumb + ancestors' enunciados).
+    "triplet_extraction_context": "context_rules.txt",
+    # Appended when the window body carries [[Dn]] device markers (per-device provenance).
+    "triplet_extraction_dispositivo": "dispositivo_rules.txt",
+    # Appended when the Context lists the chunker's resolved remissões (§4.2 step 2).
+    "triplet_extraction_remissoes": "remissoes_rules.txt",
+    # extraction.mode: normativo (§4.2 step 3) replaces triplet_extraction with this prompt.
+    "triplet_extraction_normativo": "prompt_normativo.txt",
     "cluster_entity_types": "cluster_entity_types.txt",
     "cluster_entity_names": "cluster_entity_names.txt",
     "cluster_relations": "cluster_relations.txt",
+    # canonicalization.definitions (§4.2 step 5): one definition per relation form, embedded with it.
+    "relation_definition": "relation_definition.txt",
     "hierarchy_parent_check": "hierarchy_parent_check.txt",
     "hierarchy_child_check": "hierarchy_child_check.txt",
     "hierarchy_regroup": "hierarchy_regroup.txt",
@@ -167,6 +200,30 @@ def resolve_system_prompt_paths_for_language(language: str) -> Dict[str, str]:
                 key, language, localized,
             )
     return paths
+
+
+# Anthropic prompt-cache pricing relative to the base input price: reads cost
+# 0.1x, 5-minute writes 1.25x and 1-hour writes 2x.
+CACHE_READ_FACTOR = 0.1
+CACHE_WRITE_5M_FACTOR = 1.25
+CACHE_WRITE_1H_FACTOR = 2.0
+
+
+def _billable_input(uncached: int, cache_read: int = 0, cache_write_5m: int = 0, cache_write_1h: int = 0) -> float:
+    """Input tokens weighted by cache pricing, in base-input-price units."""
+    return (uncached + CACHE_READ_FACTOR * cache_read
+            + CACHE_WRITE_5M_FACTOR * cache_write_5m + CACHE_WRITE_1H_FACTOR * cache_write_1h)
+
+
+def _split_cache_writes(total_write: int, detail) -> tuple[int, int]:
+    """(5-minute, 1-hour) cache writes; without a breakdown all count as 5-minute."""
+    one_hour = 0
+    if isinstance(detail, dict):
+        one_hour = int(detail.get("ephemeral_1h_input_tokens") or 0)
+    elif detail is not None:
+        one_hour = int(getattr(detail, "ephemeral_1h_input_tokens", 0) or 0)
+    one_hour = min(one_hour, total_write)
+    return total_write - one_hour, one_hour
 
 
 def _fold_label(text: str) -> str:
@@ -301,8 +358,10 @@ class LLMTripletExtractor:
         self.cluster_reasks_fixed = 0
         self.cluster_reask_tokens = 0
         self.save_messages = save_messages
-        self._refine_attempt = 0
-        self._prev_error = None  # store previous exception
+        # Format-repair attempt counter and last error, per thread: corpus
+        # extraction workers share one extractor, and a shared counter made
+        # one window's failures count against another's attempts.
+        self._refine_state = threading.local()
         self.MAX_ATTEMPTS = max_attempts
 
         # Set pricing
@@ -319,7 +378,7 @@ class LLMTripletExtractor:
             if first:
                 logger.info(f"Model: {model}. Input price: {self.input_price}. Output price: {self.output_price}.")
 
-    def _anthropic_completion(self, messages: list) -> tuple[str, int, int]:
+    def _anthropic_completion(self, messages: list) -> tuple[str, int, int, float]:
         """One Messages API call. Current Claude models reject `temperature`
         and think adaptively on their own; depth is set by `effort`. Refusals
         are retried server-side on a fallback model before surfacing here."""
@@ -339,10 +398,20 @@ class LLMTripletExtractor:
         response = self.client.beta.messages.create(**kwargs)
         if response.stop_reason == "refusal":
             raise RuntimeError(f"Claude refused the request (model {self.model})")
+        if response.stop_reason == "max_tokens":
+            raise OutputTruncatedError(
+                f"output truncated at max_tokens={self.ANTHROPIC_MAX_TOKENS} (model {self.model}); "
+                "use smaller windows (extraction.max_chars / table_max_chars)")
         content = "".join(block.text for block in response.content if block.type == "text").strip()
-        return content, response.usage.input_tokens, response.usage.output_tokens
+        usage = response.usage
+        read = int(getattr(usage, "cache_read_input_tokens", 0) or 0)
+        write = int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
+        write_5m, write_1h = _split_cache_writes(write, getattr(usage, "cache_creation", None))
+        tokens_in = usage.input_tokens + read + write
+        return (content, tokens_in, usage.output_tokens,
+                _billable_input(usage.input_tokens, read, write_5m, write_1h))
 
-    def _claude_cli_completion(self, messages: list) -> tuple[str, int, int]:
+    def _claude_cli_completion(self, messages: list) -> tuple[str, int, int, float]:
         """One `claude -p` call: no tools, no session persistence, prompt on stdin."""
         system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
         prompt = "\n\n".join(m["content"] for m in messages if m["role"] != "system")
@@ -353,6 +422,8 @@ class LLMTripletExtractor:
                # connect can block ~30 s) and input tokens to every call.
                "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
                "--setting-sources", ""]
+        if getattr(self, "effort", None):
+            cmd += ["--effort", self.effort]
         if system:
             cmd += ["--system-prompt", system]
         # Drop the parent Claude Code session markers so a nested call runs standalone.
@@ -371,10 +442,17 @@ class LLMTripletExtractor:
             if is_usage_limit_message(detail) or is_usage_limit_message(proc.stderr or ""):
                 raise UsageLimitError(f"claude CLI usage limit: {detail}")
             raise RuntimeError(f"claude CLI error: {detail}")
+        if data.get("stop_reason") == "max_tokens":  # read defensively: not every CLI version reports it
+            raise OutputTruncatedError(
+                f"claude CLI output truncated at max_tokens (model {self.model}); "
+                "use smaller windows (extraction.max_chars / table_max_chars)")
         usage = data.get("usage") or {}
-        tokens_in = (usage.get("input_tokens", 0) + usage.get("cache_creation_input_tokens", 0)
-                     + usage.get("cache_read_input_tokens", 0))
-        return (data.get("result") or "").strip(), tokens_in, usage.get("output_tokens", 0)
+        uncached = usage.get("input_tokens", 0) or 0
+        read = usage.get("cache_read_input_tokens", 0) or 0
+        write = usage.get("cache_creation_input_tokens", 0) or 0
+        write_5m, write_1h = _split_cache_writes(write, usage.get("cache_creation"))
+        return ((data.get("result") or "").strip(), uncached + write + read, usage.get("output_tokens", 0),
+                _billable_input(uncached, read, write_5m, write_1h))
 
     def extract_json(self, text: str) -> Union[dict, list, str]:
         """Extract JSON from text, handling both code blocks and inline JSON."""
@@ -418,7 +496,7 @@ class LLMTripletExtractor:
         account limit has reset."""
         self._claude_cli_completion([{"role": "user", "content": "Responda só: ok"}])
 
-    def _call_provider(self, messages: list) -> tuple[str, int, int]:
+    def _call_provider(self, messages: list) -> tuple[str, int, int, float]:
         """One provider call behind the shared usage gate: wait while the
         limit is being waited out, and on a limit error hand over to the gate
         (which probes until it resets) and then repeat the call."""
@@ -435,7 +513,8 @@ class LLMTripletExtractor:
                         model=self.model, messages=messages, temperature=0
                     )
                     result = (response.choices[0].message.content.strip(),
-                              response.usage.prompt_tokens, response.usage.completion_tokens)
+                              response.usage.prompt_tokens, response.usage.completion_tokens,
+                              float(response.usage.prompt_tokens))
             except UsageLimitError as error:
                 USAGE_GATE.on_limit(self._usage_probe, error)
                 continue
@@ -463,14 +542,17 @@ class LLMTripletExtractor:
             self.messages.extend(messages)
             messages = self.messages
 
-        content, prompt_tokens, completion_tokens = self._call_provider(messages)
+        content, prompt_tokens, completion_tokens, billable_in = self._call_provider(messages)
         last = getattr(self, "_last_call", None)
         if last is not None:
             last.tokens = prompt_tokens + completion_tokens
+            # Per-window totals (all attempts of one window); reset by reset_error_state().
+            last.window_in = getattr(last, "window_in", 0) + prompt_tokens
+            last.window_out = getattr(last, "window_out", 0) + completion_tokens
         with self._token_lock:
             self.completion_tokens_num += completion_tokens
             self.prompt_tokens_num += prompt_tokens
-            self.current_cost += completion_tokens * self.output_price + prompt_tokens * self.input_price
+            self.current_cost += completion_tokens * self.output_price + billable_in * self.input_price
 
         logger.debug("Output content: %s\n%s", str(content), "-" * 100)
         output = self.extract_json(content) if transform_to_json else content
@@ -483,13 +565,25 @@ class LLMTripletExtractor:
     # Outer attempts re-ask with the previous error in the prompt (format
     # repair); transport errors are already retried inside get_completion.
     @retry(
-        retry=retry_if_not_exception_type(UsageLimitError),
+        retry=retry_if_not_exception_type(_NO_RETRY),
         wait=wait_random_exponential(multiplier=1, max=60),
         before_sleep=before_sleep_log(logger, logging.WARNING),
         stop=stop_after_attempt(3),
+        reraise=True,  # the caller sees the last real error, not a RetryError
     )
-    def extract_triplets_from_text(self, text: str) -> dict:
-        """Extract knowledge graph triplets from text."""
+    def extract_triplets_from_text(self, text: str, context: Optional[str] = None,
+                                   validate: Optional[Callable] = None,
+                                   extra_rules: Optional[str] = None) -> dict:
+        """Extract knowledge graph triplets from text.
+
+        context: read-only text shown next to ``text`` (an overlap tail or a
+        structural breadcrumb); the ``triplet_extraction_context`` rules are
+        appended to the system prompt and both go in a JSON user message.
+        validate: called on the parsed answer; an exception it raises is
+        repaired like any other failure (re-asked with the error). With
+        validate, an answer cut off mid-JSON raises OutputTruncatedError at
+        once: re-asking the same input would truncate again.
+        """
 
         self._refine_attempt += 1
         attempt = self._refine_attempt
@@ -499,23 +593,40 @@ class LLMTripletExtractor:
             attempt,
         )
         system_prompt = self.prompts["triplet_extraction"]
+        if context:
+            # Source text stays in the user message, never in the instructions;
+            # JSON quoting keeps a source heading from changing sections.
+            system_prompt += "\n" + self.prompts["triplet_extraction_context"]
+            user_prompt = json.dumps({"Context": context, "Text": text},
+                                     ensure_ascii=False, sort_keys=True, allow_nan=False)
+        else:
+            user_prompt = f'Text: "{text}"'
+        if extra_rules:
+            system_prompt += "\n" + extra_rules
         if attempt > 1:
             prev_error = self._prev_error
             system_prompt += f"\n(Previous attempt #{attempt-1} failed with error: {prev_error}. Please adjust your answer!)"
             logger.debug("System prompt: %s", system_prompt)
 
         try:
-            return self.get_completion(
-                system_prompt=system_prompt, user_prompt=f'Text: "{text}"'
-            )
-        except UsageLimitError:
-            raise  # never turn an exhausted usage limit into an empty answer
+            result = self.get_completion(system_prompt=system_prompt, user_prompt=user_prompt)
+            if validate is not None:
+                if _looks_truncated(result):  # extract_json hands back the raw text it could not parse
+                    raise OutputTruncatedError(
+                        f"answer cut off mid-JSON after {len(result)} chars; "
+                        "use smaller windows (extraction.max_chars / table_max_chars)")
+                validate(result)
+            return result
+        except _NO_RETRY:
+            raise  # a usage limit is never an empty answer; a truncation is not repairable
         except Exception as e:
             self._prev_error = e
-            # if json from output is broken after 3 attempts  - raise an exception
+            # Always re-raise: the @retry above repeats the call with this
+            # error in the system prompt (format repair) and gives up after 3
+            # attempts. Returning None here (the old behaviour while attempt <=
+            # MAX_ATTEMPTS) skipped the repair and failed the window instead.
             logger.warning("extract_triplets_from_text attempt %d failed: %s", attempt, e)
-            if attempt > self.MAX_ATTEMPTS:
-                raise e
+            raise
         
     def verify_cluster_with_llm(
         self, members: list[str], surface_form_type='entity_type',
@@ -1142,6 +1253,45 @@ class LLMTripletExtractor:
         """Reset the messages"""
         self.messages = []
 
+    def _refine_local(self) -> threading.local:
+        # Created lazily too: tests build extractors with __new__.
+        state = self.__dict__.get("_refine_state")
+        if state is None:
+            state = self.__dict__.setdefault("_refine_state", threading.local())
+        return state
+
+    @property
+    def _refine_attempt(self) -> int:
+        return getattr(self._refine_local(), "attempt", 0)
+
+    @_refine_attempt.setter
+    def _refine_attempt(self, value: int) -> None:
+        self._refine_local().attempt = value
+
+    @property
+    def _prev_error(self):
+        return getattr(self._refine_local(), "error", None)
+
+    @_prev_error.setter
+    def _prev_error(self, value) -> None:
+        self._refine_local().error = value
+
     def reset_error_state(self):
+        """Reset this thread's format-repair state and per-window token
+        totals (other workers keep theirs); call it before each window."""
         self._prev_error = None
         self._refine_attempt = 0
+        last = self._last_call_local()
+        last.window_in = last.window_out = 0
+
+    def window_usage(self) -> tuple[int, int]:
+        """(prompt, completion) tokens of this thread's calls since reset_error_state()."""
+        last = self._last_call_local()
+        return getattr(last, "window_in", 0), getattr(last, "window_out", 0)
+
+    def _last_call_local(self) -> threading.local:
+        # Created lazily too: tests build extractors with __new__.
+        last = self.__dict__.get("_last_call")
+        if last is None:
+            last = self.__dict__.setdefault("_last_call", threading.local())
+        return last

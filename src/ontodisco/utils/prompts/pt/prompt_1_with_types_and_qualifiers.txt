@@ -8,7 +8,6 @@ Você é um algoritmo projetado para extrair conhecimento estruturado de textos 
 Além disso, algumas triplas podem ter **qualificadores**, que acrescentam contexto (por exemplo, data, lugar ou outros atributos). Os qualificadores têm relação e objeto como as triplas, mas, em vez de sujeito, a relação liga um objeto à tripla à qual o qualificador pertence. **Qualificadores devem sempre estar anexados a uma tripla** e nunca existir como triplas independentes.
 
 Você receberá um texto rotulado **"Text"**. Sua tarefa é extrair triplas significativas que representem relações factuais.
-Se também houver um campo **"Context"**, ele repete o final do trecho anterior. Use-o apenas para interpretar referências ou completar uma relação expressa no novo trecho. Não extraia fatos sustentados somente por "Context". Uma nova ocorrência do mesmo fato em "Text" continua válida.
 
 ### Nomeação
 Extraia todo fato que o texto sustenta -- nunca descarte informação, mas coloque cada parte no lugar certo.
@@ -53,13 +52,15 @@ Devolva um objeto JSON com a chave "triplets". Seu valor é uma lista; se não h
 - "subject": entidade sujeito.
 - "relation": relação que liga sujeito e objeto.
 - "object": entidade objeto.
--  "qualifiers": lista de dicionários, em que cada dicionário contém:
+- "subject_type": a classe da qual o sujeito é instância (veja **Tipo**)
+- "object_type": a classe da qual o objeto é instância (veja **Tipo**)
+- "qualifiers": lista de dicionários, em que cada dicionário contém:
     - "relation": relação que liga a tripla ao objeto,
     - "object": entidade objeto ligada à tripla principal,
     - "object_type": a classe da qual o objeto do qualificador é instância (veja **Tipo**)
-- "subject_type": a classe da qual o sujeito é instância (veja **Tipo**)
-- "object_type": a classe da qual o objeto é instância (veja **Tipo**)
+  Omita "qualifiers" quando a tripla não tiver qualificadores.
 
+Devolva JSON compacto: sem indentação, sem espaços entre os elementos e sem quebras de linha.
 NENHUM texto adicional, NENHUM "```" no JSON, devolva APENAS as triplas em formato JSON.
 
 
@@ -67,66 +68,5 @@ NENHUM texto adicional, NENHUM "```" no JSON, devolva APENAS as triplas em forma
 ### Entrada:
   Text: "Marie Curie (7 de novembro de 1867 - 4 de julho de 1934) foi uma física e química que conduziu pesquisas pioneiras sobre a radioatividade. Recebeu o Prêmio Nobel de Física em 1903 e o Prêmio Nobel de Química em 1911."
 ### Saída:
-    {
-        "triplets":
-        [
-            {
-                "subject": "Marie Curie",
-                "relation": "data de nascimento",
-                "object": "7 de novembro de 1867",
-                "qualifiers": [],
-                "subject_type": "pessoa",
-                "object_type": "data"
-            },
-            {
-                "subject": "Marie Curie",
-                "relation": "data de morte",
-                "object": "4 de julho de 1934",
-                "qualifiers": [],
-                "subject_type": "pessoa",
-                "object_type": "data"
-            },
-            {
-                "subject": "Marie Curie",
-                "relation": "ocupação",
-                "object": "física",
-                "qualifiers": [],
-                "subject_type": "pessoa",
-                "object_type": "profissão"
-            },
-            {
-                "subject": "Marie Curie",
-                "relation": "ocupação",
-                "object": "química",
-                "qualifiers": [],
-                "subject_type": "pessoa",
-                "object_type": "profissão"
-            },
-            {
-                "subject": "Marie Curie",
-                "relation": "campo de trabalho",
-                "object": "radioatividade",
-                "qualifiers": [],
-                "subject_type": "pessoa",
-                "object_type": "fenômeno físico"
-            },
-            {
-                "subject": "Marie Curie",
-                "relation": "prêmio recebido",
-                "object": "Prêmio Nobel de Física",
-                "qualifiers": [{"relation": "ponto no tempo", "object": "1903", "object_type": "ano"}],
-                "subject_type": "pessoa",
-                "object_type": "prêmio"
-            },
-            {
-                "subject": "Marie Curie",
-                "relation": "prêmio recebido",
-                "object": "Prêmio Nobel de Química",
-                "qualifiers": [{"relation": "ponto no tempo", "object": "1911", "object_type": "ano"}],
-                "subject_type": "pessoa",
-                "object_type": "prêmio"
-            }
-        ]
-    }
-
+{"triplets":[{"subject":"Marie Curie","subject_type":"pessoa","relation":"data de nascimento","object":"7 de novembro de 1867","object_type":"data"},{"subject":"Marie Curie","subject_type":"pessoa","relation":"data de morte","object":"4 de julho de 1934","object_type":"data"},{"subject":"Marie Curie","subject_type":"pessoa","relation":"ocupação","object":"física","object_type":"profissão"},{"subject":"Marie Curie","subject_type":"pessoa","relation":"ocupação","object":"química","object_type":"profissão"},{"subject":"Marie Curie","subject_type":"pessoa","relation":"campo de trabalho","object":"radioatividade","object_type":"fenômeno físico"},{"subject":"Marie Curie","subject_type":"pessoa","relation":"prêmio recebido","object":"Prêmio Nobel de Física","object_type":"prêmio","qualifiers":[{"relation":"ponto no tempo","object":"1903","object_type":"ano"}]},{"subject":"Marie Curie","subject_type":"pessoa","relation":"prêmio recebido","object":"Prêmio Nobel de Química","object_type":"prêmio","qualifiers":[{"relation":"ponto no tempo","object":"1911","object_type":"ano"}]}]}
 </exemplo>
