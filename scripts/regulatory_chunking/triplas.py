@@ -5,7 +5,7 @@ Read-only audit tool: it never writes to the triples, the corpus or the chunks.
     python -m scripts.regulatory_chunking.triplas \
         --triplas data/pt_aneel_triplets.jsonl --corpus data/pt_aneel_docs.json \
         --chunks audit/chunks_depois.jsonl --out audit/impacto_triplas.json \
-        --anotadas audit/triplas_anotadas.jsonl [--rotulos audit/triplas_rotulos.jsonl] \
+        --anotadas output/audit/triplas_anotadas.jsonl [--rotulos resources/gold/triplas_rotulos.jsonl] \
         [--amostra <file to label>]
 
 Method (see audit/RELATORIO_CHUNKING.md, "Impacto nas triplas"):
@@ -718,8 +718,8 @@ def main(argv=None) -> int:
     ap.add_argument("--corpus", type=Path, default=Path("data/pt_aneel_docs.json"))
     ap.add_argument("--chunks", type=Path, default=Path("audit/chunks_depois.jsonl"))
     ap.add_argument("--out", type=Path, default=Path("audit/impacto_triplas.json"))
-    ap.add_argument("--anotadas", type=Path, default=Path("audit/triplas_anotadas.jsonl"))
-    ap.add_argument("--rotulos", type=Path, default=Path("audit/triplas_rotulos.jsonl"))
+    ap.add_argument("--anotadas", type=Path, default=Path("output/audit/triplas_anotadas.jsonl"))
+    ap.add_argument("--rotulos", type=Path, default=Path("resources/gold/triplas_rotulos.jsonl"))
     ap.add_argument("--amostra", type=Path, help="write the items to label (exhaustive or stratified sample)")
     args = ap.parse_args(argv)
     triples = _load_jsonl(args.triplas)

@@ -24,7 +24,7 @@ bate com o repositório.
 
 - `scripts/regulatory_chunking/gatilhos.py`: detector de gatilhos normativos, cobertura por qualificador e
   atribuição de uma tripla a um dispositivo (reusado nas fases 1 e 7).
-- `scripts/pt_eval/baseline_metrics.py` → `output/eval/baseline_v0.json`, com as seções `piloto`, `run_completo`
+- `scripts/pt_eval/baseline_metrics.py` → `resources/baselines/baseline_v0.json`, com as seções `piloto`, `run_completo`
   (com checkpoints) e `janelas_dev_legacy`.
 - `tests/regression/test_casos_relatorio.py`: casos C1–C14 e N1–N4 sobre fixtures reais
   (`tests/fixtures/regressao/`, geradas por `scripts/pt_eval/build_regression_fixtures.py`).
@@ -325,7 +325,7 @@ não pioram) é o que decide se isso é aceitável. Sem gold, não dá para sabe
 - **`configs/seeds/aneel_rag_pt_v2.yaml`** estende `aneel_rag_pt.yaml` sem alterá-la. Acrescenta a classe "Campo
   de dicionário de dados" (sob Informação, separada de Obrigação) e quatro âncoras: distribuidora, CCEE, ANEEL
   e ONS. Todos os aliases foram conferidos no `entity_dedup` do run completo; a contagem fica em
-  `output/eval/fase6.json`. O único com 0 ocorrências é "distribuidoras", e é inofensivo.
+  `resources/baselines/fase6.json`. O único com 0 ocorrências é "distribuidoras", e é inofensivo.
 - `scripts/pt_eval/fase6_restricoes.py` reproduz as medidas e grava `grupos_entidades_v2.json`.
 
 **[Decisão] Âncora por nome + filtro de tipo, não por embedding.** O homônimo é o problema: "Distribuidora
@@ -366,8 +366,8 @@ hierarquia.
 - `scripts/filter_grounded_triplets.py --chunks <chunks.jsonl>` aplica a marca nas triplas mantidas e grava
   `fila_reextracao.jsonl`. Sem `--chunks`, a saída é a mesma de antes. Essa integração só foi exercida no nível de
   função: a CLI chama um juiz LLM, que não rodei nesta fase.
-- `scripts/pt_eval/fase7_qualificador_faltante.py` gera `output/eval/fase7.json` e
-  `output/eval/fila_reextracao_piloto.jsonl`.
+- `scripts/pt_eval/fase7_qualificador_faltante.py` gera `resources/baselines/fase7.json` e
+  `resources/baselines/fila_reextracao_piloto.jsonl`.
 
 **Verificação no piloto legacy (23.908 triplas, US$ 0):**
 - 2.193 triplas normativas, 458 marcadas: prazo 199, condição 197, exceção 137.
@@ -388,7 +388,7 @@ hierarquia.
 - `scripts/pt_eval/amostra_dispositivos.py`: amostra estratificada de dispositivos, com semente 20261209, tirada da
   última Expressão de cada Obra (55 Obras vigentes). Os estratos e tamanhos são os do relatório: REN texto 200, com
   100 dispositivos com pista ("desde que", "exceto", prazo, "nova redação"); PRODIST texto 130 e tabela 70; PRORET
-  texto 130 e tabela 70. O script grava o modelo de anotação (`output/eval/gold_dispositivos_template.jsonl`, um
+  texto 130 e tabela 70. O script grava o modelo de anotação (`resources/baselines/gold_dispositivos_template.jsonl`, um
   dispositivo por linha, com `fatos: []` para preencher) e o manifesto.
 - `scripts/pt_eval/bootstrap_pareado.py`: placar por dispositivo e bootstrap pareado estratificado, com 10.000
   reamostras. Aplica os critérios de `configs/eval/criterio_ganho_v1.yaml`, que não foram editados.
@@ -555,7 +555,7 @@ Estado após a Fase 8: 26 passam e 3 estão em `xfail` (pendentes de decisão hu
 - Fonte da vigência: `status_vigencia` é "vigente" em todos os 153 documentos, inclusive revisões substituídas (Fase 3).
 - C3 e C4 (Fase 4): decidir se a saída do modo normativo está certa e o predicado pré-registrado é estreito demais,
   ou o contrário. Se o predicado mudar, a mudança deve ser versionada como um novo pré-registro, não como edição.
-- Fase 7: anotar a amostra de 30 marcas `qualificador_faltante` (`output/eval/fase7.json`) para medir a precisão
+- Fase 7: anotar a amostra de 30 marcas `qualificador_faltante` (`resources/baselines/fase7.json`) para medir a precisão
   do regex antes de usar a fila para reextração paga.
 - Fase 6: revisar as triplas `ontology_misaligned` como fila de lacunas da hierarquia (ex.: "código SISBASE" fora
   de "Elemento de dado").
