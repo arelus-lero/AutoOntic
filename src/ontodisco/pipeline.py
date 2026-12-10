@@ -158,6 +158,18 @@ class ExtractionConfig:
     # a smaller budget, since tables yield the densest output. None or <= 0: no
     # separate limit (table windows use max_chars like the others).
     table_max_chars: Optional[int] = None
+    # "legacy": prompt_1_with_types_and_qualifiers (current behaviour);
+    # "normativo": prompt_normativo with tipo_enunciado and a closed qualifier vocabulary
+    # (docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.2 step 3).
+    mode: str = "legacy"
+
+
+@dataclass
+class ProvenanceConfig:
+    """Per-device provenance (§4.2 step 1). Off by default: the legacy corpus and
+    output are unchanged. On, to_corpus marks each chunk with [[Dn]] and every triple
+    gets ``dispositivo`` (chunk_id), ``dispositivo_origem`` and chunk offsets."""
+    per_dispositivo: bool = False
 
 
 @dataclass
@@ -218,6 +230,7 @@ class PipelineConfig:
     llm: LLMConfig = field(default_factory=LLMConfig)
     embedding: EmbeddingConfig = field(default_factory=EmbeddingConfig)
     extraction: ExtractionConfig = field(default_factory=ExtractionConfig)
+    provenance: ProvenanceConfig = field(default_factory=ProvenanceConfig)
     type_canonicalization: TypeCanonicalizationConfig = field(default_factory=TypeCanonicalizationConfig)
     relation_canonicalization: RelationCanonicalizationConfig = field(default_factory=RelationCanonicalizationConfig)
     hierarchy: HierarchyConfig = field(default_factory=HierarchyConfig)
@@ -248,6 +261,7 @@ def load_config(path: str | Path) -> PipelineConfig:
         llm=_from_dict(LLMConfig, raw.get("llm", {})),
         embedding=_from_dict(EmbeddingConfig, raw.get("embedding", {})),
         extraction=_from_dict(ExtractionConfig, raw.get("extraction", {})),
+        provenance=_from_dict(ProvenanceConfig, raw.get("provenance", {})),
         type_canonicalization=_from_dict(TypeCanonicalizationConfig, raw.get("type_canonicalization", {})),
         relation_canonicalization=_from_dict(RelationCanonicalizationConfig, raw.get("relation_canonicalization", {})),
         hierarchy=_from_dict(HierarchyConfig, raw.get("hierarchy", {})),

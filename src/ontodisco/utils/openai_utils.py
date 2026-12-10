@@ -158,6 +158,8 @@ DEFAULT_SYSTEM_PROMPT_PATHS = {
     # Appended to triplet_extraction when a window has a read-only "Context"
     # (overlap tail or structural breadcrumb + ancestors' enunciados).
     "triplet_extraction_context": "context_rules.txt",
+    # Appended when the window body carries [[Dn]] device markers (per-device provenance).
+    "triplet_extraction_dispositivo": "dispositivo_rules.txt",
     "cluster_entity_types": "cluster_entity_types.txt",
     "cluster_entity_names": "cluster_entity_names.txt",
     "cluster_relations": "cluster_relations.txt",
@@ -564,7 +566,8 @@ class LLMTripletExtractor:
         reraise=True,  # the caller sees the last real error, not a RetryError
     )
     def extract_triplets_from_text(self, text: str, context: Optional[str] = None,
-                                   validate: Optional[Callable] = None) -> dict:
+                                   validate: Optional[Callable] = None,
+                                   extra_rules: Optional[str] = None) -> dict:
         """Extract knowledge graph triplets from text.
 
         context: read-only text shown next to ``text`` (an overlap tail or a
@@ -592,6 +595,8 @@ class LLMTripletExtractor:
                                      ensure_ascii=False, sort_keys=True, allow_nan=False)
         else:
             user_prompt = f'Text: "{text}"'
+        if extra_rules:
+            system_prompt += "\n" + extra_rules
         if attempt > 1:
             prev_error = self._prev_error
             system_prompt += f"\n(Previous attempt #{attempt-1} failed with error: {prev_error}. Please adjust your answer!)"

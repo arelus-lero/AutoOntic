@@ -23,12 +23,15 @@ from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from src.ontodisco.provenance import MARKER_RE, atribuir_dispositivos, marked_chunks
 from src.ontodisco.text_chunk import TextChunk, iter_chunks
 from src.ontodisco.utils.usage_gate import UsageLimitError
 
 logger = logging.getLogger(__name__)
 _FIELDS = ("subject", "subject_type", "relation", "object", "object_type")
 _QUALIFIER_FIELDS = ("relation", "object", "object_type")
+# window meta used to resolve devices; never exported as source_* fields
+_PROVENANCE_META = ("dispositivo_marcadores", "dispositivo_spans")
 
 
 class _ClientSetupError(RuntimeError):
@@ -120,6 +123,8 @@ def parse_response(result) -> list[dict]:
             raise ValueError("qualifiers must be a list when supplied")
         for qualifier in qualifiers:
             _require_fields(qualifier, _QUALIFIER_FIELDS)
+        if "dispositivo" in row and row["dispositivo"] is not None and not isinstance(row["dispositivo"], str):
+            raise ValueError("'dispositivo' must be a string (a [[Dn]] marker label) when supplied")
     for row in rows:
         # The prompt may omit empty qualifiers to save output tokens;
         # every consumer downstream reads row["qualifiers"].
@@ -130,10 +135,15 @@ def parse_response(result) -> list[dict]:
 def extract_window(extractor, chunk: TextChunk):
     """One window through the extractor's format-repair loop: a malformed
     answer is re-asked with the parse error instead of failing the window.
-    The "Context" rules come from the language's ``context_rules.txt``."""
+    The "Context" rules come from the language's ``context_rules.txt``; a body with
+    ``[[Dn]]`` device markers (per-device provenance) adds ``dispositivo_rules.txt``."""
     extractor.reset_error_state()
+    extra = None
+    if MARKER_RE.search(chunk.body):
+        extra = (getattr(extractor, "prompts", {}) or {}).get("triplet_extraction_dispositivo") or None
+    kwargs = {"extra_rules": extra} if extra else {}
     return extractor.extract_triplets_from_text(chunk.body, context=chunk.context or None,
-                                                validate=parse_response)
+                                                validate=parse_response, **kwargs)
 
 
 def _doc_key(source_id) -> str:
@@ -258,7 +268,14 @@ def extract_documents(
             else:  # the context is not a slice of the source: carry it literally
                 tags["source_context_start"] = chunk.start
                 tags["source_window_context"] = chunk.context
-                tags.update({f"source_{k}": v for k, v in window.meta.items()})
+                tags.update({f"source_{k}": v for k, v in window.meta.items() if k not in _PROVENANCE_META})
+                marcadores = window.meta.get("dispositivo_marcadores")
+                if marcadores:
+                    texts = marked_chunks(chunk.body, marcadores)
+                    rows = [{**row, **{k: tags[k] for k in ("source_regulatory_chunk_ids",) if k in tags}}
+                            for row in rows]
+                    atribuir_dispositivos(rows, texts, marcadores, window.meta.get("dispositivo_spans"),
+                                          window_chunk_ids=list(marcadores.values()))
             return rows, "".join(_json({**row, **tags}) + "\n" for row in rows)
 
         def commit(doc, idx, rows, payload):

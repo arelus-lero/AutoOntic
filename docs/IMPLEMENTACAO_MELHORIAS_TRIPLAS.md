@@ -11,6 +11,7 @@ bate com o repositório.
 | Passo | Fase | Status | Observação |
 |---|---|---|---|
 | — | 0 linha de base | feito | métricas-proxy, suíte de regressão, pré-registro |
+| 1 proveniência por dispositivo | 1 | feito | 100% das triplas das janelas dev com 1 dispositivo, todas atribuídas pelo LLM |
 
 ## Fase 0 — linha de base e suíte de regressão
 
@@ -54,20 +55,57 @@ bate com o repositório.
 **[Decisão] Ids instáveis:** os casos C7–C14 comparam formas de superfície, não ids `rel_*`/`ent_*`, porque os ids
 mudam a cada rodada.
 
+## Fase 1 — proveniência por dispositivo (§4.2, passo 1; R6)
+
+- `to_corpus --marcadores-dispositivo` (padrão: `provenance.per_dispositivo`, desligado): cada chunk recebe uma linha
+  `[[Dn]]` no `content`; `meta.dispositivo_marcadores` (Dn → chunk_id) e `meta.dispositivo_spans`. O tamanho dos
+  marcadores entra no limite de 6.000 / 3.000 caracteres.
+- Prompt `prompts/pt/dispositivo_rules.txt` (também `en/`, e `ru/` com o texto em inglês), anexado só quando o corpo
+  tem marcadores. A saída ganha `"dispositivo": "Dn"`, validado em `parse_response` (string) e resolvido em
+  `corpus_extraction.work` contra os marcadores da janela.
+- `src/ontodisco/provenance.py`: `atribuir_dispositivos` grava `dispositivo` (chunk_id), `dispositivo_origem`
+  (`llm` | `heuristica` | `nao_atribuido`), `dispositivo_char_start/end` (span do chunk no documento),
+  `evidencia_char_start/end` (objeto dentro do chunk, relativo ao chunk) e `schema_version: 2`. O fallback usa
+  `gatilhos.attribute`, que se apoia em `triplas.present`.
+- `scripts/pt_eval/build_dev_corpus.py`: monta o corpus das 10 janelas dev.
+
+**[Decisão] Rótulos curtos `[[Dn]]` em vez de `[[chunk_id]]`.** Um chunk_id como
+`REN_1000_2021-12-07::art-104-caput-a-2o::1` custa ~15 tokens de saída por tripla; `D3` custa ~3. Com 46 triplas por
+janela, a diferença seria ~550 tokens de saída por janela (~10% do custo de extração). O mapeamento Dn → chunk_id fica
+na `meta` da janela, e a tripla final traz o chunk_id completo.
+
+**[Decisão] O campo `dispositivo` é preenchido na extração**, não num passo posterior. Assim o chunk_id já sai no
+JSONL bruto, que o filtro de groundedness e o pipeline leem sem mudança.
+
+**[Decisão] `src` importa `scripts.regulatory_chunking.gatilhos` só dentro da função de fallback**, para reusar a
+heurística de `triplas.py` sem duplicá-la. Até então nenhum módulo de `src` importava `scripts`.
+
+**Verificação (rodada real, 10 janelas dev, modo legacy + marcadores, Sonnet 5.5 via `claude_cli`):**
+- 449 triplas. 449 (100%) com exatamente 1 dispositivo, todas com `dispositivo_origem: llm`; heurística 0%.
+- Nenhum marcador vazou para sujeito ou objeto.
+- Custo: 63.258 tokens de entrada, 47.168 de saída, US$ 0,61 (US$ 0,061 por janela). Saída por janela: p50 5.032,
+  máx. 5.778 tokens.
+- Observação: a rodada legacy de dezembro tinha 678 triplas nessas janelas. Com uma rodada de cada lado não dá para
+  separar o efeito dos marcadores da variância do modelo.
+- **Regressão encontrada:** o controle de C1 (art. 45, "desde que") passava no legacy e perdeu a condição nesta
+  rodada. Ficou em `xfail` apontando a Fase 4. N1–N4 continuam passando.
+
 ## Métricas-proxy
 
-| Métrica | Linha de base (piloto) | Linha de base (janelas dev, legacy) |
-|---|---|---|
-| Triplas com 1 dispositivo | 0,24% | 0,0% |
-| Offsets só de janela | 100% | 100% |
-| Cobertura de gatilhos (pares cobertos/pares) | 55,8% (134/240) | 46,8% (22/47) |
-| — condição / exceção / prazo / início | 43,8 / 60,0 / 72,7 / 44,0% | 53,3 / 75,0 / 58,8 / 9,1% |
+| Métrica | Linha de base (piloto) | Janelas dev, legacy | Janelas dev, fase 1 |
+|---|---|---|---|
+| Triplas | 23.908 | 678 | 449 |
+| Triplas com 1 dispositivo | 0,24% | 0,0% | 100% (llm 100%, heurística 0%) |
+| Offsets só de janela | 100% | 100% | 0% |
+| Cobertura de gatilhos (pares cobertos/pares) | 55,8% (134/240) | 46,8% (22/47) | 39,1% (18/46) |
+| — condição / exceção / prazo / início | 43,8 / 60,0 / 72,7 / 44,0% | 53,3 / 75,0 / 58,8 / 9,1% | 33,3 / 33,3 / 63,2 / 0% |
 
 ## Custos de LLM
 
 | Fase | Chamadas | Tokens (entrada/saída) | US$ |
 |---|---|---|---|
 | 0 | 0 | — | 0 |
+| 1 | 10 janelas (+ reparos) | 63.258 / 47.168 | 0,61 |
 
 ## Status dos casos de regressão
 

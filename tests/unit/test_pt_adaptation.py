@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REQUIRED_PROMPT_TOKENS = {
     "triplet_extraction": '"subject"',
     "triplet_extraction_context": '"Context"',
+    "triplet_extraction_dispositivo": '"dispositivo"',
     "cluster_entity_types": '"merge"',
     "cluster_entity_names": '"canonical_label"',
     "cluster_relations": '"split"',

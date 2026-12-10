@@ -20,6 +20,11 @@ Writes the ``[{id, topic, content, windows}]`` JSON read by
   larger than the budget is a window of its own. ``context`` holds each packed chunk's breadcrumb and
   ``contexto`` (read-only for the model, never evidence); ``meta`` carries the
   citation fields to every extracted triplet (exported as ``source_<key>``).
+- ``--marcadores-dispositivo`` (default: ``provenance.per_dispositivo`` of ``--config``):
+  each chunk is preceded in ``content`` by a line ``[[Dn]]`` (n = position in its
+  window), so the model can name the device of each triple. ``meta.dispositivo_marcadores``
+  maps ``Dn`` to the chunk_id and ``meta.dispositivo_spans`` gives each chunk's
+  ``[start, end)`` in ``content``. Markers count against the window budget.
 """
 
 from __future__ import annotations
@@ -36,6 +41,9 @@ from scripts.regulatory_chunking.schema import RegulatoryChunk
 logger = logging.getLogger(__name__)
 SEPARATOR = "\n\n"
 DEFAULT_PACK_CHARS = 6000
+# [Decisão] short per-window labels instead of the chunk_id: ~4 output tokens per triple
+# instead of ~15 (output is ~87% of the extraction cost, auditoria §custo).
+MARKER = "[[D{}]]\n"
 
 
 def read_chunks(path: Path) -> list[RegulatoryChunk]:
@@ -55,15 +63,24 @@ def _cost(group: list[tuple[int, int, RegulatoryChunk]]) -> int:
     return len(_context(group)) + group[-1][1] - group[0][0]
 
 
-def _window(content: str, group: list[tuple[int, int, RegulatoryChunk]]) -> dict:
+def _window(content: str, group: list[tuple[int, int, RegulatoryChunk]], markers: bool = False) -> dict:
     chunks = [c for _, _, c in group]
     statuses = sorted({c.status_vigencia for c in chunks})
     pages = [p for c in chunks for p in (c.pagina_inicio, c.pagina_fim) if p is not None]
     start, end = group[0][0], group[-1][1]
-    assert content[start:end].startswith(chunks[0].texto) and content[start:end].endswith(chunks[-1].texto)
+    extra = {}
+    if markers:  # spans start at each chunk's own text; the window starts at its first marker
+        start -= len(MARKER.format(1))
+        assert content[start:end].startswith(MARKER.format(1) + chunks[0].texto)
+        extra = {"dispositivo_marcadores": {f"D{i}": c.chunk_id for i, c in enumerate(chunks, 1)},
+                 "dispositivo_spans": {c.chunk_id: [a, b] for a, b, c in group}}
+    else:
+        assert content[start:end].startswith(chunks[0].texto)
+    assert content[start:end].endswith(chunks[-1].texto)
     return {
         "start": start, "end": end, "context": _context(group),
         "meta": {
+            **extra,
             "regulatory_chunk_ids": [c.chunk_id for c in chunks],
             "dispositivos": [c.dispositivo for c in chunks if c.dispositivo],
             "citacoes": list(dict.fromkeys(c.citacao() for c in chunks)),
@@ -80,10 +97,53 @@ def _budget(group: list[tuple[int, int, RegulatoryChunk]], pack_chars: int, tabl
     return pack_chars
 
 
+def _build_marked(chunks: list[RegulatoryChunk], pack_chars: int, table_pack_chars: int) -> tuple[str, list]:
+    """Pack first (each chunk costs its marker, numbered within its window), then lay out
+    ``content``. Same partition rule as the unmarked path otherwise."""
+    def cost(g: list[RegulatoryChunk]) -> int:
+        ctx = "\n".join(dict.fromkeys(h for c in g if (h := _header(c))))
+        body = sum(len(MARKER.format(i)) + len(c.texto) for i, c in enumerate(g, 1))
+        return len(ctx) + body + len(SEPARATOR) * (len(g) - 1)
+
+    def budget(g: list[RegulatoryChunk]) -> int:
+        if table_pack_chars > 0 and any(c.tipo_bloco == "tabela" for c in g):
+            return min(pack_chars, table_pack_chars)
+        return pack_chars
+
+    groups, group = [], []
+    for c in chunks:
+        if group and cost(group + [c]) > budget(group + [c]):
+            groups.append(group)
+            group = []
+        group.append(c)
+    if group:
+        groups.append(group)
+    parts, cursor, laid = [], 0, []
+    for g in groups:
+        spans = []
+        for i, c in enumerate(g, 1):
+            if parts:
+                parts.append(SEPARATOR)
+                cursor += len(SEPARATOR)
+            mark = MARKER.format(i)
+            parts.append(mark + c.texto)
+            spans.append((cursor + len(mark), cursor + len(mark) + len(c.texto), c))
+            cursor += len(mark) + len(c.texto)
+        laid.append(spans)
+    content = "".join(parts)
+    return content, [_window(content, spans, markers=True) for spans in laid]
+
+
 def build_document(doc_id: str, chunks: list[RegulatoryChunk], pack_chars: int,
-                   table_pack_chars: int = 0) -> dict:
+                   table_pack_chars: int = 0, markers: bool = False) -> dict:
     """One corpus record; windows partition the chunks, in order, never splitting one.
-    A window with a table chunk is packed within ``table_pack_chars`` (<= 0: no limit)."""
+    A window with a table chunk is packed within ``table_pack_chars`` (<= 0: no limit).
+    With ``markers`` each chunk is preceded by its ``[[Dn]]`` line (n restarts per window)."""
+    if markers:
+        content, windows = _build_marked(chunks, pack_chars, table_pack_chars)
+        first = chunks[0]
+        return {"id": doc_id, "topic": first.ato_curto(), "arquivo_fonte": first.arquivo_fonte,
+                "content": content, "windows": windows}
     parts, spans, cursor = [], [], 0
     for c in chunks:
         if parts:
@@ -144,7 +204,7 @@ def latest_revision_ids(doc_ids) -> set[str]:
 
 def build_corpus(chunks: list[RegulatoryChunk], pack_chars: int = DEFAULT_PACK_CHARS,
                  vigentes_only: bool = False, doc_ids: set[str] | None = None,
-                 latest_only: bool = False, table_pack_chars: int = 0) -> list[dict]:
+                 latest_only: bool = False, table_pack_chars: int = 0, markers: bool = False) -> list[dict]:
     if latest_only:
         latest = latest_revision_ids(c.doc_id for c in chunks)
         doc_ids = latest if doc_ids is None else doc_ids & latest
@@ -157,7 +217,7 @@ def build_corpus(chunks: list[RegulatoryChunk], pack_chars: int = DEFAULT_PACK_C
         if not c.texto.strip():
             continue
         by_doc.setdefault(c.doc_id, []).append(c)
-    return [build_document(doc, cs, pack_chars, table_pack_chars) for doc, cs in by_doc.items()]
+    return [build_document(doc, cs, pack_chars, table_pack_chars, markers) for doc, cs in by_doc.items()]
 
 
 def main(argv=None) -> int:
@@ -176,13 +236,19 @@ def main(argv=None) -> int:
                         help="Keep only the newest revision of each PRODIST module / PRORET submodule "
                              "(by the date and revision in the doc_id); combine with --vigentes-only")
     parser.add_argument("--doc-ids", help="Comma-separated doc_ids to keep (e.g. only the latest revisions)")
+    parser.add_argument("--marcadores-dispositivo", action=argparse.BooleanOptionalAction, default=None,
+                        help="Precede each chunk with a [[Dn]] line for per-device provenance "
+                             "(default: provenance.per_dispositivo of --config, else off)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    pack, table_pack = args.pack_chars, args.table_pack_chars
-    if args.config and (pack is None or table_pack is None):
+    pack, table_pack, markers = args.pack_chars, args.table_pack_chars, args.marcadores_dispositivo
+    if args.config and (pack is None or table_pack is None or markers is None):
         from src.ontodisco.pipeline import load_config
 
-        extraction = load_config(args.config).extraction
+        cfg = load_config(args.config)
+        extraction = cfg.extraction
+        if markers is None:
+            markers = cfg.provenance.per_dispositivo
         if pack is None:
             pack = extraction.max_chars
         if table_pack is None:
@@ -193,7 +259,8 @@ def main(argv=None) -> int:
         table_pack = 0  # no separate limit
     keep = {d.strip() for d in args.doc_ids.split(",") if d.strip()} if args.doc_ids else None
     corpus = build_corpus(read_chunks(Path(args.chunks)), pack, args.vigentes_only, keep,
-                          latest_only=args.latest_revision_only, table_pack_chars=table_pack)
+                          latest_only=args.latest_revision_only, table_pack_chars=table_pack,
+                          markers=bool(markers))
     if keep and (missing := keep - {d["id"] for d in corpus}):
         logger.warning("doc_ids sem chunks: %s", sorted(missing))
     out = Path(args.output)
