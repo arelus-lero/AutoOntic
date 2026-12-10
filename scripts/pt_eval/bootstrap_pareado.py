@@ -1,6 +1,6 @@
 """Paired, stratified bootstrap of legacy × normativo against a device-level gold
 (docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md §4.3), applying the pre-registered criteria in
-configs/eval/criterio_ganho_v1.yaml.
+configs/eval/criterio_ganho_v2.yaml (D03; same criteria as v1).
 
 Gold: JSONL from amostra_dispositivos.py with ``fatos`` filled in. Predictions: extraction JSONL whose rows carry
 ``dispositivo`` (Phase 1); rows of devices outside the gold are ignored. Matching is strict: normalized
@@ -160,7 +160,7 @@ def main(argv=None) -> int:
     ap.add_argument("--gold", required=True)
     ap.add_argument("--legacy", required=True)
     ap.add_argument("--novo", required=True)
-    ap.add_argument("--criterio", default="configs/eval/criterio_ganho_v1.yaml")
+    ap.add_argument("--criterio", default="configs/eval/criterio_ganho_v2.yaml")  # D03/D10
     ap.add_argument("--mapa", help="JSON surface form -> canonical label, applied to both sides")
     ap.add_argument("--custo-legacy", type=float)
     ap.add_argument("--custo-novo", type=float)

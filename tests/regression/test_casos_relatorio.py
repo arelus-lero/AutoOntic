@@ -95,7 +95,7 @@ def test_c2_controle_art63():
     assert any("exceção" in qualifier_kinds(t) for t in no(REN + "art-63::1"))
 
 
-@pendente("fase 4 liga o prazo de 30 dias a 'distribuidora providenciar alteração para a modalidade de faturamento convencional'; o predicado pede 'retorno' no objeto")
+@pendente("predicado v1 (criterio_ganho_v1); decidido em D01/D02: vale test_c3_prazo_art565_v2")
 def test_c3_prazo_art565():
     assert any(tem(t["object"], "retorno", "convencional") and qual(t, "prazo", "30")
                for t in no(REN + "art-565::1"))
@@ -112,12 +112,12 @@ def _alteracao(rows: list[dict], anexo: str) -> bool:
                for t in rows)
 
 
-@pendente("fase 4 traz o dispositivo alterado (item 134-A do Anexo I da REN 956) e a nova redação, mas em duas triplas; o predicado exige uma só")
+@pendente("predicado v1 (criterio_ganho_v1); decidido em D01/D02: vale test_c4_alteracao_ren1137_art2_v2")
 def test_c4_alteracao_ren1137_art2():
     assert _alteracao(no("REN_1137_2025-10-21::art-2o::1"), "anexo i")
 
 
-@pendente("mesma estrutura do C4: 'altera' sem qualificador + fatos do novo texto com 'nova redação de'")
+@pendente("predicado v1 (criterio_ganho_v1); decidido em D01/D02: vale test_c4_controle_ren1137_art3_v2")
 def test_c4_controle_ren1137_art3():
     assert _alteracao(no("REN_1137_2025-10-21::art-3o-parte-1-4::1"), "anexo iv")
 
@@ -233,3 +233,77 @@ def test_n4_revogacoes_ren1000(revogada):
                and tem(t["subject"], "1.000") and tem(t["object"], revogada)
                for t in EXTRACAO if (t.get("dispositivo") or "").startswith(REN)
                or t["source_chunk_id"] in (REN + "0", "REN_1000_2021-12-07@0::0"))
+
+
+# ───────────────────────── v2 predicates (configs/eval/criterio_ganho_v2.yaml; D01–D03) ─────────────────────────
+# The v1 predicates above stay as they are (xfail, pending). These are the pre-registered v2 ones.
+
+def _distribuidora(t: dict) -> bool:
+    from src.ontodisco.ancoras import _matcher, carregar_ancoras
+    match = _matcher(carregar_ancoras("configs/seeds/aneel_rag_pt_v2.yaml"))
+    a = match(f"{t['subject']} [{t.get('subject_type') or 'agente'}]")
+    return bool(a) and a["rotulo"] == "distribuidora"
+
+
+def _prazo_30_dias(t: dict) -> bool:
+    from src.ontodisco.veto_canonico import canonizar_qualificador
+    return any(canonizar_qualificador(q.get("relation") or "") == "prazo"
+               and re.fullmatch(r"(em )?(ate )?30 dias", fold(q.get("object") or "").strip())
+               for q in t.get("qualifiers") or [])
+
+
+def c3_v2(rows: list[dict]) -> bool:
+    return any(t.get("tipo_enunciado") == "obrigação" and _distribuidora(t) and _prazo_30_dias(t)
+               and (tem(t["object"], "alteração") or tem(t["object"], "retorno", "modalidade", "convencional"))
+               for t in rows)
+
+
+def test_c3_prazo_art565_v2():
+    assert c3_v2(no(REN + "art-565::1"))
+
+
+def test_c3_v2_rejeita_permissao_do_consumidor_e_prazo_solto():
+    # the consumer's permission (no deadline) and the legacy line-19437 shape (deadline in the relation name)
+    assert not c3_v2([{"tipo_enunciado": "permissão", "subject": "consumidor", "relation": "solicitar",
+                       "object": "retorno à modalidade de faturamento convencional", "qualifiers": []},
+                      {"tipo_enunciado": "fato", "subject": "distribuidora",
+                       "relation": "prazo para providenciar retorno à modalidade tarifária convencional",
+                       "object": "30 dias", "qualifiers": []}])
+
+
+def _item_alterado(obj: str) -> str:
+    return re.sub(r"\s+da\s+ren\s+(n[ºo.]*\s*)?956(/2021)?\s*$", "", fold(obj)).strip()
+
+
+def c4_v2(rows: list[dict]) -> bool:
+    """Two triples of the same device: an 'alteração' naming the REN 956 item, and a fact whose
+    'nova redação de' qualifier points to that item. Vigência is NOT required (L1)."""
+    alts = [_item_alterado(t["object"]) for t in rows
+            if t.get("tipo_enunciado") == "alteração" and "956" in fold(t["object"])]
+    novas = [fold(q.get("object") or "") for t in rows if t.get("tipo_enunciado") != "alteração"
+             for q in t.get("qualifiers") or [] if re.search(r"nova redacao", fold(q.get("relation") or ""))]
+    return any(item and item in n and "956" in n for item in alts for n in novas)
+
+
+def test_c4_alteracao_ren1137_art2_v2():
+    assert c4_v2(no("REN_1137_2025-10-21::art-2o::1"))
+
+
+def test_c4_controle_ren1137_art3_v2():
+    assert c4_v2(no("REN_1137_2025-10-21::art-3o-parte-1-4::1"))
+
+
+def test_c4_v2_exige_as_duas_triplas():
+    rows = no("REN_1137_2025-10-21::art-2o::1")
+    assert not c4_v2([t for t in rows if t.get("tipo_enunciado") == "alteração"])
+    assert not c4_v2([t for t in rows if t.get("tipo_enunciado") != "alteração"])
+
+
+def test_pre_registro_v1_intacto():
+    import hashlib
+    raw = Path("configs/eval/criterio_ganho_v1.yaml").read_bytes().replace(b"\r\n", b"\n")
+    assert hashlib.sha256(raw).hexdigest() == V1_SHA256
+
+
+# sha256 of the v1 pre-registration (LF-normalized) at commit time: D03 forbids editing it.
+V1_SHA256 = "3a514c5edda7b21f149f2479a644ed304ea436974daf2e01ea7850e7354f30a6"

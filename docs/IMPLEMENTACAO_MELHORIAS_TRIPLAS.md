@@ -431,9 +431,12 @@ registra (vale sem mudança de código ou cabe a pessoas).
 | D09 | com Lero + anotadores | — | — |
 | D10 | espera o gold da REN | — | — |
 | D11 | feito: merge `--no-ff` local em `dev`, sem push | `a29904a` | pytest no `dev`: 586 passed, 3 xfailed; testes de export com flags desligadas (byte a byte) passam |
-| D12 | feito | ver D12 abaixo | ver D12 abaixo |
+| D12 | feito | `25b11eb` | ver D12 abaixo |
 | D13 | vale (`definitions` desligada) | — | — |
 | D15 | adiada | — | — |
+| D01 | feito: C3 v2 = obrigação da âncora distribuidora no art. 565 com prazo "30 dias" e objeto com "alteração" ou "retorno+modalidade+convencional" | ver D03 | `test_c3_prazo_art565_v2` passa na saída normativa; o controle negativo (permissão do consumidor + prazo no nome da relação, forma da linha 19437) não passa |
+| D02 | feito: C4 v2 = `alteração` + fato com `nova redação de` no mesmo item da REN 956; vigência fora (L1) | ver D03 | `test_c4_*_v2` passam nos arts. 2º e 3º da REN 1.137; com só uma das duas triplas, falham |
+| D03 | feito: `configs/eval/criterio_ganho_v2.yaml` (mesmos 5 critérios e limiares da v1, mais os predicados v2 e L1); `bootstrap_pareado.py` usa a v2 por padrão | D03-COMMIT | teste confere que os critérios e a comparação da v2 são iguais aos da v1, e que o sha256 da v1 não mudou; os testes v1 de C3/C4 continuam `xfail`, agora com o motivo "decidido em D01/D02"; pytest: 595 passed, 3 xfailed |
 <!-- D-ROWS -->
 
 ### D12 — partes determinísticas ligadas
@@ -509,6 +512,12 @@ Estado após a Fase 8: 26 passam e 3 estão em `xfail` (pendentes de decisão hu
 | C12, C13 (×3) | passam | 6 |
 | C14 | passa (parcial: o dedup ainda funde entidades entre revisões) | 3 |
 | N1–N4 | passam | — |
+
+## Limitações conhecidas
+
+- **L1 (D02):** a vigência de uma alteração costuma estar no artigo final do ato, que é outro dispositivo. A extração
+  ancorada em um dispositivo não a liga à tripla de alteração. O C4 v2 não conta como "alteração com vigência
+  resolvida".
 
 ## Pendências humanas
 
