@@ -66,7 +66,6 @@ import argparse
 import json
 import logging
 import os
-import pickle
 import re
 import string
 import threading
@@ -79,6 +78,7 @@ from typing import Optional
 import numpy as np
 from unidecode import unidecode
 
+from src.ontodisco.core import checkpoints
 from src.ontodisco.dedup.dedup_base import ContrieverEmbedder, normalize_label
 from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 from src.ontodisco.dedup.entity_dedup import _make_compound, _normalize_compound, _parse_compound
@@ -87,30 +87,11 @@ from src.ontodisco.paths import processed, raw
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
-_RUN_DIR_RE = re.compile(r"^run_(\d+)$")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
 #  Loading
 # ═══════════════════════════════════════════════════════════════════════════════
-
-def _latest_run_dir(output_dir: Path) -> Path:
-    checkpoints_root = output_dir / "checkpoints"
-    numbers = []
-    if checkpoints_root.exists():
-        for child in checkpoints_root.iterdir():
-            m = _RUN_DIR_RE.match(child.name)
-            if child.is_dir() and m:
-                numbers.append(int(m.group(1)))
-    if not numbers:
-        raise FileNotFoundError(f"No run_<n> checkpoint directory found under {checkpoints_root}")
-    return checkpoints_root / f"run_{max(numbers)}"
-
-
-def _load_pickle(path: Path):
-    with open(path, "rb") as f:
-        return pickle.load(f)
-
 
 def _load_jsonl(path: str) -> list[dict]:
     rows = []
@@ -494,17 +475,15 @@ def main():
 
     if args.checkpoints_dir:
         run_dir = Path(args.checkpoints_dir)
-    elif args.output_dir and args.run_number is not None:
-        run_dir = Path(args.output_dir) / "checkpoints" / f"run_{args.run_number}"
     elif args.output_dir:
-        run_dir = _latest_run_dir(Path(args.output_dir))
+        run_dir = checkpoints.find_run(Path(args.output_dir), args.run_number)
     else:
         raise SystemExit("Pass either --checkpoints-dir, or --output-dir (optionally with --run-number)")
 
     logger.info("Loading canonical vocabularies from %s", run_dir)
-    relation_vocab = _load_pickle(run_dir / "relation_dedup.pkl")
-    type_vocab = _load_pickle(run_dir / "type_dedup.pkl")
-    entity_vocab = _load_pickle(run_dir / "entity_dedup.pkl")
+    relation_vocab = checkpoints.load(run_dir, "relation_dedup")
+    type_vocab = checkpoints.load(run_dir, "type_dedup")
+    entity_vocab = checkpoints.load(run_dir, "entity_dedup")
 
     raw_triplets = _load_jsonl(args.triplets)
     triplets_by_sample: dict[str, list[dict]] = {}

@@ -59,10 +59,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
-import pickle
-import re
-import tempfile
 import time
 from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime, timezone
@@ -94,6 +90,7 @@ from src.ontodisco.dedup.relation_dedup import (
 from src.ontodisco.dedup.type_dedup import CanonicalType, TypeDeduplicationResult, deduplicate_types
 from src.ontodisco.metrics.quality_metrics import compute_metrics
 from src.ontodisco import paths
+from src.ontodisco.core import checkpoints
 from src.ontodisco.dedup.dedup_base import normalize_label
 from src.ontodisco.llm.llm_client import SCRIPT_STAGES, llm_client_kwargs, stage_model  # noqa: F401  (re-export)
 from src.ontodisco.llm.openai_utils import LLMTripletExtractor
@@ -267,7 +264,7 @@ class PipelineConfig:
     constraints: ConstraintConfig = field(default_factory=ConstraintConfig)
 
 
-def _from_dict(cls, data: dict):
+def config_from_dict(cls, data: dict):
     """Build a dataclass from a dict, ignoring unknown keys (with a warning)
     and leaving the dataclass's own defaults for any keys that are absent."""
     valid_fields = {f.name for f in fields(cls)}
@@ -275,6 +272,9 @@ def _from_dict(cls, data: dict):
     if unknown:
         logger.warning("Ignoring unknown config keys for %s: %s", cls.__name__, sorted(unknown))
     return cls(**{k: v for k, v in data.items() if k in valid_fields})
+
+
+_from_dict = config_from_dict
 
 
 def load_config(path: str | Path) -> PipelineConfig:
@@ -425,82 +425,18 @@ def load_seed_labels_for_run(run_dir: str | Path) -> set[str]:
 #  Checkpointing
 # ═══════════════════════════════════════════════════════════════════════════════
 
-_RUN_DIR_RE = re.compile(r"^run_(\d+)$")
-
-
-def _existing_run_numbers(checkpoints_root: Path) -> list[int]:
-    if not checkpoints_root.exists():
-        return []
-    numbers = []
-    for child in checkpoints_root.iterdir():
-        if child.is_dir():
-            m = _RUN_DIR_RE.match(child.name)
-            if m:
-                numbers.append(int(m.group(1)))
-    return sorted(numbers)
+# Checkpoint I/O lives in core.checkpoints (the public API for scripts and the webapp);
+# these internal names keep the pipeline's call sites and older imports working.
+_RUN_DIR_RE = checkpoints.RUN_DIR_RE
+_existing_run_numbers = checkpoints.run_numbers
+_checkpoint_path = checkpoints.path
+_save_checkpoint = checkpoints.save
+_load_checkpoint = checkpoints.load
+_has_checkpoint = checkpoints.has
 
 
 def _resolve_run_dir(output_dir: Path, *, resume: bool) -> Path:
-    """
-    Pick (and create) the `checkpoints/run_<n>` directory for this invocation.
-
-    resume=True continues the highest-numbered existing run (or starts
-    run_1 if none exist). resume=False always allocates a brand new
-    run_<n> one past the highest existing number, so fresh runs never
-    overwrite a previous run's checkpoints/metadata.
-    """
-    checkpoints_root = output_dir / "checkpoints"
-    existing = _existing_run_numbers(checkpoints_root)
-
-    if resume:
-        run_number = existing[-1] if existing else 1
-    else:
-        run_number = (existing[-1] + 1) if existing else 1
-
-    while True:
-        run_dir = checkpoints_root / f"run_{run_number}"
-        try:
-            run_dir.mkdir(parents=True, exist_ok=resume)
-            break
-        except FileExistsError:
-            if resume or not run_dir.is_dir():
-                raise
-            # Another fresh invocation claimed this number after our directory
-            # listing. Never mix their checkpoints or give both the same UUID.
-            run_number += 1
-    logger.info("Using run directory: %s (resume=%s)", run_dir, resume)
-    return run_dir
-
-
-def _checkpoint_path(run_dir: Path, step_name: str) -> Path:
-    return run_dir / f"{step_name}.pkl"
-
-
-def _save_checkpoint(run_dir: Path, step_name: str, obj) -> None:
-    path = _checkpoint_path(run_dir, step_name)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # Resume treats existence as completion. Never publish a partial pickle.
-    fd, tmp_name = tempfile.mkstemp(dir=path.parent)
-    tmp = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "wb") as f:
-            pickle.dump(obj, f)
-        tmp.replace(path)
-    finally:
-        tmp.unlink(missing_ok=True)
-    logger.info("Checkpoint saved: %s", path)
-
-
-def _load_checkpoint(run_dir: Path, step_name: str):
-    path = _checkpoint_path(run_dir, step_name)
-    with open(path, "rb") as f:
-        obj = pickle.load(f)
-    logger.info("Checkpoint loaded (resume): %s", path)
-    return obj
-
-
-def _has_checkpoint(run_dir: Path, step_name: str) -> bool:
-    return _checkpoint_path(run_dir, step_name).exists()
+    return checkpoints.allocate_run_dir(output_dir, resume=resume)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

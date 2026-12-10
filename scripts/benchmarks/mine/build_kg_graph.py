@@ -60,25 +60,13 @@ import logging
 from pathlib import Path
 
 from src.ontodisco.dedup.entity_dedup import _make_compound, _normalize_compound, _parse_compound
-from src.ontodisco.core.pipeline import _existing_run_numbers, _load_checkpoint, load_triplets
+from src.ontodisco.core import checkpoints
+from src.ontodisco.core.pipeline import load_triplets
 from src.ontodisco.dedup.dedup_base import normalize_label
 from src.ontodisco.paths import RUNS_DIR, processed
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
-
-
-def _resolve_run_dir(output_dir: Path, run: int | None) -> Path:
-    checkpoints_root = output_dir / "checkpoints"
-    if run is not None:
-        run_dir = checkpoints_root / f"run_{run}"
-        if not run_dir.exists():
-            raise FileNotFoundError(f"No such run directory: {run_dir}")
-        return run_dir
-    existing = _existing_run_numbers(checkpoints_root)
-    if not existing:
-        raise FileNotFoundError(f"No runs found under {checkpoints_root}")
-    return checkpoints_root / f"run_{existing[-1]}"
 
 
 def _resolve_type_id(raw_type: str, type_vocab) -> str | None:
@@ -298,12 +286,12 @@ def main():
     args = parser.parse_args()
 
     output_dir = Path(args.output_dir)
-    run_dir = _resolve_run_dir(output_dir, args.run)
+    run_dir = checkpoints.find_run(output_dir, args.run)
     logger.info("Loading canonical vocabularies from %s", run_dir)
 
-    type_vocab = _load_checkpoint(run_dir, "type_dedup")
-    relation_vocab = _load_checkpoint(run_dir, "relation_dedup")
-    entity_vocab = _load_checkpoint(run_dir, "entity_dedup")
+    type_vocab = checkpoints.load(run_dir, "type_dedup")
+    relation_vocab = checkpoints.load(run_dir, "relation_dedup")
+    entity_vocab = checkpoints.load(run_dir, "entity_dedup")
 
     triplets = load_triplets(args.triplets)
     graph_dict, stats = build_graph(triplets, type_vocab, relation_vocab, entity_vocab,

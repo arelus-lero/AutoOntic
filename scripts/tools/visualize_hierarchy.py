@@ -22,8 +22,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import pickle
-import re
 import sys
 from pathlib import Path
 
@@ -31,32 +29,7 @@ from pathlib import Path
 # unpickling needs that package importable regardless of the caller's cwd.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-_RUN_DIR_RE = re.compile(r"^run_(\d+)$")
-
-
-def _resolve_run_dir(output_dir: Path, run: int | None) -> Path:
-    checkpoints_root = output_dir / "checkpoints"
-    if run is not None:
-        run_dir = checkpoints_root / f"run_{run}"
-        if not run_dir.is_dir():
-            raise FileNotFoundError(f"No such run directory: {run_dir}")
-        return run_dir
-
-    numbers = []
-    if checkpoints_root.exists():
-        for child in checkpoints_root.iterdir():
-            m = _RUN_DIR_RE.match(child.name)
-            if child.is_dir() and m:
-                numbers.append(int(m.group(1)))
-    if not numbers:
-        raise FileNotFoundError(f"No run_<n> directories found under {checkpoints_root}")
-    return checkpoints_root / f"run_{max(numbers)}"
-
-
-def _load_checkpoint(run_dir: Path, name: str):
-    path = run_dir / f"{name}.pkl"
-    with open(path, "rb") as f:
-        return pickle.load(f)
+from src.ontodisco.core import checkpoints  # noqa: E402
 
 
 def _build_label_lookup(type_vocab, hierarchy_result, seed_labels: set[str] | None = None):
@@ -374,10 +347,10 @@ def main() -> None:
 
     output_dir = Path(args.output_dir)
     out_path = Path(args.out) if args.out else output_dir / "hierarchy_viz.html"
-    run_dir = _resolve_run_dir(output_dir, args.run)
+    run_dir = checkpoints.find_run(output_dir, args.run)
 
-    type_vocab = _load_checkpoint(run_dir, "type_dedup")
-    hierarchy_result = _load_checkpoint(run_dir, "hierarchy_induction")
+    type_vocab = checkpoints.load(run_dir, "type_dedup")
+    hierarchy_result = checkpoints.load(run_dir, "hierarchy_induction")
 
     from src.ontodisco.core.pipeline import load_seed_labels_for_run
     seed_labels = load_seed_labels_for_run(run_dir)

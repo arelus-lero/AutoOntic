@@ -9,14 +9,8 @@ from pathlib import Path
 from typing import Optional
 
 from src.ontodisco.hierarchy.constraints import ConstraintConfig
-from src.ontodisco.core.pipeline import (
-    _existing_run_numbers,
-    _from_dict,
-    _has_checkpoint,
-    _load_checkpoint,
-    load_seed_labels_for_run,
-    load_triplets,
-)
+from src.ontodisco.core import checkpoints
+from src.ontodisco.core.pipeline import config_from_dict, load_seed_labels_for_run, load_triplets
 from src.ontodisco.dedup.dedup_base import normalize_label
 from src.ontodisco import paths
 
@@ -42,17 +36,7 @@ def discover_runs(root: Path | None = None) -> list[Path]:
     """Every checkpoints/run_N under output/runs (paths.RUNS_DIR, which follows
     AUTOONTIC_OUTPUT_DIR), or under a given root. Never the whole repository:
     .venv/, data/ and worktrees are not searched."""
-    root = Path(root) if root is not None else paths.RUNS_DIR
-    runs: list[Path] = []
-    if not root.is_dir():
-        return runs
-    for checkpoints in root.rglob("checkpoints"):
-        if not checkpoints.is_dir():
-            continue
-        for n in _existing_run_numbers(checkpoints):
-            runs.append(checkpoints / f"run_{n}")
-    runs.sort(key=lambda p: (str(p.parent.parent).casefold(), p.name))
-    return runs
+    return checkpoints.list_runs(Path(root) if root is not None else paths.RUNS_DIR)
 
 
 def run_label(run_dir: Path) -> str:
@@ -70,9 +54,9 @@ def run_label(run_dir: Path) -> str:
 
 
 def _optional_checkpoint(run_dir: Path, name: str):
-    if not _has_checkpoint(run_dir, name):
+    if not checkpoints.has(run_dir, name):
         return None
-    return _load_checkpoint(run_dir, name)
+    return checkpoints.load(run_dir, name)
 
 
 def _run_config(run_dir: Path) -> dict:
@@ -87,7 +71,7 @@ def _run_config(run_dir: Path) -> dict:
 
 def _constraint_config_for(run_dir: Path) -> ConstraintConfig:
     try:
-        return _from_dict(ConstraintConfig, _run_config(run_dir).get("constraints") or {})
+        return config_from_dict(ConstraintConfig, _run_config(run_dir).get("constraints") or {})
     except Exception:
         return ConstraintConfig()
 

@@ -37,7 +37,7 @@ from src.ontodisco.hierarchy.hierarchy_induction import (
     TypeHierarchy,
     ancestor_path,
 )
-from src.ontodisco.core.pipeline import _existing_run_numbers, _has_checkpoint, _load_checkpoint, _save_checkpoint
+from src.ontodisco.core import checkpoints
 from src.ontodisco.dedup.dedup_base import normalize_label
 
 logger = logging.getLogger(__name__)
@@ -455,16 +455,8 @@ def save_sandbox_as_run(bundle, hierarchy, merged_entities=None, *,
                         deleted_type_ids: set[str] | None = None) -> Path:
     """Persist the sandbox as a brand-new run directory with its own UUID."""
     deleted_type_ids = set(deleted_type_ids or ())
-    checkpoints_root = Path(bundle.run_dir).parent
-    existing = _existing_run_numbers(checkpoints_root)
-    run_number = (existing[-1] + 1) if existing else 1
-    while True:
-        new_dir = checkpoints_root / f"run_{run_number}"
-        try:
-            new_dir.mkdir(parents=True, exist_ok=False)
-            break
-        except FileExistsError:
-            run_number += 1
+    # checkpoints/run_<n> -> the run's output_dir; a fresh, never-reused run_<n+1> under it.
+    new_dir = checkpoints.allocate_run_dir(Path(bundle.run_dir).parent.parent, resume=False)
 
     # Hierarchy result: keep synthesized types that still appear.
     old_result = bundle.hierarchy_result
@@ -509,17 +501,17 @@ def save_sandbox_as_run(bundle, hierarchy, merged_entities=None, *,
         ]
 
     if bundle.type_vocab is not None:
-        _save_checkpoint(new_dir, "type_dedup", bundle.type_vocab)
+        checkpoints.save(new_dir, "type_dedup", bundle.type_vocab)
     if bundle.relation_vocab is not None:
-        _save_checkpoint(new_dir, "relation_dedup", bundle.relation_vocab)
-    _save_checkpoint(new_dir, "hierarchy_induction", hierarchy_result)
+        checkpoints.save(new_dir, "relation_dedup", bundle.relation_vocab)
+    checkpoints.save(new_dir, "hierarchy_induction", hierarchy_result)
     if entity_vocab is not None:
-        _save_checkpoint(new_dir, "entity_dedup", entity_vocab)
-    _save_checkpoint(new_dir, "constraints", constraints)
-    _save_checkpoint(new_dir, "run_uuid", uuid4().hex)
-    if _has_checkpoint(bundle.run_dir, "relation_directions"):
-        _save_checkpoint(new_dir, "relation_directions",
-                         _load_checkpoint(bundle.run_dir, "relation_directions"))
+        checkpoints.save(new_dir, "entity_dedup", entity_vocab)
+    checkpoints.save(new_dir, "constraints", constraints)
+    checkpoints.save(new_dir, "run_uuid", uuid4().hex)
+    if checkpoints.has(bundle.run_dir, "relation_directions"):
+        checkpoints.save(new_dir, "relation_directions",
+                         checkpoints.load(bundle.run_dir, "relation_directions"))
 
     meta_path = Path(bundle.run_dir) / "run_metadata.json"
     if meta_path.exists():

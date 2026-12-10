@@ -98,12 +98,11 @@ import argparse
 import json
 import logging
 import os
-import pickle
-import re
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
+from src.ontodisco.core import checkpoints
 from src.ontodisco.dedup.dedup_base import normalize_label
 from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 from src.ontodisco.dedup.relation_dedup import update_relation_type_map
@@ -114,31 +113,12 @@ from scripts.benchmarks.text2kgbench.ontology import Text2KGOntology, parse_onto
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
-_RUN_DIR_RE = re.compile(r"^run_(\d+)$")
 TYPE_JUDGE_LABELS = ("exact", "more_general", "more_narrow", "not_related")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
 #  Loading
 # ═══════════════════════════════════════════════════════════════════════════════
-
-def _latest_run_dir(output_dir: Path) -> Path:
-    checkpoints_root = output_dir / "checkpoints"
-    numbers = []
-    if checkpoints_root.exists():
-        for child in checkpoints_root.iterdir():
-            m = _RUN_DIR_RE.match(child.name)
-            if child.is_dir() and m:
-                numbers.append(int(m.group(1)))
-    if not numbers:
-        raise FileNotFoundError(f"No run_<n> checkpoint directory found under {checkpoints_root}")
-    return checkpoints_root / f"run_{max(numbers)}"
-
-
-def _load_pickle(path: Path):
-    with open(path, "rb") as f:
-        return pickle.load(f)
-
 
 def _load_jsonl(path: str) -> list[dict]:
     rows = []
@@ -578,13 +558,13 @@ def main():
     if args.checkpoints_dir:
         run_dir = Path(args.checkpoints_dir)
     elif args.output_dir:
-        run_dir = _latest_run_dir(Path(args.output_dir))
+        run_dir = checkpoints.find_run(Path(args.output_dir))
     else:
         raise SystemExit("Pass either --checkpoints-dir or --output-dir")
 
     logger.info("Loading canonical vocabularies from %s", run_dir)
-    relation_vocab = _load_pickle(run_dir / "relation_dedup.pkl")
-    type_vocab = _load_pickle(run_dir / "type_dedup.pkl")
+    relation_vocab = checkpoints.load(run_dir, "relation_dedup")
+    type_vocab = checkpoints.load(run_dir, "type_dedup")
 
     data_dir = Path(args.data_dir)
     ontologies: dict[str, Text2KGOntology] = {}
@@ -617,7 +597,7 @@ def main():
     if args.constraint_plausibility:
         logger.info("=== Constraint Plausibility enabled: loading hierarchy, recomputing constraints "
                      "(include_below_threshold=True) ===")
-        hierarchy_result = _load_pickle(run_dir / "hierarchy_induction.pkl")
+        hierarchy_result = checkpoints.load(run_dir, "hierarchy_induction")
         hierarchy = hierarchy_result.hierarchy
 
         type_label_by_id = {tid: item.canonical_label for tid, item in type_vocab.items.items()}

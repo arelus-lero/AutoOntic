@@ -15,7 +15,7 @@ from src.ontodisco.hierarchy.hierarchy_induction import (
     SynthesizedType,
     TypeHierarchy,
 )
-from src.ontodisco.core.pipeline import _save_checkpoint
+from src.ontodisco.core import checkpoints
 from src.ontodisco.dedup.relation_dedup import CanonicalRelation, RelationDeduplicationResult
 from src.ontodisco.dedup.type_dedup import CanonicalType, TypeDeduplicationResult
 
@@ -77,7 +77,7 @@ def _write_run(root: Path) -> Path:
         ("relation_directions", {"R": {"dirigiu": "forward"}}),
         ("run_uuid", "viewer-smoke-uuid"),
     ):
-        _save_checkpoint(run, name, obj)
+        checkpoints.save(run, name, obj)
     (run / "run_metadata.json").write_text(json.dumps({
         "config": {
             "language": "pt",

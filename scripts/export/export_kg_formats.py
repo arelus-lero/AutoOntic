@@ -30,10 +30,11 @@ import re
 from pathlib import Path
 
 from scripts.export.export_refined_triplets import _entity_block
-from scripts.benchmarks.mine.build_kg_graph import _entity_label, _resolve_relation_id, _resolve_run_dir
+from scripts.benchmarks.mine.build_kg_graph import _entity_label, _resolve_relation_id
 from src.ontodisco.dedup.entity_dedup import _parse_compound
 from src.ontodisco.core.literals import TypedLiteral, parse_literal
-from src.ontodisco.core.pipeline import _has_checkpoint, _load_checkpoint, load_seed_labels_for_run, load_triplets
+from src.ontodisco.core import checkpoints
+from src.ontodisco.core.pipeline import load_seed_labels_for_run, load_triplets
 from src.ontodisco.dedup.dedup_base import normalize_label
 from src.ontodisco.paths import RUNS_DIR
 
@@ -194,8 +195,8 @@ def run_scope(run_dir: Path) -> str:
     canonical checkpoint directory, not the output filenames or mutable
     metadata. Moving a legacy tree gives it a new scope.
     """
-    if _has_checkpoint(run_dir, "run_uuid"):
-        return _load_checkpoint(run_dir, "run_uuid")
+    if checkpoints.has(run_dir, "run_uuid"):
+        return checkpoints.load(run_dir, "run_uuid")
     return _digest(os.path.normcase(str(run_dir.resolve())))
 
 
@@ -685,8 +686,8 @@ def main() -> None:
     parser.add_argument("--format", action="append", choices=sorted(RDF_FORMATS), default=[],
                         help="Also write the Turtle ontology as xml (.owl), json-ld or nt; repeatable.")
     args = parser.parse_args()
-    run_dir = _resolve_run_dir(Path(args.output_dir), args.run)
-    tv, rv, ev, h, constraints = (_load_checkpoint(run_dir, name) for name in
+    run_dir = checkpoints.find_run(Path(args.output_dir), args.run)
+    tv, rv, ev, h, constraints = (checkpoints.load(run_dir, name) for name in
                                   ("type_dedup", "relation_dedup", "entity_dedup", "hierarchy_induction", "constraints"))
     occurrences = []
     if args.schema_only:
@@ -694,8 +695,8 @@ def main() -> None:
             logger.warning("--schema-only: ignoring --triplets")
         ev = None
     elif args.triplets:
-        directions = (_load_checkpoint(run_dir, "relation_directions")
-                      if _has_checkpoint(run_dir, "relation_directions") else None)
+        directions = (checkpoints.load(run_dir, "relation_directions")
+                      if checkpoints.has(run_dir, "relation_directions") else None)
         occurrences = resolve_statements(load_triplets(args.triplets), tv, rv, ev, directions)
     seeds = load_seed_labels_for_run(run_dir)
     if args.obra_expressao is None:

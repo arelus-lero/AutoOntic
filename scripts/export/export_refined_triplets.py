@@ -39,12 +39,12 @@ import logging
 from collections import Counter
 from pathlib import Path
 
-from src.ontodisco.core.pipeline import _load_checkpoint, load_triplets
+from src.ontodisco.core import checkpoints
+from src.ontodisco.core.pipeline import load_triplets
 from scripts.benchmarks.mine.build_kg_graph import (
     _entity_label,
     _resolve_entity_id,
     _resolve_relation_id,
-    _resolve_run_dir,
     _resolve_type_id,
 )
 
@@ -168,11 +168,11 @@ def main() -> None:
     p.add_argument("--no-qualifiers", action="store_true", help="omit resolved qualifiers")
     args = p.parse_args()
 
-    run_dir = _resolve_run_dir(Path(args.output_dir), args.run)
+    run_dir = checkpoints.find_run(Path(args.output_dir), args.run)
     logger.info("Loading canonical vocabularies from %s", run_dir)
-    type_vocab = _load_checkpoint(run_dir, "type_dedup")
-    relation_vocab = _load_checkpoint(run_dir, "relation_dedup")
-    entity_vocab = _load_checkpoint(run_dir, "entity_dedup")
+    type_vocab = checkpoints.load(run_dir, "type_dedup")
+    relation_vocab = checkpoints.load(run_dir, "relation_dedup")
+    entity_vocab = checkpoints.load(run_dir, "entity_dedup")
 
     triplets = load_triplets(args.triplets)
     out_path = Path(args.output) if args.output else run_dir / "refined_triplets.jsonl"

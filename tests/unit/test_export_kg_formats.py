@@ -10,7 +10,7 @@ from rdflib import Graph, Literal, Namespace
 from rdflib.namespace import OWL, RDF, RDFS
 
 from scripts.export import export_kg_formats as export
-from src.ontodisco.core import pipeline
+from src.ontodisco.core import checkpoints, pipeline
 from src.ontodisco.hierarchy.constraints import ConstraintStrength, RelationConstraint, induce_constraints
 from src.ontodisco.dedup.entity_dedup import CanonicalEntity, EntityDeduplicationResult
 from src.ontodisco.hierarchy.hierarchy_induction import HierarchyEdge, HierarchyInductionResult, SynthesizedType, TypeHierarchy
@@ -226,7 +226,7 @@ def test_cli_schema_only_and_extra_formats(schema, rows, tmp_path, monkeypatch):
 def _checkpoints(run, schema):
     for key, value in zip(("type_dedup", "relation_dedup", "hierarchy_induction", "entity_dedup", "constraints"),
                           schema):
-        pipeline._save_checkpoint(run, key, value)
+        checkpoints.save(run, key, value)
 
 
 def test_cli_scopes_runs_stably_and_uses_frozen_seed_metadata(schema, rows, tmp_path, monkeypatch, capsys):
@@ -238,7 +238,7 @@ def test_cli_scopes_runs_stably_and_uses_frozen_seed_metadata(schema, rows, tmp_
         output = tmp_path / folder
         run = output / "checkpoints" / f"run_{run_no}"
         _checkpoints(run, schema)
-        pipeline._save_checkpoint(run, "relation_directions", DIRECTIONS)
+        checkpoints.save(run, "relation_directions", DIRECTIONS)
         (run / "run_metadata.json").write_text(json.dumps({"config": {"hierarchy": {"seed_roots": ["Endurante"]}}}))
         monkeypatch.setattr(sys, "argv", ["export", "--triplets", str(triplets), "--output-dir", str(output),
                                           "--run", str(run_no)])
@@ -277,12 +277,12 @@ def test_pipeline_saves_directions_and_legacy_resume_is_free(schema, rows, tmp_p
     run = tmp_path / "checkpoints" / "run_1"
     first = pipeline.run_pipeline(config)
     scope = export.run_scope(run)
-    assert scope == pipeline._load_checkpoint(run, "run_uuid")
+    assert scope == checkpoints.load(run, "run_uuid")
     moved = tmp_path / "copy" / "checkpoints" / "run_1"
-    pipeline._save_checkpoint(moved, "run_uuid", scope)
+    checkpoints.save(moved, "run_uuid", scope)
     assert export.run_scope(moved) == scope
-    assert first.direction_by_relation == pipeline._load_checkpoint(run, "relation_directions") == DIRECTIONS
-    assert first.constraints == pipeline._load_checkpoint(run, "constraints")
+    assert first.direction_by_relation == checkpoints.load(run, "relation_directions") == DIRECTIONS
+    assert first.constraints == checkpoints.load(run, "constraints")
     assert [(c.domain_type_id, c.range_type_id, c.support) for c in first.constraints] == [("P", "F", 2)]
     assert pipeline.run_pipeline(config, resume=True).direction_by_relation == DIRECTIONS
     assert export.run_scope(run) == scope
@@ -296,9 +296,9 @@ def test_pipeline_saves_directions_and_legacy_resume_is_free(schema, rows, tmp_p
 
 
 def test_fresh_runs_do_not_share_a_directory_if_the_listing_is_stale(tmp_path, monkeypatch):
-    monkeypatch.setattr(pipeline, "_existing_run_numbers", lambda root: [])
-    first = pipeline._resolve_run_dir(tmp_path, resume=False)
-    second = pipeline._resolve_run_dir(tmp_path, resume=False)
+    monkeypatch.setattr(checkpoints, "run_numbers", lambda root: [])
+    first = checkpoints.allocate_run_dir(tmp_path, resume=False)
+    second = checkpoints.allocate_run_dir(tmp_path, resume=False)
     assert first.is_dir() and second.is_dir() and first != second
 
 

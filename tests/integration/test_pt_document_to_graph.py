@@ -15,7 +15,7 @@ from rdflib.namespace import OWL, RDF, RDFS
 
 from scripts.export import export_kg_formats
 from scripts.benchmarks.mine import extract_triplets
-from src.ontodisco.core import pipeline
+from src.ontodisco.core import checkpoints, pipeline
 from src.ontodisco.dedup.dedup_base import ContrieverEmbedder
 from src.ontodisco.llm.openai_utils import LLMTripletExtractor
 
@@ -100,8 +100,8 @@ def test_pt_document_to_graph(tmp_path, monkeypatch):
 
     pipeline.run_pipeline(config)
     run = Path(config.output_dir) / "checkpoints/run_1"
-    run_id = pipeline._load_checkpoint(run, "run_uuid")
-    directions = pipeline._load_checkpoint(run, "relation_directions")
+    run_id = checkpoints.load(run, "run_uuid")
+    directions = checkpoints.load(run, "relation_directions")
     relation, = [r for r, forms in directions.items() if forms.get("foi dirigido por") == "inverted"]
     monkeypatch.setattr(sys, "argv", ["export", "--run", "1", "--output-dir", config.output_dir,
                                       "--triplets", config.input_path])
