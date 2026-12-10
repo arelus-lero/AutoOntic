@@ -129,6 +129,57 @@ def _link_versions(g: "_Graph") -> int:
     return linked
 
 
+# D05 (provisional rule). A "revoga" occurrence whose object names a WHOLE act ("Resolução Normativa ANEEL
+# nº 414"), with no device ("art.", "inciso", "§", "item", "anexo"), revokes that REN. "revogado por" is NOT
+# used: in REN 1.000 it marks devices of REN 1.000 revoked by later acts, not the whole act.
+_REN_INTEIRA = re.compile(r"^\s*(?:a\s+)?(?:resolu[cç][aã]o\s+normativa|ren)\b(?:\s+aneel)?\s*"
+                          r"(?:n[ºo°.]*\s*)?(?P<num>\d{1,2}\.\d{3}|\d{1,4})"
+                          r"(?:\s*,\s*de\s+[^,;]*|/(?P<ano>\d{4}))?\s*\.?\s*$",
+                          re.IGNORECASE)
+_DISPOSITIVO = re.compile(r"\b(?:art\.?|artigo|inciso|par[aá]grafo|item|anexo|al[ií]nea|cap[ií]tulo)\b|§",
+                          re.IGNORECASE)
+
+
+def revogacoes(statements) -> dict[int, str]:
+    """REN number -> doc id of the revoking act, from extracted "revoga" occurrences (D05)."""
+    out: dict[int, str] = {}
+    for st in statements or ():
+        rel = (st.get("raw_relation") or "").strip().lower()
+        obj = st.get("raw_object") or ""
+        doc = str((st.get("source") or {}).get("source_essay_id") or "").split("@", 1)[0]
+        if rel != "revoga" or not doc.startswith("REN_") or _DISPOSITIVO.search(obj):
+            continue
+        m = _REN_INTEIRA.match(obj)
+        if m:
+            out.setdefault(int(m["num"].replace(".", "")), doc)
+    return out
+
+
+def vigencia_derivada(g: "_Graph", revogadas: dict[int, str]) -> dict:
+    """D05: ``statusVigenciaDerivado`` + ``vigenciaOrigem: "derivada"`` on every Expression, never touching
+    ``statusVigencia``. PRODIST/PRORET (and REN retificações): the latest Expression of its Work is
+    "vigente", earlier ones "substituída". REN: "revogada" when an extracted "revoga" names it, else the
+    same latest/earlier rule. Revoked RENs outside the graph are counted, not invented as nodes."""
+    stats = Counter()
+    nums = {}
+    for ref, props in g.nodes.items():
+        if ref[0] != "Expression":
+            continue
+        status = "vigente" if props.get("ultimaExpressao") else "substituída"
+        m = re.match(r"ren/\d{4}/(\d+)", ref[1])
+        if m:
+            nums[int(m[1])] = True
+            if int(m[1]) in revogadas:
+                status = "revogada"
+                props["revogadaPor"] = revogadas[int(m[1])]
+        props["statusVigenciaDerivado"] = status
+        props["vigenciaOrigem"] = "derivada"
+        stats[status] += 1
+    stats["revogacoes_extraidas"] = len(revogadas)
+    stats["revogadas_fora_do_grafo"] = sum(n not in nums for n in revogadas)
+    return dict(stats)
+
+
 def _json(value) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
@@ -266,6 +317,7 @@ def resolve_statements(triplets, type_vocab, relation_vocab, entity_vocab,
             "occurrence_id": f"{digest}_{duplicates[digest]}", "relation_id": rid,
             "subject_id": subject_id, "object_id": object_id,
             "raw_subject_id": sid, "raw_object_id": oid, "raw_relation": raw_relation,
+            "raw_object": row.get("object"),  # D05: read by revogacoes(); not emitted in the graph
             "direction": direction, "source": {k: v for k, v in row.items() if k not in _CORE_FIELDS},
             "qualifiers": qualifiers,
         })
@@ -358,6 +410,7 @@ def _build(type_vocab, relation_vocab, hierarchy_result, entity_vocab, constrain
             logger.warning("--obra-expressao needs occurrences: no Work/Expression nodes without them")
         else:
             logger.info("Linked %d occurrence(s) to a Work/Expression", _link_versions(g))
+            logger.info("Vigência derivada (D05): %s", vigencia_derivada(g, revogacoes(statements)))
     vocabs = (("Class", type_vocab, False), ("Relation", relation_vocab, False), ("Entity", entity_vocab, True))
     for kind, vocab, strip in vocabs:
         for key, item in (vocab.items.items() if vocab else ()):
