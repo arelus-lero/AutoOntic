@@ -35,7 +35,7 @@ Desde o último commit, a versão atual acrescentou, entre outras coisas:
 ```mermaid
 flowchart LR
     subgraph Entrada
-        PDF[PDFs / textos] -->|scripts/pdf_to_corpus.py| DOCS["docs JSON<br/>{id, topic, content}"]
+        PDF[PDFs / textos] -->|src/ontodisco/pdf_to_corpus.py| DOCS["docs JSON<br/>{id, topic, content}"]
         PDF -->|"regulatory_chunking<br/>+ to_corpus (opcional)"| SDOCS["docs JSON<br/>{id, topic, content, windows}"]
     end
     SDOCS -->|"extract_triplets.py<br/>(janelas estruturais)"| RAW
@@ -56,7 +56,7 @@ flowchart LR
     PIPE --> CK[(checkpoints/run_N/*.pkl<br/>run_metadata.json)]
     CK -->|export_kg_formats.py| OUT[ontology.ttl<br/>graph.cypher]
     CK -->|export_refined_triplets.py| REF[refined_triplets.jsonl]
-    CK -->|streamlit run scripts/webapp/app.py| VIEW[Viewer / Ontology Lab]
+    CK -->|streamlit run apps/webapp/app.py| VIEW[Viewer / Ontology Lab]
 ```
 
 ### Layout do repositório
@@ -363,7 +363,7 @@ O CLI (`python -m src.ontodisco.quality_metrics --run-dir ...`) ainda acrescenta
 
 > **Os dois chunkers do repositório.** As janelas desta seção **não são** os chunks estruturais do §9.4.
 >
-> | | `text_chunk.py` (extração de triplas) | `scripts/regulatory_chunking/` (RAG) |
+> | | `text_chunk.py` (extração de triplas) | `src/ontodisco/chunking/` (RAG) |
 > |---|---|---|
 > | Unidade de medida | Caracteres (`max_chars`, ex.: 6000 ≈ 1.500 tokens) | Tokens do tokenizer do mContriever (≤ 512) |
 > | Onde corta | Parágrafo → frase → espaço, sem conhecer a estrutura da norma | Dispositivo: artigo, §, inciso, alínea, item, tabela |
@@ -375,7 +375,7 @@ O CLI (`python -m src.ontodisco.quality_metrics --run-dir ...`) ainda acrescenta
 
 ### 8.2 Extração retomável (`src/ontodisco/corpus_extraction.py`)
 
-- **Entrada:** um array JSON `{id, topic, content}`, recebido via `scripts/mine_benchmark/extract_triplets.py` (genérico) ou `scripts/bie_benchmark/extract_triplets.py`.
+- **Entrada:** um array JSON `{id, topic, content}`, recebido via `scripts/benchmarks/mine/extract_triplets.py` (genérico) ou `scripts/benchmarks/bie/extract_triplets.py`.
 - **Envio ao LLM:** sem contexto, o texto vai direto ao prompt de extração. Com contexto, a mensagem leva JSON `{"Context", "Text"}` e uma instrução adicional.
 - **Validação estrita** (`parse_response`, `:56`): espera `{"triplets": [...]}` com os cinco campos não vazios. Qualquer erro invalida a janela inteira.
 - **Estado:** um sidecar SQLite `<output>.state.sqlite3`, com assinatura de configuração (janelas, idioma, modelo) e hash por documento. Se o config ou um documento mudar, a execução recusa continuar.
@@ -384,7 +384,7 @@ O CLI (`python -m src.ontodisco.quality_metrics --run-dir ...`) ainda acrescenta
 - **Janelas prontas (modo estrutural):** um `Document` pode trazer `windows` (`Window` = `TextChunk` + `meta`). Elas substituem `iter_chunks`, e `max_chars`/`overlap` são ignorados. As janelas são validadas (ordenadas, disjuntas, `body` igual ao trecho do texto). O contexto não é um trecho da fonte: ele sai literalmente em `source_window_context`, e `source_context_start = source_char_start`. Cada chave de `meta` vira `source_<chave>` em todas as triplas da janela. A assinatura do estado muda para `structural-v1`, então não dá para retomar um modo com o estado do outro. O driver `mine_benchmark/extract_triplets.py` usa esse modo sozinho quando o registro JSON tem `windows`.
 - **Legado:** `--trust-legacy` importa um JSONL antigo, sem sidecar, como documentos já concluídos.
 
-### 8.3 Filtro de fundamentação (`scripts/filter_grounded_triplets.py`)
+### 8.3 Filtro de fundamentação (`scripts/export/filter_grounded_triplets.py`)
 
 - Reconstrói a janela de origem de cada tripla a partir dos offsets.
 - Pergunta a um LLM juiz (`extraction_groundedness`) se cada fato é sustentado pelo trecho, com até 30 fatos por chamada.
@@ -410,7 +410,7 @@ O cabeçalho de `pt_aneel.yaml` registra que todos os encoders foram fracos no v
 
 ### 9.2 Componentes específicos
 
-- **Calibração:** `scripts/calibrate_embedding_thresholds.py` mede a qualidade dos pares candidatos do HDBSCAN em pools de calibração e de holdout. Os probes estão em `tests/fixtures/pt_embedding_probe.json` e `pt_aneel_embedding_probe.json`.
+- **Calibração:** `scripts/tools/calibrate_embedding_thresholds.py` mede a qualidade dos pares candidatos do HDBSCAN em pools de calibração e de holdout. Os probes estão em `tests/fixtures/pt_embedding_probe.json` e `pt_aneel_embedding_probe.json`.
 - **Literais tipados:** `src/ontodisco/literals.py`, função `parse_literal`, converte valores inteiros em português em literais XSD:
   - datas → `xsd:date`, `gYearMonth` ou `gYear`;
   - percentuais → `decimal` com unidade `%`;
@@ -418,38 +418,38 @@ O cabeçalho de `pt_aneel.yaml` registra que todos os encoders foram fracos no v
   - durações → `xsd:duration`;
   - grandezas com unidade (kV, kWh, dias úteis…).
   Números soltos só são convertidos quando o tipo do objeto indica um valor. Só o exportador usa este módulo.
-- **PDF → corpus:** `scripts/pdf_to_corpus.py`, com `pdftotext` do poppler:
+- **PDF → corpus:** `src/ontodisco/pdf_to_corpus.py`, com `pdftotext` do poppler:
   - remove cabeçalhos e rodapés repetidos e números de página, e reúne palavras hifenizadas;
   - abre parágrafos antes de Art., §, TÍTULO, CAPÍTULO, Seção e itens numerados;
   - trata arquivos `<família>_vN.pdf` como versões. Com `--versions latest`, um arquivo sem sufixo recebe `version: null` e é ordenado pela "Redação dada pela REN…" mais recente que cita.
   - Não faz OCR: páginas escaneadas saem vazias, com um aviso.
-- **Avaliação PT:** `scripts/pt_eval/`:
+- **Avaliação PT:** `scripts/eval/`:
   - `sample_gold_passages.py` amostra trechos para anotação;
   - `score_gold.py` pontua contra o gold por casamento exato normalizado, com uma passada semântica opcional por LLM.
 
 ### 9.3 Sequência ANEEL completa (`README.md:157-165`)
 
 ```bash
-python -m scripts.pdf_to_corpus --input nos-fontes --output data/pt_aneel_docs.json --versions latest
-python -m scripts.mine_benchmark.extract_triplets --essays data/pt_aneel_docs.json --output data/pt_aneel_triplets.raw.jsonl --config configs/pt_aneel.yaml
-python -m scripts.filter_grounded_triplets --triplets data/pt_aneel_triplets.raw.jsonl --documents data/pt_aneel_docs.json --output data/pt_aneel_triplets.jsonl --config configs/pt_aneel.yaml
+python -m src.ontodisco.pdf_to_corpus --input nos-fontes --output data/pt_aneel_docs.json --versions latest
+python -m scripts.benchmarks.mine.extract_triplets --essays data/pt_aneel_docs.json --output data/pt_aneel_triplets.raw.jsonl --config configs/pt_aneel.yaml
+python -m scripts.export.filter_grounded_triplets --triplets data/pt_aneel_triplets.raw.jsonl --documents data/pt_aneel_docs.json --output data/pt_aneel_triplets.jsonl --config configs/pt_aneel.yaml
 python -m src.ontodisco.pipeline --config configs/pt_aneel.yaml
-python -m scripts.export_kg_formats --triplets data/pt_aneel_triplets.jsonl --output-dir output/pt_aneel --typed-literals
+python -m scripts.export.export_kg_formats --triplets data/pt_aneel_triplets.jsonl --output-dir output/pt_aneel --typed-literals
 ```
 
 **Execução de referência** (em `data/`): 6 documentos, cerca de 1,1M caracteres. A extração produziu 10.865 triplas. O filtro manteve 9.785 e rejeitou 1.080, com custo de juiz de US$ 1,51. O pipeline (`output/pt_aneel/checkpoints/run_1/`) está parcial: já tem relações, tipos e hierarquia, e a etapa de entidades estava em andamento em 2026-12-05.
 
-### 9.4 Chunking regulatório para RAG (`scripts/regulatory_chunking/`)
+### 9.4 Chunking regulatório para RAG (`src/ontodisco/chunking/`)
 
 Pacote que transforma os PDFs da ANEEL em chunks estruturais **autossuficientes**, cada um com metadados de citação, para uso em RAG. Opcionalmente, ele também alimenta a extração de triplas (§9.4.1).
 
 #### 9.4.1 Chunks estruturais como janelas de extração (`to_corpus.py`)
 
 ```powershell
-python -m scripts.regulatory_chunking --input nos-fontes --output data/pt_aneel_chunks.jsonl
-python -m scripts.regulatory_chunking.to_corpus --chunks data/pt_aneel_chunks.jsonl --output data/pt_aneel_docs_struct.json --config configs/pt_aneel.yaml --doc-ids prodist_modulo_1,prodist_modulo_8_v14,ren_1000_2021_consolidada,ren_1095_2024,ren_1137_2025,ren_1162_2026
-python -m scripts.mine_benchmark.extract_triplets --essays data/pt_aneel_docs_struct.json --output data/pt_aneel_triplets_struct.raw.jsonl --config configs/pt_aneel.yaml
-python -m scripts.filter_grounded_triplets --triplets data/pt_aneel_triplets_struct.raw.jsonl --documents data/pt_aneel_docs_struct.json --output data/pt_aneel_triplets_struct.jsonl --config configs/pt_aneel.yaml
+python -m src.ontodisco.chunking --input nos-fontes --output data/pt_aneel_chunks.jsonl
+python -m src.ontodisco.chunking.to_corpus --chunks data/pt_aneel_chunks.jsonl --output data/pt_aneel_docs_struct.json --config configs/pt_aneel.yaml --doc-ids prodist_modulo_1,prodist_modulo_8_v14,ren_1000_2021_consolidada,ren_1095_2024,ren_1137_2025,ren_1162_2026
+python -m scripts.benchmarks.mine.extract_triplets --essays data/pt_aneel_docs_struct.json --output data/pt_aneel_triplets_struct.raw.jsonl --config configs/pt_aneel.yaml
+python -m scripts.export.filter_grounded_triplets --triplets data/pt_aneel_triplets_struct.raw.jsonl --documents data/pt_aneel_docs_struct.json --output data/pt_aneel_triplets_struct.jsonl --config configs/pt_aneel.yaml
 ```
 
 - `content` = os `texto` dos chunks de cada `doc_id`, unidos por uma linha em branco. Os offsets das triplas apontam para esse texto, que **não** é o mesmo do `pdf_to_corpus`.
@@ -462,7 +462,7 @@ python -m scripts.filter_grounded_triplets --triplets data/pt_aneel_triplets_str
 **Como rodar:**
 
 ```powershell
-python -m scripts.regulatory_chunking --input nos-fontes --output audit/chunks_depois.jsonl
+python -m src.ontodisco.chunking --input nos-fontes --output audit/chunks_depois.jsonl
 ```
 
 - `--input` aceita um PDF ou uma pasta.
@@ -537,8 +537,8 @@ Resultados registrados em `audit/RELATORIO_CHUNKING.md`:
 O pacote também aceita os `.md` limpos do acervo (153 documentos: 4 REN, 67 PRODIST de 2009-2020, 82 PRORET), cada um com front matter YAML. Com uma pasta sem PDFs, `--input` busca todos os `*.md` abaixo dela.
 
 ```powershell
-python -m scripts.regulatory_chunking --input C:\Users\aurelio\workspaces\mds_ren_prodist_proret\rag\docs --output audit/rag_md/chunks_md.jsonl
-python -m scripts.regulatory_chunking.audit --before-rag <acervo>/rag/chunks.jsonl --after audit/rag_md/chunks_md.jsonl --null-reasons audit/rag_md/campos_nulos.json --rerun <2ª execução> --output audit/rag_md/auditoria.json
+python -m src.ontodisco.chunking --input C:\Users\aurelio\workspaces\mds_ren_prodist_proret\rag\docs --output audit/rag_md/chunks_md.jsonl
+python -m src.ontodisco.chunking.audit --before-rag <acervo>/rag/chunks.jsonl --after audit/rag_md/chunks_md.jsonl --null-reasons audit/rag_md/campos_nulos.json --rerun <2ª execução> --output audit/rag_md/auditoria.json
 ```
 
 - `--only-latest` limita a execução aos documentos com `ultima_revisao_no_acervo: true`.
@@ -607,10 +607,10 @@ Os 47 testes do pacote PDF continuam passando, e há mais 10 em `tests/unit/test
 
 | Ferramenta | Função |
 |---|---|
-| `scripts/export_kg_formats.py` *(não commitado)* | Gera `ontology.ttl` (OWL) e `graph.cypher` a partir dos checkpoints, sem LLM. Inclui nós de Occurrence (proveniência e qualificadores), nós de Signature (domínio/alcance conjunto) e orientação incerta como evidência. `--typed-literals` gera `owl:DatatypeProperty` e propriedades `val:` |
-| `scripts/export_refined_triplets.py` | Re-resolve as triplas brutas para IDs canônicos e grava `refined_triplets.jsonl` |
-| `scripts/visualize_hierarchy.py` / `visualize_constraints.py` | HTML autocontido e pesquisável da hierarquia e das restrições |
-| `scripts/webapp/` (`streamlit run scripts/webapp/app.py`) | Viewer Streamlit (ver abaixo) |
+| `scripts/export/export_kg_formats.py` *(não commitado)* | Gera `ontology.ttl` (OWL) e `graph.cypher` a partir dos checkpoints, sem LLM. Inclui nós de Occurrence (proveniência e qualificadores), nós de Signature (domínio/alcance conjunto) e orientação incerta como evidência. `--typed-literals` gera `owl:DatatypeProperty` e propriedades `val:` |
+| `scripts/export/export_refined_triplets.py` | Re-resolve as triplas brutas para IDs canônicos e grava `refined_triplets.jsonl` |
+| `scripts/tools/visualize_hierarchy.py` / `visualize_constraints.py` | HTML autocontido e pesquisável da hierarquia e das restrições |
+| `apps/webapp/` (`streamlit run apps/webapp/app.py`) | Viewer Streamlit (ver abaixo) |
 
 **Páginas do webapp:**
 
@@ -623,7 +623,7 @@ Os 47 testes do pacote PDF continuam passando, e há mais 10 em `tests/unit/test
   - Permite rodar uma re-fusão limitada por LLM.
   - Ao salvar, cria **sempre uma nova execução** com novo UUID.
 
-O apoio fica em `scripts/webapp/lib/` *(não commitado)*: `data.py`, `graph.py` e `sandbox.py`. Os componentes D3 ficam em `components/`.
+O apoio fica em `apps/webapp/lib/` *(não commitado)*: `data.py`, `graph.py` e `sandbox.py`. Os componentes D3 ficam em `components/`.
 
 ---
 
@@ -631,12 +631,12 @@ O apoio fica em `scripts/webapp/lib/` *(não commitado)*: `data.py`, `graph.py` 
 
 | Benchmark | Pasta | Fluxo |
 |---|---|---|
-| **MINE** (kg-gen, 101 ensaios) | `scripts/mine_benchmark/` | `download_mine.py` → `extract_triplets.py` → `run_pipeline_mine.py` → `build_kg_graph.py` → `run_judge_eval.py` / `run_judge_eval_per_essay.py` (julgamento por LLM via kg-gen; precisa de um ambiente conda `mine_eval`, Python ≥3.10). Wrapper: `run_all.sh`. Também há `ontology_linked_extraction.py`, no estilo Wikontic |
-| **Text2KGBench** (`wikidata_tekgen`: 10 ontologias; `dbpedia_webnlg`: 19) | `scripts/text2kgbench_eval/` | Download, extração por sentença, pipeline e `run_judge_eval.py` (casamento com o gold por LLM juiz e julgamento de domínio/alcance contra a ontologia gold). Auxiliares: `check_groundedness.py`, `apply_groundedness_filter.py`, `ablate_type_canonicalization.py`, `compare_domain_reports.py`. Wrappers: `run_all.sh`, `run_multi_domain.sh`, `run_full_sweep.sh` |
-| **BIE** (biomédico, 33.998 itens) | `scripts/bie_benchmark/` | `extract_triplets.py` sobre `corpus_extraction`, com amostragem estratificada (`--sample-per-task`) |
-| **MuSiQue QA** | `scripts/musique_qa_eval/` | QA multi-hop sobre o KG (`run_qa_eval.py`, `compare_qa_reports.py`) |
-| **Clinrecs** (recomendações clínicas em russo) | `scripts/clinrecs/` | Conversão de IDs e extração com `--ru` |
-| **Sementes Wikidata** | `scripts/seed_roots/` | Levantamento SPARQL de classes P279 e expansão; deu origem a `configs/seeds/wikidata.yaml` |
+| **MINE** (kg-gen, 101 ensaios) | `scripts/benchmarks/mine/` | `download_mine.py` → `extract_triplets.py` → `run_pipeline_mine.py` → `build_kg_graph.py` → `run_judge_eval.py` / `run_judge_eval_per_essay.py` (julgamento por LLM via kg-gen; precisa de um ambiente conda `mine_eval`, Python ≥3.10). Wrapper: `run_all.sh`. Também há `ontology_linked_extraction.py`, no estilo Wikontic |
+| **Text2KGBench** (`wikidata_tekgen`: 10 ontologias; `dbpedia_webnlg`: 19) | `scripts/benchmarks/text2kgbench/` | Download, extração por sentença, pipeline e `run_judge_eval.py` (casamento com o gold por LLM juiz e julgamento de domínio/alcance contra a ontologia gold). Auxiliares: `check_groundedness.py`, `apply_groundedness_filter.py`, `ablate_type_canonicalization.py`, `compare_domain_reports.py`. Wrappers: `run_all.sh`, `run_multi_domain.sh`, `run_full_sweep.sh` |
+| **BIE** (biomédico, 33.998 itens) | `scripts/benchmarks/bie/` | `extract_triplets.py` sobre `corpus_extraction`, com amostragem estratificada (`--sample-per-task`) |
+| **MuSiQue QA** | `scripts/benchmarks/musique_qa/` | QA multi-hop sobre o KG (`run_qa_eval.py`, `compare_qa_reports.py`) |
+| **Clinrecs** (recomendações clínicas em russo) | `scripts/benchmarks/clinrecs/` | Conversão de IDs e extração com `--ru` |
+| **Sementes Wikidata** | `scripts/tools/seed_roots/` | Levantamento SPARQL de classes P279 e expansão; deu origem a `configs/seeds/wikidata.yaml` |
 
 **Mudança atual na avaliação:** o juiz do Text2KGBench só seleciona a restrição quando a direção é `forward` ou `inverted`.
 
@@ -725,8 +725,8 @@ Não há `pytest.ini`, `conftest.py` nem markers customizados. Alguns testes usa
 - **Extração:** `corpus_extraction.py`, `text_chunk.py`; extratores MINE e BIE reescritos sobre o novo motor; extrator Text2KGBench passa a usar o idioma do config.
 - **Provedores:** `utils/llm_client.py`.
 - **Fluxo ANEEL:** `pdf_to_corpus.py`, `filter_grounded_triplets.py`, `export_kg_formats.py`, `calibrate_embedding_thresholds.py`, `pt_eval/`.
-- **Auditoria RAG:** `scripts/regulatory_chunking/`, `audit/`, `nos-fontes/`.
-- **Viewer:** `scripts/webapp/app.py` e `lib/`; o Ontology Lab repassa o idioma.
+- **Auditoria RAG:** `src/ontodisco/chunking/`, `audit/`, `nos-fontes/`.
+- **Viewer:** `apps/webapp/app.py` e `lib/`; o Ontology Lab repassa o idioma.
 - **Testes:** 15 arquivos unitários novos, a suíte de integração, fixtures e `tests/requirements-pt.txt`.
 
 ---

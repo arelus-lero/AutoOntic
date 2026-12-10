@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from scripts import calibrate_embedding_thresholds as probe
+from scripts.tools import calibrate_embedding_thresholds as probe
 from src.ontodisco import entity_dedup
 
 

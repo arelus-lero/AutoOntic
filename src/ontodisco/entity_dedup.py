@@ -244,7 +244,7 @@ def entity_embedding_text(name: str, type_label: str, form: str = "label_type") 
     historical default), ``label`` (name only) or ``label_bracket``
     ("tarifa tusd [tarifa]"). The pt_aneel_rag clusters grouped by the shape
     of the label, type included, rather than its meaning (laudo, crítica 7);
-    compare the forms with scripts/calibrate_embedding_thresholds.py
+    compare the forms with scripts/tools/calibrate_embedding_thresholds.py
     --entity-text before changing the default."""
     if form == "label":
         return name

@@ -150,12 +150,12 @@ class EmbeddingConfig:
 class ExtractionConfig:
     """Document splitting for the text extractor. The orchestrated pipeline
     reads triplets that have already been extracted; these fields are read by
-    scripts.mine_benchmark.extract_triplets. max_chars <= 0 leaves each
+    scripts.benchmarks.mine.extract_triplets. max_chars <= 0 leaves each
     document as a single LLM call, which is what the English benchmarks use."""
     max_chars: int = 0
     overlap_chars: int = 400
     max_parallel_workers: int = 1  # concurrent LLM calls over windows; 1 = sequential
-    # Structural windows holding a table chunk (scripts.regulatory_chunking.to_corpus):
+    # Structural windows holding a table chunk (src.ontodisco.chunking.to_corpus):
     # a smaller budget, since tables yield the densest output. None or <= 0: no
     # separate limit (table windows use max_chars like the others).
     table_max_chars: Optional[int] = None

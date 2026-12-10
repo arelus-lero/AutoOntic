@@ -6,7 +6,7 @@ Fontes: 8 PDFs (REN 1.000/2021 consolidada, REN 1.095/2024, REN 1.137/2025, REN 
 ## Resumo (≤ 10 linhas)
 
 1. O chunking anterior (`pdf_to_corpus` + `text_chunk.iter_chunks`) corta por caracteres (6.000/400) e não guarda dispositivo, página, versão nem vigência. Resultado: **100 % dos 270 chunks violavam C2/C5 e 99,3 % violavam C7**, com janelas de mediana ≈ 1.500 tokens contra um limite de 512.
-2. Decisão pela regra da Etapa 4: violações estruturais em C1-C6 e C9 levam à **refatoração estrutural**, feita no pacote novo `scripts/regulatory_chunking/`, sem dependências novas.
+2. Decisão pela regra da Etapa 4: violações estruturais em C1-C6 e C9 levam à **refatoração estrutural**, feita no pacote novo `src/ontodisco/chunking/`, sem dependências novas.
 3. Depois da refatoração: **2.868 chunks com o schema pedido**. C1, C2, C3, C5, C6, C6b, C9 e C10 ficaram em **0**. Restam três exceções, todas documentadas: C4 (3 tabelas linearizadas), C7 (44 unidades completas < 50 tokens e 7 > 512 por contexto de equação) e C8 (U+FFFD dentro de equações do v13/Módulo 1).
 4. Fidelidade: a sequência de texto dos chunks é **idêntica** ao fluxo-fonte limpo nos 8 PDFs. O recall de palavras é ≥ 0,9998; só se perdem 25 rótulos "Art. N." vazios da REN 1.000, que são artefato de renderização.
 5. Testes: 38 casos novos sobre fixtures extraídas dos PDFs, todos passam. A suíte unitária inteira passa (294 testes). A revisão das correções achou e corrigiu 3 bugs, a análise das triplas achou e corrigiu um quarto (B4) (status que não descia aos filhos, inciso "II-A:", remissões em texto citado) e criou o critério C6b.
@@ -18,19 +18,19 @@ Fontes: 8 PDFs (REN 1.000/2021 consolidada, REN 1.095/2024, REN 1.137/2025, REN 
 
 ## Etapa 1 — Diagnóstico do código
 
-As linhas citadas de `scripts/pdf_to_corpus.py` são da versão **anterior** à correção (cópia em `…/scratchpad/pdf_to_corpus.orig.py`). O arquivo não está versionado no git.
+As linhas citadas de `src/ontodisco/pdf_to_corpus.py` são da versão **anterior** à correção (cópia em `…/scratchpad/pdf_to_corpus.orig.py`). O arquivo não está versionado no git.
 
 | Ponto | Onde | Problema para RAG autossuficiente |
 |---|---|---|
-| Extração | `scripts/pdf_to_corpus.py:126-134` (`pdf_pages`) | Só modo raw do `pdftotext`. As tabelas viram texto corrido, sem colunas (C4). |
-| Junção das páginas | `scripts/pdf_to_corpus.py:159-172` (`clean_pages`) | Junta todas as páginas em uma string (`"\n\n".join`). **O número da página se perde** e o chunk não pode ser citado por página. |
-| Estrutura | `scripts/pdf_to_corpus.py:188-198` (`normalize_structure`) | Só insere quebras antes de Art./§/títulos/itens. Não há árvore de dispositivos. |
-| Registro | `scripts/pdf_to_corpus.py:218-225` | `{id, topic, content, source_file, family, version}`. Sem tipo de ato, número, ano, módulo, dispositivo ou vigência (C5). |
-| Versões | `scripts/pdf_to_corpus.py:85-89` | O arquivo sem sufixo recebe `version = 0`; `select_versions` (`:92-107`) ordena por esse número e, com `latest`, **descartaria `prodist_modulo_8.pdf`** sem evidência de que seja mais antigo (C9). |
+| Extração | `src/ontodisco/pdf_to_corpus.py:126-134` (`pdf_pages`) | Só modo raw do `pdftotext`. As tabelas viram texto corrido, sem colunas (C4). |
+| Junção das páginas | `src/ontodisco/pdf_to_corpus.py:159-172` (`clean_pages`) | Junta todas as páginas em uma string (`"\n\n".join`). **O número da página se perde** e o chunk não pode ser citado por página. |
+| Estrutura | `src/ontodisco/pdf_to_corpus.py:188-198` (`normalize_structure`) | Só insere quebras antes de Art./§/títulos/itens. Não há árvore de dispositivos. |
+| Registro | `src/ontodisco/pdf_to_corpus.py:218-225` | `{id, topic, content, source_file, family, version}`. Sem tipo de ato, número, ano, módulo, dispositivo ou vigência (C5). |
+| Versões | `src/ontodisco/pdf_to_corpus.py:85-89` | O arquivo sem sufixo recebe `version = 0`; `select_versions` (`:92-107`) ordena por esse número e, com `latest`, **descartaria `prodist_modulo_8.pdf`** sem evidência de que seja mais antigo (C9). |
 | Corte | `src/ontodisco/text_chunk.py:71-83` (`iter_chunks`) | Janela por **caracteres**, que prefere linha em branco, depois fim de frase, depois espaço (`_BREAKS`, `:10-14`). Corta artigos, enumerações e tabelas no meio (C1/C3). |
 | Overlap | `src/ontodisco/text_chunk.py:71-83` | O contexto é os 400 caracteres anteriores, não o enunciado do dispositivo. Um inciso pode ficar sem o caput. |
 | Tamanho | `configs/pt_aneel.yaml:52-53` (`max_chars: 6000`, `overlap_chars: 400`) vs `:47` (`facebook/mcontriever`) | ≈ 1.500 tokens por janela contra 512 do encoder: o embedding truncaria ⅔ do texto (C7). |
-| Consumidores | `src/ontodisco/corpus_extraction.py:182` (assinatura `windows-v1`), `:189`, `:197-200`; `scripts/filter_grounded_triplets.py:60-66` | Usam os offsets das janelas no `content`. Por isso `iter_chunks` e o `content` **não podiam mudar** (ver "Impacto nas triplas"). |
+| Consumidores | `src/ontodisco/corpus_extraction.py:182` (assinatura `windows-v1`), `:189`, `:197-200`; `scripts/export/filter_grounded_triplets.py:60-66` | Usam os offsets das janelas no `content`. Por isso `iter_chunks` e o `content` **não podiam mudar** (ver "Impacto nas triplas"). |
 
 Não existe RAG no repositório. O único chunking servia à extração de triplas.
 
@@ -51,7 +51,7 @@ Tabela corrigida em relação ao plano inicial; as correções estão marcadas c
 
 ## Etapa 3 — Baseline (`audit/chunks_antes.jsonl`)
 
-Os 8 PDFs foram processados pelo código atual (`build_corpus`, `versions=all`, mais `iter_chunks(6000, 400)`), o que deu **270 chunks**. As heurísticas estão em `scripts/regulatory_chunking/audit.py` e cada violação está listada com `chunk_id` e um trecho de até 200 caracteres em `audit/auditoria.json → antes.violacoes`.
+Os 8 PDFs foram processados pelo código atual (`build_corpus`, `versions=all`, mais `iter_chunks(6000, 400)`), o que deu **270 chunks**. As heurísticas estão em `src/ontodisco/chunking/audit.py` e cada violação está listada com `chunk_id` e um trecho de até 200 caracteres em `audit/auditoria.json → antes.violacoes`.
 
 | Critério | O que foi medido | Chunks violando | % |
 |---|---|---|---|
@@ -75,7 +75,7 @@ Pela regra, com os números medidos: há violações em C1, C2, C3, C4, C5, C6 e
 
 ### Onde
 
-Pacote novo **`scripts/regulatory_chunking/`**; o CLI é `python -m scripts.regulatory_chunking --input nos-fontes --output audit/chunks_depois.jsonl`.
+Pacote novo **`src/ontodisco/chunking/`**; o CLI é `python -m src.ontodisco.chunking --input nos-fontes --output audit/chunks_depois.jsonl`.
 
 | Módulo | Função |
 |---|---|
@@ -104,9 +104,9 @@ Pacote novo **`scripts/regulatory_chunking/`**; o CLI é `python -m scripts.regu
 
 | Arquivo | Mudança | Por quê |
 |---|---|---|
-| `scripts/pdf_to_corpus.py` | `parse_source`: um arquivo sem sufixo `_vN` passa a ter `version = None` em vez de 0. **Quebra documentada:** o campo `version` do registro deixa de ser sempre `int`; ninguém no repositório o lê (grep em `src/` e `scripts/`). | Bug de C9: rev. 0 inventada. |
-| `scripts/pdf_to_corpus.py` | `latest_amendment()` e `select_versions(…, evidence)`: o arquivo sem número é ordenado pela nota de alteração mais recente que cita. **Em empate ou sem evidência, os dois ficam**, com aviso. | `--versions latest` descartava `prodist_modulo_8.pdf` às cegas. |
-| `scripts/pdf_to_corpus.py` | `pdf_pages(…, layout=False)` e `clean_page_list()`; `clean_pages` delega a ela, sem mudar o comportamento. | Reuso pelo pacote novo (páginas e tabelas). |
+| `src/ontodisco/pdf_to_corpus.py` | `parse_source`: um arquivo sem sufixo `_vN` passa a ter `version = None` em vez de 0. **Quebra documentada:** o campo `version` do registro deixa de ser sempre `int`; ninguém no repositório o lê (grep em `src/` e `scripts/`). | Bug de C9: rev. 0 inventada. |
+| `src/ontodisco/pdf_to_corpus.py` | `latest_amendment()` e `select_versions(…, evidence)`: o arquivo sem número é ordenado pela nota de alteração mais recente que cita. **Em empate ou sem evidência, os dois ficam**, com aviso. | `--versions latest` descartava `prodist_modulo_8.pdf` às cegas. |
+| `src/ontodisco/pdf_to_corpus.py` | `pdf_pages(…, layout=False)` e `clean_page_list()`; `clean_pages` delega a ela, sem mudar o comportamento. | Reuso pelo pacote novo (páginas e tabelas). |
 | `tests/unit/test_pdf_to_corpus.py` | Expectativas de `latest` atualizadas; novo `test_unsuffixed_file_has_unknown_version`. | Acompanha a correção acima. |
 
 `src/ontodisco/text_chunk.py` e `src/ontodisco/corpus_extraction.py` **não foram alterados**.
@@ -271,7 +271,7 @@ Pedido: revisar as heurísticas corrigidas no fim da primeira rodada, procurando
 - Diferença de política: com `--versions latest`, `prodist_modulo_8` agora **entra junto com** `prodist_modulo_8_v14`, por empate na evidência (antes, o arquivo sem sufixo era descartado). As triplas atuais do Módulo 8 vêm só do v14.
   - Para reextrair, use um `--output` **novo**: `_publish` (`corpus_extraction.py:150-159`) despeja todas as linhas da tabela de chunks, e reaproveitar o arquivo deixaria as triplas antigas misturadas.
   - Nada foi reextraído, porque reextrair custa chamadas de LLM.
-- Ligação tripla ↔ dispositivo: medida por `scripts/regulatory_chunking/triplas.py` (só leitura, sem LLM). Saídas: `audit/impacto_triplas.json` (contagens, QA, sensibilidade, precisão), `audit/triplas_anotadas.jsonl` (cada linha original + `citacao`) e `audit/triplas_rotulos.jsonl` (167 rótulos manuais). Duas execuções dão saídas byte-idênticas; o sha256 de `data/pt_aneel_triplets.jsonl` e `data/pt_aneel_docs.json` não mudou.
+- Ligação tripla ↔ dispositivo: medida por `src/ontodisco/chunking/triplas.py` (só leitura, sem LLM). Saídas: `audit/impacto_triplas.json` (contagens, QA, sensibilidade, precisão), `audit/triplas_anotadas.jsonl` (cada linha original + `citacao`) e `audit/triplas_rotulos.jsonl` (167 rótulos manuais). Duas execuções dão saídas byte-idênticas; o sha256 de `data/pt_aneel_triplets.jsonl` e `data/pt_aneel_docs.json` não mudou.
 
 ### Metodologia
 
@@ -321,7 +321,7 @@ Pedido: revisar as heurísticas corrigidas no fim da primeira rodada, procurando
 
 Na REN 1.000, Art. 666, um "§ 2º" inline depois de "inciso I do § 1º" não é reconhecido como início de parágrafo. O chunk da redação anterior do inciso II engole o § 2º e o inciso I, e a regra de rótulo repetido marca esse texto vigente como `redacao_alterada`. É o único caso do padrão no corpus.
 
-Correção em `scripts/regulatory_chunking/structure.py` (`parse_ren`): um § aceita abrir parágrafo logo após uma citação terminada em rótulo de §, se for o próximo na sequência e vier seguido de palavra maiúscula. Teste `test_b4_paragraph_after_citation_ending_in_paragraph_label` (falha sem a correção). Efeito: Art. 666 passa de 3 chunks (um falso `redacao_alterada`) a 1 chunk vigente; total 2.870 → 2.868; os outros chunks não mudam; auditoria C1–C10 sem alteração de contagem; triplas não vigentes 38 → 37.
+Correção em `src/ontodisco/chunking/structure.py` (`parse_ren`): um § aceita abrir parágrafo logo após uma citação terminada em rótulo de §, se for o próximo na sequência e vier seguido de palavra maiúscula. Teste `test_b4_paragraph_after_citation_ending_in_paragraph_label` (falha sem a correção). Efeito: Art. 666 passa de 3 chunks (um falso `redacao_alterada`) a 1 chunk vigente; total 2.870 → 2.868; os outros chunks não mudam; auditoria C1–C10 sem alteração de contagem; triplas não vigentes 38 → 37.
 
 ### Limitações
 
@@ -361,10 +361,10 @@ Em todos os outros casos, `modulo` é null nas REN por definição (o campo não
 ## Reprodução
 
 ```
-python -m scripts.regulatory_chunking.inspect_sources --input nos-fontes --output audit/inspecao_fontes.json
-python -m scripts.regulatory_chunking.baseline --input nos-fontes --output audit/chunks_antes.jsonl
-python -m scripts.regulatory_chunking --input nos-fontes --output audit/chunks_depois.jsonl
-python -m scripts.regulatory_chunking.audit --before audit/chunks_antes.jsonl --after audit/chunks_depois.jsonl \
+python -m src.ontodisco.chunking.inspect_sources --input nos-fontes --output audit/inspecao_fontes.json
+python -m src.ontodisco.chunking.baseline --input nos-fontes --output audit/chunks_antes.jsonl
+python -m src.ontodisco.chunking --input nos-fontes --output audit/chunks_depois.jsonl
+python -m src.ontodisco.chunking.audit --before audit/chunks_antes.jsonl --after audit/chunks_depois.jsonl \
     --null-reasons audit/campos_nulos.json --output audit/auditoria.json
 python -m pytest tests/unit/test_regulatory_chunking.py tests/unit/test_pdf_to_corpus.py
 ```

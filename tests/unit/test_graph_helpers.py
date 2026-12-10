@@ -1,5 +1,5 @@
 """
-Tests for scripts/webapp/lib/graph.py's Graph-page helpers: color_group_for
+Tests for apps/webapp/lib/graph.py's Graph-page helpers: color_group_for
 (nearest-selected-ancestor coloring) and type_selection_subgraph (core +
 directly-connected-neighbor node selection). Mirrors
 tests/unit/test_sandbox.py's synthetic-hierarchy fixture style (same
@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import networkx as nx
 
-from scripts.webapp.lib.graph import GraphIndex, color_group_for, type_selection_subgraph
+from apps.webapp.lib.graph import GraphIndex, color_group_for, type_selection_subgraph
 from src.ontodisco.hierarchy_induction import HierarchyEdge, TypeHierarchy
 
 

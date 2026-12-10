@@ -22,12 +22,12 @@ bate com o repositório.
 
 ## Fase 0 — linha de base e suíte de regressão
 
-- `scripts/regulatory_chunking/gatilhos.py`: detector de gatilhos normativos, cobertura por qualificador e
+- `src/ontodisco/chunking/gatilhos.py`: detector de gatilhos normativos, cobertura por qualificador e
   atribuição de uma tripla a um dispositivo (reusado nas fases 1 e 7).
-- `scripts/pt_eval/baseline_metrics.py` → `resources/baselines/baseline_v0.json`, com as seções `piloto`, `run_completo`
+- `scripts/eval/baseline_metrics.py` → `resources/baselines/baseline_v0.json`, com as seções `piloto`, `run_completo`
   (com checkpoints) e `janelas_dev_legacy`.
 - `tests/regression/test_casos_relatorio.py`: casos C1–C14 e N1–N4 sobre fixtures reais
-  (`tests/fixtures/regressao/`, geradas por `scripts/pt_eval/build_regression_fixtures.py`).
+  (`tests/fixtures/regressao/`, geradas por `scripts/eval/build_regression_fixtures.py`).
 - `configs/eval/janelas_dev.yaml` (10 janelas) e `configs/eval/criterio_ganho_v1.yaml` (pré-registro).
 
 **[Decisão] Definições das métricas que o relatório não detalha** (o laudo e a auditoria também não detalham):
@@ -74,7 +74,7 @@ mudam a cada rodada.
   (`llm` | `heuristica` | `nao_atribuido`), `dispositivo_char_start/end` (span do chunk no documento),
   `evidencia_char_start/end` (objeto dentro do chunk, relativo ao chunk) e `schema_version: 2`. O fallback usa
   `gatilhos.attribute`, que se apoia em `triplas.present`.
-- `scripts/pt_eval/build_dev_corpus.py`: monta o corpus das 10 janelas dev.
+- `scripts/eval/build_dev_corpus.py`: monta o corpus das 10 janelas dev.
 
 **[Decisão] Rótulos curtos `[[Dn]]` em vez de `[[chunk_id]]`.** Um chunk_id como
 `REN_1000_2021-12-07::art-104-caput-a-2o::1` custa ~15 tokens de saída por tripla; `D3` custa ~3. Com 46 triplas por
@@ -84,7 +84,7 @@ na `meta` da janela, e a tripla final traz o chunk_id completo.
 **[Decisão] O campo `dispositivo` é preenchido na extração**, não num passo posterior. Assim o chunk_id já sai no
 JSONL bruto, que o filtro de groundedness e o pipeline leem sem mudança.
 
-**[Decisão] `src` importa `scripts.regulatory_chunking.gatilhos` só dentro da função de fallback**, para reusar a
+**[Decisão] `src` importa `src.ontodisco.chunking.gatilhos` só dentro da função de fallback**, para reusar a
 heurística de `triplas.py` sem duplicá-la. Até então nenhum módulo de `src` importava `scripts`.
 
 **Verificação (rodada real, 10 janelas dev, modo legacy + marcadores, Sonnet 5.5 via `claude_cli`):**
@@ -140,7 +140,7 @@ porque o §1.3 manda mantê-lo; fica como pendência.
 > Correção: o commit `4e3c901` cita "§4.2 passo 3", mas a vigência é o **passo 4** do relatório. O esquema
 > normativo, que é o passo 3, foi implementado na Fase 4, seguindo a ordem de fases do prompt.
 
-- `scripts/export_kg_formats.py`:
+- `scripts/export/export_kg_formats.py`:
   - `obra_expressao(doc_id)` → (Obra, Expressão). A Obra é o ato ou módulo; a Expressão é uma versão datada:
     `PRODIST_M03_r10_2018-12-28` → (`prodist/mod_3`, `prodist/mod_3/rev_10@2018-12-28`). Retificações
     (`-retN`) são Expressões próprias.
@@ -257,7 +257,7 @@ Três peças, cada uma atrás de uma flag em `canonicalization` (todas desligada
   `prompts/pt/relation_definition.txt` e o modelo da etapa `relation_dedup`, em lotes, com cache em
   `relation_definitions.json`. `deduplicate_relations(definitions=…)` embute "forma: definição" via
   `embedding_text_fn`.
-- `scripts/pt_eval/fase5_canonicalizacao.py` reproduz todas as medidas abaixo; `grupos_relacoes_v2.json` (fixture
+- `scripts/eval/fase5_canonicalizacao.py` reproduz todas as medidas abaixo; `grupos_relacoes_v2.json` (fixture
   de regressão) sai dele.
 
 **[Decisão] Ativa × passiva não é vetada.** A primeira versão do veto separava "deve atender a" de "deve ser
@@ -326,7 +326,7 @@ não pioram) é o que decide se isso é aceitável. Sem gold, não dá para sabe
   de dicionário de dados" (sob Informação, separada de Obrigação) e quatro âncoras: distribuidora, CCEE, ANEEL
   e ONS. Todos os aliases foram conferidos no `entity_dedup` do run completo; a contagem fica em
   `resources/baselines/fase6.json`. O único com 0 ocorrências é "distribuidoras", e é inofensivo.
-- `scripts/pt_eval/fase6_restricoes.py` reproduz as medidas e grava `grupos_entidades_v2.json`.
+- `scripts/eval/fase6_restricoes.py` reproduz as medidas e grava `grupos_entidades_v2.json`.
 
 **[Decisão] Âncora por nome + filtro de tipo, não por embedding.** O homônimo é o problema: "Distribuidora
 [valor padrão]", "Distribuidora [domínio de valores]" e "ONS [componente de custo]" são valores de tabela
@@ -363,10 +363,10 @@ hierarquia.
   11 artigos por tripla, e varrer todos daria falso positivo.
 - Um tipo conta como presente quando um rótulo de qualificador canoniza para ele, ou quando a relação, o objeto ou
   o qualificador já trazem a pista ("prazo para providenciar…", "período mínimo").
-- `scripts/filter_grounded_triplets.py --chunks <chunks.jsonl>` aplica a marca nas triplas mantidas e grava
+- `scripts/export/filter_grounded_triplets.py --chunks <chunks.jsonl>` aplica a marca nas triplas mantidas e grava
   `fila_reextracao.jsonl`. Sem `--chunks`, a saída é a mesma de antes. Essa integração só foi exercida no nível de
   função: a CLI chama um juiz LLM, que não rodei nesta fase.
-- `scripts/pt_eval/fase7_qualificador_faltante.py` gera `resources/baselines/fase7.json` e
+- `scripts/eval/fase7_qualificador_faltante.py` gera `resources/baselines/fase7.json` e
   `resources/baselines/fila_reextracao_piloto.jsonl`.
 
 **Verificação no piloto legacy (23.908 triplas, US$ 0):**
@@ -385,12 +385,12 @@ hierarquia.
 
 ## Fase 8 — ferramental de avaliação (§4.3)
 
-- `scripts/pt_eval/amostra_dispositivos.py`: amostra estratificada de dispositivos, com semente 20261209, tirada da
+- `scripts/eval/amostra_dispositivos.py`: amostra estratificada de dispositivos, com semente 20261209, tirada da
   última Expressão de cada Obra (55 Obras vigentes). Os estratos e tamanhos são os do relatório: REN texto 200, com
   100 dispositivos com pista ("desde que", "exceto", prazo, "nova redação"); PRODIST texto 130 e tabela 70; PRORET
   texto 130 e tabela 70. O script grava o modelo de anotação (`resources/baselines/gold_dispositivos_template.jsonl`, um
   dispositivo por linha, com `fatos: []` para preencher) e o manifesto.
-- `scripts/pt_eval/bootstrap_pareado.py`: placar por dispositivo e bootstrap pareado estratificado, com 10.000
+- `scripts/eval/bootstrap_pareado.py`: placar por dispositivo e bootstrap pareado estratificado, com 10.000
   reamostras. Aplica os critérios de `configs/eval/criterio_ganho_v1.yaml`, que não foram editados.
   - Critério que precisa de dado ausente (gold de merge no 4, custos no 5) sai `nao_avaliado` e nunca conta como
     aprovado. `substitui` só fica `true` com os 5 critérios aprovados.
@@ -448,7 +448,7 @@ registra (vale sem mudança de código ou cabe a pessoas).
 - **Separação pedida:** `aplicar_remissoes` só rodava quando `provenance.remissoes` estava ligada, e essa flag
   também acrescenta a linha "Remissões de …" ao Context. Agora há uma flag própria, `provenance.resolver_remissoes`:
   o `to_corpus` grava `meta.remissoes` sem tocar o Context, o texto ou a partição das janelas
-  (`anexar_remissoes`). Para triplas já extraídas, `scripts/aplicar_remissoes_triplas.py` faz a resolução offline.
+  (`anexar_remissoes`). Para triplas já extraídas, `scripts/export/aplicar_remissoes_triplas.py` faz a resolução offline.
 - **`provenance.obra_expressao`:** o export passa a ler esse valor da configuração do run quando
   `--obra-expressao/--no-obra-expressao` não é dado.
 - **Configs de produção** (`configs/pt_aneel_rag.yaml` e `configs/pt_aneel_rag_pilot.yaml`): ligados

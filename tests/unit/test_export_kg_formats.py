@@ -9,7 +9,7 @@ import pytest
 from rdflib import Graph, Literal, Namespace
 from rdflib.namespace import OWL, RDF, RDFS
 
-from scripts import export_kg_formats as export
+from scripts.export import export_kg_formats as export
 from src.ontodisco import pipeline
 from src.ontodisco.constraints import ConstraintStrength, RelationConstraint, induce_constraints
 from src.ontodisco.entity_dedup import CanonicalEntity, EntityDeduplicationResult

@@ -126,7 +126,7 @@ def test_usage_limit_exhausted_raises_without_retries(gate, monkeypatch):
 
 
 def test_filter_does_not_record_unchecked_on_usage_limit(tmp_path):
-    from scripts.filter_grounded_triplets import judge_windows
+    from scripts.export.filter_grounded_triplets import judge_windows
 
     def judge(context, text, facts):
         raise ug.UsageLimitExhausted("limit")

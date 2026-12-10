@@ -5,13 +5,13 @@
 # REN 1000 (norma central), PRODIST M10 (anexos da BDGD, a super-raiz "entidade
 # bdgd"), M06 (cabeçalhos repetidos), PRORET S8.1 e S2.3 (tabelas) e outros.
 # Mesmos parâmetros de configs/pt_aneel_rag.yaml; só o corpus e a saída mudam.
-#   python -m scripts.regulatory_chunking --input <acervo>/rag/docs --output data/pilot/chunks.jsonl --only-latest
-#   python -m scripts.regulatory_chunking.to_corpus --chunks data/pilot/chunks.jsonl #     --output data/pilot/docs_struct.json --config configs/pt_aneel_rag_pilot.yaml #     --vigentes-only --latest-revision-only --doc-ids <os 10 abaixo>
+#   python -m src.ontodisco.chunking --input <acervo>/rag/docs --output data/pilot/chunks.jsonl --only-latest
+#   python -m src.ontodisco.chunking.to_corpus --chunks data/pilot/chunks.jsonl #     --output data/pilot/docs_struct.json --config configs/pt_aneel_rag_pilot.yaml #     --vigentes-only --latest-revision-only --doc-ids <os 10 abaixo>
 # Documentos: REN_1000_2021-12-07, REN_1137_2025-10-21, PRODIST_M10_r00_2016-07-18,
 #   PRODIST_M06_r13_2017-05-18, PRODIST_M05_r06_2020-12-15, PRODIST_M09_r00_2012-07-24,
 #   PRORET_S8.1_v2.0_2016-03-28, PRORET_S2.1_v2.1_2016-03-16, PRORET_S6.1_v1.0_2016-03-29,
 #   PRORET_S2.3_v2.0_2015-11-23
-# Depois: python -m scripts.pilot_checklist --run output/pt_aneel_rag_pilot/checkpoints/run_1 #   --seed configs/seeds/aneel_rag_pt.yaml --log data/pilot/pipeline.log
+# Depois: python -m scripts.tools.pilot_checklist --run output/pt_aneel_rag_pilot/checkpoints/run_1 #   --seed configs/seeds/aneel_rag_pt.yaml --log data/pilot/pipeline.log
 
 corpus_id: pt_aneel_rag_pilot_legacy_marcado
 input_path: data/pilot_legacy_marcado/triplets.jsonl
@@ -68,7 +68,7 @@ entity_canonicalization:
   #   label_type (padrão) 9/10 pares, 111 candidatos a 0.55
   #   label_bracket       9/10, 111 a 0.68 (empate)
   #   label (sem o tipo)  7/10, 81 no recuo 0.59 (perde cobertura)
-  # python -m scripts.calibrate_embedding_thresholds --config configs/pt_aneel_rag.yaml   #   --probe tests/fixtures/pt_aneel_embedding_probe.json --entity-text label_type label label_bracket
+  # python -m scripts.tools.calibrate_embedding_thresholds --config configs/pt_aneel_rag.yaml   #   --probe tests/fixtures/pt_aneel_embedding_probe.json --entity-text label_type label label_bracket
   embedding_text: label_type
   similarity_threshold: 0.63
   min_round_reduction: 0.01

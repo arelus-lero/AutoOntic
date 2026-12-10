@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts import pdf_to_corpus as conv
+from src.ontodisco import pdf_to_corpus as conv
 from src.ontodisco.paths import RAW_DIR
 from src.ontodisco.text_chunk import iter_chunks
 

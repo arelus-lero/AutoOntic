@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from scripts import filter_grounded_triplets as flt
-from scripts.mine_benchmark import extract_triplets as mine
-from scripts.regulatory_chunking import to_corpus
-from scripts.regulatory_chunking.schema import RegulatoryChunk
+from scripts.export import filter_grounded_triplets as flt
+from scripts.benchmarks.mine import extract_triplets as mine
+from src.ontodisco.chunking import to_corpus
+from src.ontodisco.chunking.schema import RegulatoryChunk
 from src.ontodisco import corpus_extraction as corpus
 from src.ontodisco.text_chunk import TextChunk
 

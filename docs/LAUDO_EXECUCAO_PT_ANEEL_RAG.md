@@ -227,7 +227,7 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
   `--vigentes-only`, que já existe. Para manter o histórico, a vigência precisa chegar às triplas, o que é
   trabalho novo. A decisão vem primeiro porque muda o tamanho do corpus e a quantidade de duplicatas e
   conflitos que todas as etapas seguintes vão encontrar.
-- **Onde:** `scripts/regulatory_chunking/to_corpus.py:115`.
+- **Onde:** `src/ontodisco/chunking/to_corpus.py:115`.
 - **Resolve:** crítica 8.
 - **Como verificar:** contar documentos e janelas do corpus resultante.
 - **Esforço:** pequeno (filtrar) ou grande (propagar a vigência).
@@ -249,7 +249,7 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
 
 - **O quê:** descobrir onde a sequência diverge em PRODIST M06 r06, M06 r12, M10 r00 e REN 1000, e fazer a
   checagem registrar a primeira posição divergente.
-- **Onde:** `scripts/regulatory_chunking/__main__.py` (checagem) e `chunker.py`.
+- **Onde:** `src/ontodisco/chunking/__main__.py` (checagem) e `chunker.py`.
 - **Resolve:** crítica 5.
 - **Como verificar:** os 153 documentos com fidelidade True, ou a divergência explicada.
 - **Esforço:** pequeno a médio.
@@ -262,7 +262,7 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
   - encaminhar valores numéricos para literais tipados em vez de descartá-los. O projeto já tem
     `parse_literal` (`src/ontodisco/literals.py`) e o `--typed-literals` do export. Falta ampliar o
     reconhecimento para casos como `0.0578 [índice]` e aplicá-lo antes da deduplicação, não só no export.
-- **Onde:** `src/ontodisco/utils/prompts/pt/`, `scripts/filter_grounded_triplets.py`,
+- **Onde:** `src/ontodisco/utils/prompts/pt/`, `scripts/export/filter_grounded_triplets.py`,
   `src/ontodisco/literals.py`.
 - **Resolve:** crítica 6, e reduz as críticas 4 e 7.
 - **Como verificar:** contagem de menções compostas e numéricas numa amostra, antes e depois.
@@ -336,7 +336,7 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
 
 - **O quê:** no probe ANEEL, todos os modelos registrados na config ficam com F1 < 0,3. Por isso, trocar só
   de modelo não basta. Testar também a forma do texto que vai para o embedding: rótulo sem o tipo entre
-  colchetes, ou rótulo com um trecho de contexto. Usar `scripts/calibrate_embedding_thresholds.py` com
+  colchetes, ou rótulo com um trecho de contexto. Usar `scripts/tools/calibrate_embedding_thresholds.py` com
   `tests/fixtures/pt_aneel_embedding_probe.json`.
 - **Onde:** `configs/pt_aneel_rag.yaml` (l. 22–30 e 57–67); a montagem do texto embutido nas etapas de
   dedup.
@@ -350,7 +350,7 @@ uma estimativa, sem medição. A §4 deve ser revista quando a execução termin
 #### 10. Avaliar a qualidade do grafo final
 
 - **O quê:**
-  - usar o que já existe para gerar e pontuar um gold set: `scripts/pt_eval/sample_gold_passages.py` e
+  - usar o que já existe para gerar e pontuar um gold set: `scripts/eval/sample_gold_passages.py` e
     `score_gold.py`;
   - para o estágio C, amostrar fusões para medir a precisão, e amostrar pares que ficaram separados para
     medir a cobertura;
@@ -459,12 +459,12 @@ piloto (item 2). A suíte de testes passa (440 testes, unitários e de integraç
 
 | Item | Estado | O que mudou | Onde |
 |---|---|---|---|
-| 1. Escopo temporal | Feito | `--vigentes-only` sozinho tirava só 22 chunks: uma revisão substituída inteira não é marcada "revogado". Novo `--latest-revision-only` (inclui retificações `-retN`) seleciona exatamente as 55 revisões com `ultima_revisao_no_acervo: true`. Corpus vigente: **55 documentos e 718 janelas** (antes 153 e 2.922). A config `pt_aneel_rag.yaml` passou a apontar para ele (`output/pt_aneel_rag_vigente`) | `scripts/regulatory_chunking/to_corpus.py` |
-| 2. Piloto | Ferramenta pronta | `scripts/pilot_checklist.py` dá PASS/FAIL para raízes da semente, maior raiz (tipos e entidades), clusters sem stitching e menções compostas/numéricas. No run de dez/2026 falha nos 5 itens (94,8% dos tipos e 96,9% das entidades sob `entidade bdgd`; 696 clusters sem stitching; 11,1% de menções ruins). O piloto em si não foi rodado | `scripts/pilot_checklist.py`, README |
-| 3. Chunking | Explicado; não há texto perdido | Os 4 casos são da checagem, não do chunker. M06 r06/r12 (1 caso cada) e M10 r00 (8 casos): o mesmo título repetido sob o mesmo pai ("CENTRAL GERADORA…", "Entidades relacionadas:") não gera transição de `hierarquia`, e a reconstrução não o reinsere. REN 1000: uma linha de sublinhados de formulário. A checagem agora classifica (`cabecalho_repetido`, `preenchimento`, `texto`), grava posição e `chunk_id` e loga a primeira divergência; os 4 saem com `sequencia_equivalente=true`. **Achado lateral:** no M10, o nome da entidade da BDGD ("Designação da Entidade: Subestação") não entra na `hierarquia`, então todas as listas "Entidades relacionadas" têm o mesmo breadcrumb | `scripts/regulatory_chunking/fidelity.py` |
+| 1. Escopo temporal | Feito | `--vigentes-only` sozinho tirava só 22 chunks: uma revisão substituída inteira não é marcada "revogado". Novo `--latest-revision-only` (inclui retificações `-retN`) seleciona exatamente as 55 revisões com `ultima_revisao_no_acervo: true`. Corpus vigente: **55 documentos e 718 janelas** (antes 153 e 2.922). A config `pt_aneel_rag.yaml` passou a apontar para ele (`output/pt_aneel_rag_vigente`) | `src/ontodisco/chunking/to_corpus.py` |
+| 2. Piloto | Ferramenta pronta | `scripts/tools/pilot_checklist.py` dá PASS/FAIL para raízes da semente, maior raiz (tipos e entidades), clusters sem stitching e menções compostas/numéricas. No run de dez/2026 falha nos 5 itens (94,8% dos tipos e 96,9% das entidades sob `entidade bdgd`; 696 clusters sem stitching; 11,1% de menções ruins). O piloto em si não foi rodado | `scripts/tools/pilot_checklist.py`, README |
+| 3. Chunking | Explicado; não há texto perdido | Os 4 casos são da checagem, não do chunker. M06 r06/r12 (1 caso cada) e M10 r00 (8 casos): o mesmo título repetido sob o mesmo pai ("CENTRAL GERADORA…", "Entidades relacionadas:") não gera transição de `hierarquia`, e a reconstrução não o reinsere. REN 1000: uma linha de sublinhados de formulário. A checagem agora classifica (`cabecalho_repetido`, `preenchimento`, `texto`), grava posição e `chunk_id` e loga a primeira divergência; os 4 saem com `sequencia_equivalente=true`. **Achado lateral:** no M10, o nome da entidade da BDGD ("Designação da Entidade: Subestação") não entra na `hierarquia`, então todas as listas "Entidades relacionadas" têm o mesmo breadcrumb | `src/ontodisco/chunking/fidelity.py` |
 | 4. Menções compostas e valores | Feito | Prompt PT proíbe enumerações numa menção e manda valor com unidade e tipo de valor. O filtro rejeita enumerações antes do juiz (`groundedness_missing: enumeration`), preservando citações normativas. Literais tipados (`0.0578 [índice]`, `30 dias [prazo]`) não entram no dedup de entidades (`is_literal`) | `prompts/pt/prompt_1_…`, `filter_grounded_triplets.py`, `literals.py`, `entity_dedup.py` |
 | 5. Limite do `claude -p` | Feito | A mensagem de limite vira `UsageLimitError`. O primeiro worker fecha um portão global e sonda a cada 10 min (máx. 6 h, configurável); os outros esperam, sem retentativas. Esgotado o teto, filtro e extração param sem gravar "sem checagem". Latência p50/p95 por modelo vai para `run_metadata.json`; `llm.cli_timeout` configurável (mantido 600 s até medir) | `utils/usage_gate.py`, `openai_utils.py` |
-| 6. Hierarquia | Feito | Reprodução no checkpoint (`scripts/diagnose_hierarchy.py`): as 4 raízes DOLCE foram enterradas a 9–11 níveis por **dois** caminhos, o regroup (`categoria ontológica`, `bem patrimonial`… são `type_h*`) e o child-check (`entidade` e `entidade bdgd`, tipos do corpus, adotaram a cadeia). Nós da semente agora têm posição fixa: fora do regroup, fora de child claims, sobrevivem ao `same_concept` e `_reparent` recusa movê-los. Na semente, `entidade bdgd` fica preso sob `Entidade de modelagem` (`aliases`) | `hierarchy_induction.py`, `configs/seeds/aneel_rag_pt.yaml` |
+| 6. Hierarquia | Feito | Reprodução no checkpoint (`scripts/tools/diagnose_hierarchy.py`): as 4 raízes DOLCE foram enterradas a 9–11 níveis por **dois** caminhos, o regroup (`categoria ontológica`, `bem patrimonial`… são `type_h*`) e o child-check (`entidade` e `entidade bdgd`, tipos do corpus, adotaram a cadeia). Nós da semente agora têm posição fixa: fora do regroup, fora de child claims, sobrevivem ao `same_concept` e `_reparent` recusa movê-los. Na semente, `entidade bdgd` fica preso sob `Entidade de modelagem` (`aliases`) | `hierarchy_induction.py`, `configs/seeds/aneel_rag_pt.yaml` |
 | 7. Sinônimos de tipo | Diagnóstico pronto, causa provável corrigida | Os sub-lotes de clusters grandes eram alfabéticos ("ato normativo" e "norma" caíam longe) e o stitch é pulado acima de 40 sobreviventes. Agora os sub-lotes seguem vizinhança de embedding. `type_canonicalization.probe_pairs` loga cosseno, cluster e veredicto dos pares do laudo por rodada. `aliases` na semente prendem `norma`/`documento normativo` sob Ato normativo e `agente regulado` sob Agente do setor elétrico | `dedup_base.py`, `pipeline.py`, semente |
 | 8. Verificador | Feito | Resposta em lista simples aceita (o `AttributeError` da crítica 13 ainda existia, em `openai_utils.py`); formatos inválidos não derrubam mais o parse. Uma nova pergunta, com os erros apontados, só para membro em dois grupos, membro omitido, mais grupos que membros ou resposta fora do JSON. Nº de re-asks, corrigidos e tokens vão para o metadata | `openai_utils.py`, `dedup_base.py` |
 | 9. Forma do texto do embedding | Medido; padrão mantido | `entity_canonicalization.embedding_text`. Probe ANEEL, mcontriever, entidades: `label_type` 9/10 pares (111 candidatos), `label_bracket` 9/10 (111), `label` sem tipo 7/10 (81). Nenhuma forma reduz os candidatos sem perder cobertura | `entity_dedup.py`, `calibrate_embedding_thresholds.py --entity-text` |
@@ -515,7 +515,7 @@ fica enterrada); um rótulo usado como raiz e como filho na semente ainda causa 
 | Rótulo raiz e filho na semente | Corrigido | Vale a primeira posição, em qualquer ordem; as ocorrências seguintes só acrescentam filhos. Antes, o nó ficava em `pinned_roots` fora do `pool` (`KeyError`) | `hierarchy_induction.py` |
 | Achado lateral do M10 | Corrigido | O `.md` não dá nível aos títulos sem número (todos nível 9), então "Entidades relacionadas:" substituía a entidade na `hierarquia`. Nos anexos da BDGD: grupo (Entidades Geográficas / Não Geográficas) > entidade > subtítulo. Num documento com blocos da BDGD, todo título sem número é entidade (ou entrada do dicionário do Anexo II) e fica no mesmo nível que os outros; "Entidades relacionadas:" fica um nível abaixo do título anterior. A linha curta antes de "Designação da Entidade:" ("Subestação") vira título. Na revisão, a 1ª versão aninhava cada entrada do Anexo II sob a anterior (`TARE > TGRUTEN`); corrigido, com teste. No M10 r00, os breadcrumbs com "Entidades relacionadas" passam de 2 para 23, nenhuma entrada fica sob outra, e M10 r00 e M06 r06 ficam com sequência idêntica. Exige refazer os chunks e o corpus. Resta um título falso no `.md` ("## UCBT; UCMT; UCAT; PIP", lista formatada como título), que é da fonte | `structure.py` |
 | Modelo por etapa | Feito | `llm.stage_models` fixa o modelo de `relation_dedup`, `type_dedup`, `hierarchy_induction`, `entity_dedup`, `constraints`, `extraction` e `grounding_filter`. Chave desconhecida é erro. O pipeline cria um cliente por modelo. O `run_metadata.json` e o `llm_stamp.json` gravam o modelo de cada etapa, e o `--resume` avisa a etapa que mudou, inclusive num run antigo sem `stage_models` (todas as etapas no `model`). A chave de cache do filtro e do estado da extração usa o modelo da etapa | `pipeline.py`, `llm_client.py`, `corpus_extraction.py`, `filter_grounded_triplets.py` |
-| Gold set | Ferramentas e amostras prontas; anotação pendente | `sample_merge_gold.py` sorteia fusões fáceis, fusões difíceis (Jaccard < 0,34) e entidades separadas vizinhas por embedding; `score_merge_gold.py` dá precisão e duplicatas perdidas por estrato, com IC de Wilson e estimativa sobre a população. Amostras em `data/gold/` (fora do git): passagens do corpus vigente para triplas e pares de fusão do run de dez/2026 | `scripts/pt_eval/` |
+| Gold set | Ferramentas e amostras prontas; anotação pendente | `sample_merge_gold.py` sorteia fusões fáceis, fusões difíceis (Jaccard < 0,34) e entidades separadas vizinhas por embedding; `score_merge_gold.py` dá precisão e duplicatas perdidas por estrato, com IC de Wilson e estimativa sobre a população. Amostras em `data/gold/` (fora do git): passagens do corpus vigente para triplas e pares de fusão do run de dez/2026 | `scripts/eval/` |
 | Piloto | Concluído; **reprovado** no checklist | A 1ª tentativa foi parada durante a extração, porque usava os chunks com o aninhamento errado do Anexo II. A 2ª terminou, com dois itens reprovados na fusão de entidades. Ver §6.3 | `configs/pt_aneel_rag_pilot.yaml` |
 
 A suíte passa (460 testes).
@@ -552,7 +552,7 @@ logs, checklist e diagnóstico em `data/pilot/` (fora do git).
 O `step_durations_seconds` e o custo por etapa do `run_metadata.json` cobrem só a parte retomada: a hierarquia
 aparece com 30 min e US$ 0,33, quando levou ~3 h 20 min de execução (11:27 → 14:18 e 14:33 → 15:03).
 
-**Checklist (`scripts/pilot_checklist.py`): não aprovado.**
+**Checklist (`scripts/tools/pilot_checklist.py`): não aprovado.**
 
 | Item | Resultado |
 |---|---|

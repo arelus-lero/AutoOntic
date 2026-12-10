@@ -13,8 +13,8 @@ from antlr4_cypher.CypherParser import CypherParser
 from rdflib import Graph, Literal, Namespace
 from rdflib.namespace import OWL, RDF, RDFS
 
-from scripts import export_kg_formats
-from scripts.mine_benchmark import extract_triplets
+from scripts.export import export_kg_formats
+from scripts.benchmarks.mine import extract_triplets
 from src.ontodisco import pipeline
 from src.ontodisco.utils.dedup_base import ContrieverEmbedder
 from src.ontodisco.utils.openai_utils import LLMTripletExtractor

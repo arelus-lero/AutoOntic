@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from scripts import filter_grounded_triplets as flt
+from scripts.export import filter_grounded_triplets as flt
 from src.ontodisco.utils.openai_utils import LLMTripletExtractor
 
 DOC = "Preâmbulo. A distribuidora deve enviar os dados em até 30 dias. Outra frase."
@@ -125,7 +125,7 @@ def test_judge_identity_changes_with_model():
 
 import pytest as _pytest
 
-from scripts.filter_grounded_triplets import is_enumeration, split_rows
+from scripts.export.filter_grounded_triplets import is_enumeration, split_rows
 
 
 @_pytest.mark.parametrize("mention", [

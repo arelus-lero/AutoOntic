@@ -5,7 +5,7 @@ A window built by ``to_corpus --marcadores-dispositivo`` precedes each chunk wit
 chunk spans in the document (``dispositivo_spans``). The model returns ``"dispositivo": "Dn"``
 per triple. ``atribuir_dispositivos`` turns that into the chunk_id, validated against the
 window, and falls back to the deterministic heuristic of
-``scripts.regulatory_chunking.gatilhos.attribute`` (built on ``triplas.present``) when the
+``src.ontodisco.chunking.gatilhos.attribute`` (built on ``triplas.present``) when the
 label is missing or invalid, so step 1 also holds in plan B (§4.4).
 
 Fields added to each triple (none removed or renamed):
@@ -40,7 +40,7 @@ def strip_markers(text: str) -> str:
 
 
 def _heuristic(t: dict, chunk_ids: list[str], chunks: dict) -> str | None:
-    from scripts.regulatory_chunking.gatilhos import attribute
+    from src.ontodisco.chunking.gatilhos import attribute
 
     cands = [{"chunk_id": c, "texto": chunks[c]["texto"] if isinstance(chunks[c], dict) else chunks[c]}
              for c in chunk_ids if c in chunks]

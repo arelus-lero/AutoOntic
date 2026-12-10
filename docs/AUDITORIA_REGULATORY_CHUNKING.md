@@ -76,7 +76,7 @@ Ressalva: os números de triplas vêm do prompt **anterior** às correções do 
 | R6 | Marcar a origem: numerar as entradas do context (`[k] breadcrumb`) e pedir `"src": k` por tripla, mapeado para `regulatory_chunk_ids[k]` no export | `to_corpus._context`, `parse_response`, `work()` | citação por dispositivo sem heurística (hoje 84%) |
 | R7 | Passar `effort` ao `claude_cli` (verificar a flag suportada pela CLI) e registrar tokens por janela no payload ou log | `openai_utils._claude_cli_completion`, `corpus_extraction.work` | mede e corta o pensamento oculto |
 | R8 | Corrigir a contabilidade de cache (preço de leitura de cache separado) | `openai_utils.py:377`, `calculate_cost` | custo reportado correto |
-| R9 | Tabelas da BDGD e dicionários de dados: extração determinística a partir de `TableRegion` (cabeçalho → relação), sem LLM | novo módulo em `scripts/regulatory_chunking/`, reusando `tables.py` | cerca de 35% das triplas sem custo e sem ruído de tipos |
+| R9 | Tabelas da BDGD e dicionários de dados: extração determinística a partir de `TableRegion` (cabeçalho → relação), sem LLM | novo módulo em `src/ontodisco/chunking/`, reusando `tables.py` | cerca de 35% das triplas sem custo e sem ruído de tipos |
 | R10 | A/B no piloto: Sonnet × Haiku e prompt atual × R1–R4, com métricas de groundedness (`filter_grounded_triplets.py`), localização (`triplas.py`), triplas por 1k chars, objetos com mais de 8 palavras e enumerações, relações distintas e US$ por janela | `configs/pt_aneel_rag_pilot.yaml` | decisão de modelo com base em dados |
 
 Ordem sugerida: R1 → R2 → R5 → R7/R8 (baratos, sem risco), depois R10 para medir, e então R3, R4, R6 e R9 conforme o resultado do piloto.
@@ -103,7 +103,7 @@ Ordem sugerida: R1 → R2 → R5 → R7/R8 (baratos, sem risco), depois R10 para
 
 ## Verificação
 - As medições podem ser reproduzidas com o script Python somente leitura usado nesta auditoria (estatísticas de janelas, triplas por janela e por 1k chars, objetos longos ou com enumeração, top de relações, parcela de tabelas), rodado sobre `data/pt_aneel_rag_*`.
-- Para cada recomendação implementada: `pytest tests/unit/test_extraction_windows.py tests/unit/test_regulatory_chunking.py tests/unit/test_pt_adaptation.py` e o piloto de 10 documentos com `scripts.pilot_checklist`, comparando as métricas do R10 antes e depois.
+- Para cada recomendação implementada: `pytest tests/unit/test_extraction_windows.py tests/unit/test_regulatory_chunking.py tests/unit/test_pt_adaptation.py` e o piloto de 10 documentos com `scripts.tools.pilot_checklist`, comparando as métricas do R10 antes e depois.
 
 ## Reprodução das medições (somente leitura)
 

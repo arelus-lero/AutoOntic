@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from scripts.pdf_to_corpus import pdf_pages  # noqa: E402
+from src.ontodisco.pdf_to_corpus import pdf_pages  # noqa: E402
 from src.ontodisco.paths import RAW_DIR  # noqa: E402
 from src.ontodisco.paths import RAW_DIR  # noqa: E402
 

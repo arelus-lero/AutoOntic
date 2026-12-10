@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from scripts.regulatory_chunking.chunker import remissoes
+from src.ontodisco.chunking.chunker import remissoes
 
 REN = SimpleNamespace(familia="REN", modulo=None)
 CTX = {"doc": "REN 1.000/2021", "artigo": "Art. 96"}

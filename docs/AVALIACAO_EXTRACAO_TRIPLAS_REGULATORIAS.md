@@ -25,13 +25,13 @@ indicam o arquivo de origem.
 
 | Etapa | Onde | O que faz |
 |---|---|---|
-| Parsing estrutural | `scripts/regulatory_chunking/structure.py` | Monta a árvore TÍTULO > CAPÍTULO > Seção e Art. > § > inciso > alínea (REN). Para PRODIST e PRORET usa itens numerados. Marca `revogado`, `redacao_alterada` e `substituida_por` a partir das notas "(Redação dada pela…)". O texto citado em alterações vira folha `citado` |
-| Chunking | `scripts/regulatory_chunking/chunker.py` | Unidade = artigo ou item, com até 512 tokens mcontriever. O campo `contexto` leva o caput e os ancestrais (até 200 tokens). `remissoes()` (`:629-776`) resolve "art. N da REN x/aaaa", "deste artigo", itens do PRODIST etc. |
-| Janelas de extração | `scripts/regulatory_chunking/to_corpus.py` | Empacota chunks inteiros até 6.000 caracteres (3.000 com tabela). O `context` da janela concatena breadcrumbs e `contexto` sem alinhar ao corpo. A `meta` (`:58-74`) leva ids, dispositivos, citações e status, **mas não leva `remissoes` nem `hierarquia`**, e o corpo não tem marcadores de chunk |
+| Parsing estrutural | `src/ontodisco/chunking/structure.py` | Monta a árvore TÍTULO > CAPÍTULO > Seção e Art. > § > inciso > alínea (REN). Para PRODIST e PRORET usa itens numerados. Marca `revogado`, `redacao_alterada` e `substituida_por` a partir das notas "(Redação dada pela…)". O texto citado em alterações vira folha `citado` |
+| Chunking | `src/ontodisco/chunking/chunker.py` | Unidade = artigo ou item, com até 512 tokens mcontriever. O campo `contexto` leva o caput e os ancestrais (até 200 tokens). `remissoes()` (`:629-776`) resolve "art. N da REN x/aaaa", "deste artigo", itens do PRODIST etc. |
+| Janelas de extração | `src/ontodisco/chunking/to_corpus.py` | Empacota chunks inteiros até 6.000 caracteres (3.000 com tabela). O `context` da janela concatena breadcrumbs e `contexto` sem alinhar ao corpo. A `meta` (`:58-74`) leva ids, dispositivos, citações e status, **mas não leva `remissoes` nem `hierarquia`**, e o corpo não tem marcadores de chunk |
 | Extração | `src/ontodisco/corpus_extraction.py`, `prompts/pt/prompt_1_with_types_and_qualifiers.txt`, `prompts/pt/context_rules.txt` | 1 chamada por janela (Claude via `claude_cli`). Saída: `{subject, relation, object, subject_type, object_type, qualifiers[]}`. Os qualificadores são livres, e o único exemplo do prompt é o de Marie Curie |
-| Filtro | `scripts/filter_grounded_triplets.py`, `prompts/pt/extraction_groundedness.txt` | Heurística contra enumerações, seguida de juiz LLM por janela (lotes de 30). Rejeitou 5,0% no run completo |
+| Filtro | `scripts/export/filter_grounded_triplets.py`, `prompts/pt/extraction_groundedness.txt` | Heurística contra enumerações, seguida de juiz LLM por janela (lotes de 30). Rejeitou 5,0% no run completo |
 | Canonicalização | `src/ontodisco/pipeline.py` → `relation_dedup`, `type_dedup`, `hierarchy_induction` (semente `configs/seeds/aneel_rag_pt.yaml`), `entity_dedup`, `constraints` | Embeddings mcontriever + HDBSCAN, com o LLM verificando cada cluster. A hierarquia de tipos é alinhada à semente DOLCE-PT/ANEEL. Domínio e contradomínio são **induzidos** em camadas HARD, SOFT e HINT, mas não são aplicados como filtro |
-| Armazenamento | `scripts/export_kg_formats.py` | `ontology.ttl` e `graph.cypher`. Cada ocorrência guarda `sourceJson` com todo o `source_*` |
+| Armazenamento | `scripts/export/export_kg_formats.py` | `ontology.ttl` e `graph.cypher`. Cada ocorrência guarda `sourceJson` com todo o `source_*` |
 
 Custo e escala reportados no laudo (§2): 2.922 janelas, 136.622 triplas brutas, cerca de US$ 166 na extração (US$ 0,057 por janela), US$ 7,31 no filtro e cerca de 50 h de relógio. Cerca de 87% do custo de extração vem dos tokens de saída (auditoria).
 
@@ -77,7 +77,7 @@ Linhas = número da linha em `data/pilot/triplets.jsonl`. Ids `rel_*` e `ent_*` 
   - Uma heurística sobre sentenças com prazo nas triplas deônticas da REN 1.000 encontrou 26 prazos preservados e 3 perdidos.
 - **Revogações** extraídas sem erro (linhas 17106-17108: REN 1.000 revoga as RENs 414/2010, 470/2011 e 901/2020).
 - **Filtro de groundedness** com uma regra específica para obrigações apresentadas como fato geral, e **metadados de proveniência** ricos, preservados até o TTL.
-- **Pipeline AutoOntic** (dedup com verificação LLM, semente com aliases, restrições em camadas), além da ferramenta de avaliação de merges (`scripts/pt_eval/sample_merge_gold.py` e `score_merge_gold.py`).
+- **Pipeline AutoOntic** (dedup com verificação LLM, semente com aliases, restrições em camadas), além da ferramenta de avaliação de merges (`scripts/eval/sample_merge_gold.py` e `score_merge_gold.py`).
 
 ### 1.4 Observação sobre o corpus
 O corpus local tem só **REN (4), PRODIST (67 revisões) e PRORET (82 revisões)**. **Não há REH, despachos nem notas técnicas**; essas categorias aparecem apenas como citações. Por isso o diagnóstico acima não cobre esses tipos, e eles entram no protocolo (§4.3) como estratos futuros.
@@ -314,7 +314,7 @@ Os passos 1 e 2 podem ser medidos isoladamente antes dos demais. O passo 3 é o 
 **Métricas:**
 - **P, R e F1 de triplas.** Casamento por (sujeito, relação, objeto) após canonicalização, com um juiz LLM conferido por amostra manual de 10%. Duas variantes, estrita e parcial (parcial no estilo WebNLG/EDC).
 - **Acurácia de qualificadores:** para cada fato gold casado, a fração dos qualificadores gold com valor correto, por tipo (prazo, condição, exceção, vigência). Inclui também a revocação de qualificador.
-- **Taxa de duplicatas:** pares de entidades ou relações que deveriam estar fundidos e não estão (e o inverso), estimada com `scripts/pt_eval/sample_merge_gold.py` e `score_merge_gold.py`, que já existem (precisão de merge e taxa de duplicata perdida por estrato, com IC de Wilson).
+- **Taxa de duplicatas:** pares de entidades ou relações que deveriam estar fundidos e não estão (e o inverso), estimada com `scripts/eval/sample_merge_gold.py` e `score_merge_gold.py`, que já existem (precisão de merge e taxa de duplicata perdida por estrato, com IC de Wilson).
 - **Taxa rastreável:** fração das triplas cujo dispositivo atribuído é exatamente o dispositivo gold.
 - **Conformidade ontológica:** OC e taxas de alucinação no estilo Text2KGBench, contra a semente.
 

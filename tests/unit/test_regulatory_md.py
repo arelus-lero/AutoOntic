@@ -1,4 +1,4 @@
-"""Structural chunking of the cleaned Markdown acervo (scripts/regulatory_chunking/extract_md.py).
+"""Structural chunking of the cleaned Markdown acervo (src/ontodisco/chunking/extract_md.py).
 
 The documents below are excerpts of the acervo ``rag/docs`` .md files (front matter, "#" headings,
 "- " bullets, pipe tables and Markdown escapes as the converter wrote them).
@@ -13,7 +13,7 @@ import pytest
 
 def _tokenizer_available() -> bool:
     try:
-        from scripts.regulatory_chunking.extract import count_tokens
+        from src.ontodisco.chunking.extract import count_tokens
 
         return count_tokens("teste") > 0
     except Exception:  # model not in the local HF cache
@@ -152,8 +152,8 @@ Art. 4º Esta Resolução entra em vigor na data de sua publicação.
 
 
 def _run(name: str, text: str):
-    from scripts.regulatory_chunking.__main__ import chunk_source
-    from scripts.regulatory_chunking.extract_md import build_md_source
+    from src.ontodisco.chunking.__main__ import chunk_source
+    from src.ontodisco.chunking.extract_md import build_md_source
 
     return chunk_source(build_md_source(Path(name), text))
 
@@ -167,7 +167,7 @@ def _disp(chunks, dispositivo):
 # ─────────────── loader ───────────────
 
 def test_flow_drops_markup_and_keeps_heading_spans():
-    from scripts.regulatory_chunking.extract_md import build_md_source
+    from src.ontodisco.chunking.extract_md import build_md_source
 
     src = build_md_source(Path("x.md"), PRORET_MD)
     assert "## " not in src.flow and "\\(" not in src.flow and "$$" not in src.flow
@@ -178,7 +178,7 @@ def test_flow_drops_markup_and_keeps_heading_spans():
 
 
 def test_metadata_from_front_matter():
-    from scripts.regulatory_chunking.extract_md import build_md_source
+    from src.ontodisco.chunking.extract_md import build_md_source
 
     prodist = build_md_source(Path("x.md"), PRODIST_MD).meta
     assert (prodist.familia, prodist.modulo, prodist.versao) == ("PRODIST", "1", "9")
@@ -206,7 +206,7 @@ def test_prodist_items_nest_under_numbered_headings():
 
 
 def test_prodist_cover_lines_are_not_lost():
-    from scripts.regulatory_chunking.fidelity import check
+    from src.ontodisco.chunking.fidelity import check
 
     _, parsed, chunks = _run("p.md", PRODIST_MD)
     result = check(parsed, chunks)
@@ -242,7 +242,7 @@ def test_proret_paragraphs_are_numbered_through_headings():
 
 
 def test_proret_fidelity():
-    from scripts.regulatory_chunking.fidelity import check
+    from src.ontodisco.chunking.fidelity import check
 
     _, parsed, chunks = _run("r.md", PRORET_MD)
     result = check(parsed, chunks)
@@ -262,8 +262,8 @@ def test_ren_md_quoted_text_and_revoked_device():
 
 
 def test_context_is_capped_for_huge_enunciados():
-    from scripts.regulatory_chunking.chunker import CTX_MAX_TOKENS
-    from scripts.regulatory_chunking.extract import count_tokens
+    from src.ontodisco.chunking.chunker import CTX_MAX_TOKENS
+    from src.ontodisco.chunking.extract import count_tokens
 
     caput = "Art. 5º A distribuidora deve observar " + "o disposto no regulamento, em especial as regras " * 60 + ":"
     incisos = "\n\n".join(f"{r} - obrigação número {i} da distribuidora perante o consumidor;"
@@ -352,7 +352,7 @@ A estrutura identifica o suporte físico da rede de distribuição.
 
 
 def test_bdgd_entity_name_enters_hierarquia():
-    from scripts.regulatory_chunking.fidelity import check
+    from src.ontodisco.chunking.fidelity import check
 
     _, parsed, chunks = _run("m10.md", BDGD_MD)
     related = {tuple(c.hierarquia) for c in chunks if "UCBT; RAMLIG" in c.texto or "SSDBT; SSDMT" in c.texto

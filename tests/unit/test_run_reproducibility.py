@@ -33,7 +33,7 @@ def test_progress_logs_lines_instead_of_a_bar_outside_a_terminal(monkeypatch, ca
 
 
 def test_filter_warns_when_cache_is_from_another_judge(tmp_path, caplog):
-    from scripts.filter_grounded_triplets import judge_windows
+    from scripts.export.filter_grounded_triplets import judge_windows
 
     cache = tmp_path / "c.jsonl"
     cache.write_text(json.dumps({"digest": "x", "verdicts": [], "identity": "old-model"}) + "\n", encoding="utf-8")

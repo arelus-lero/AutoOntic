@@ -720,7 +720,7 @@ class LLMTripletExtractor:
         """Pick which of an existing type vocabulary's candidate labels a
         freshly-extracted entity mention IS-A, or None if none genuinely
         fit (see prompts/en/link_entity_type.txt). Used by ontology-linked,
-        per-sample extraction (scripts/mine_benchmark/ontology_linked_extraction.py)
+        per-sample extraction (scripts/benchmarks/mine/ontology_linked_extraction.py)
         to resolve a raw extracted type onto a PRE-BUILT ontology instead of
         letting it free-float as a new, never-canonicalized label.
 
@@ -996,7 +996,7 @@ class LLMTripletExtractor:
         Match a reference (gold_subject, gold_relation, gold_object) triple
         against a list of candidate (subject, relation, object) triples
         extracted from the same sentence (see
-        scripts/text2kgbench_eval/run_judge_eval.py's per-sentence matching
+        scripts/benchmarks/text2kgbench/run_judge_eval.py's per-sentence matching
         loop, which shows this the REMAINING, not-yet-consumed candidate
         bucket for one sentence and removes whichever one gets matched).
 
@@ -1009,7 +1009,7 @@ class LLMTripletExtractor:
         handle those (see run_judge_eval.py's explicit call-failure
         tracking, kept separate from a genuine "no match" judgment so an API
         outage never gets silently counted as a real miss, mirroring the
-        documented lesson in scripts/mine_benchmark/run_judge_eval.py).
+        documented lesson in scripts/benchmarks/mine/run_judge_eval.py).
         """
         system_prompt = self.prompts["triple_match"]
         candidates_str = "\n".join(
@@ -1094,7 +1094,7 @@ class LLMTripletExtractor:
         """
         Extract entity mentions from a natural-language question (used by
         QA evaluation to seed retrieval into a constructed KG -- see
-        scripts/musique_qa_eval/run_qa_eval.py). Mirrors Wikontic's
+        scripts/benchmarks/musique_qa/run_qa_eval.py). Mirrors Wikontic's
         identify_relevant_entities_from_question_with_llm's first step.
         Returns whatever the LLM produced (normally a list of strings);
         callers must defensively handle a non-list response.
@@ -1135,7 +1135,7 @@ class LLMTripletExtractor:
         Judge whether `sentence`, taken in isolation (no outside knowledge,
         no surrounding-article context), actually supports the reference
         (subject, relation, object) triple -- see
-        scripts/text2kgbench_eval/check_groundedness.py, which uses this to
+        scripts/benchmarks/text2kgbench/check_groundedness.py, which uses this to
         identify Text2KGBench gold triples whose subject is only
         established anaphorically by context outside the given sentence
         (e.g. the source Wikipedia article's own topic), which no extractor

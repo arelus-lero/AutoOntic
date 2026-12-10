@@ -1,7 +1,7 @@
 """Regression cases of docs/AVALIACAO_EXTRACAO_TRIPLAS_REGULATORIAS.md (§1.2, §1.3).
 
 No LLM: every case reads recorded outputs in tests/fixtures/regressao/ (see ORIGEM.json and
-scripts/pt_eval/build_regression_fixtures.py). The *current* output of each stage is the newest
+scripts/eval/build_regression_fixtures.py). The *current* output of each stage is the newest
 recorded fixture (``_atual``): the normative extraction once phase 4 records it, else the legacy
 pilot output; the canonical groups of phase 5/6 once recorded, else the December run.
 
@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from scripts.regulatory_chunking.gatilhos import attribute, qualifier_kinds
-from scripts.regulatory_chunking.triplas import fold
+from src.ontodisco.chunking.gatilhos import attribute, qualifier_kinds
+from src.ontodisco.chunking.triplas import fold
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "regressao"
 REN = "REN_1000_2021-12-07::"
@@ -203,7 +203,7 @@ def test_c13_agentes_convergem(formas):
 
 
 def test_c14_revisoes_m03_distintas():
-    from scripts.export_kg_formats import obra_expressao
+    from scripts.export.export_kg_formats import obra_expressao
 
     o1, e1 = obra_expressao("PRODIST_M03_r10_2018-12-28")
     o2, e2 = obra_expressao("PRODIST_M03_r11_2021-01-01")

@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from scripts.pt_eval import score_gold as scorer
+from scripts.eval import score_gold as scorer
 
 
 FACT = {"subject": "Rui", "relation": "nasceu em", "object": "Porto",

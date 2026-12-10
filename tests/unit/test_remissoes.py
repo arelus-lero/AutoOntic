@@ -4,8 +4,8 @@
 import json
 from pathlib import Path
 
-from scripts.regulatory_chunking import to_corpus
-from scripts.regulatory_chunking.schema import RegulatoryChunk
+from src.ontodisco.chunking import to_corpus
+from src.ontodisco.chunking.schema import RegulatoryChunk
 from src.ontodisco.remissoes import (aplicar_remissoes, eli_dispositivo, eli_remissao, is_reference,
                                      resolver_objeto, triplas_remissao)
 

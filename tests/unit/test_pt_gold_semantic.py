@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from scripts.pt_eval import sample_gold_passages as sampler
-from scripts.pt_eval.score_gold import score_gold_semantic
+from scripts.eval import sample_gold_passages as sampler
+from scripts.eval.score_gold import score_gold_semantic
 
 GOLD = {"sentences": [
     {"id": "a", "text": "...", "triples": [

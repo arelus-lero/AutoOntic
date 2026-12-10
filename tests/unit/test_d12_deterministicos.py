@@ -2,8 +2,8 @@
 
 from types import SimpleNamespace
 
-from scripts.aplicar_remissoes_triplas import aplicar
-from scripts.regulatory_chunking.to_corpus import anexar_remissoes
+from scripts.export.aplicar_remissoes_triplas import aplicar
+from src.ontodisco.chunking.to_corpus import anexar_remissoes
 from src.ontodisco.pipeline import ProvenanceConfig, load_config
 
 

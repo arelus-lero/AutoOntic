@@ -1,4 +1,4 @@
-"""Structural chunking of the ANEEL PDFs (scripts/regulatory_chunking).
+"""Structural chunking of the ANEEL PDFs (src/ontodisco/chunking).
 
 Fixtures in tests/fixtures/aneel_chunks/ are the unmodified pdftotext output (raw
 and -layout) of selected pages of the PDFs in data/raw/, with their physical
@@ -20,7 +20,7 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "aneel_chunks"
 
 def _tokenizer_available() -> bool:
     try:
-        from scripts.regulatory_chunking.extract import count_tokens
+        from src.ontodisco.chunking.extract import count_tokens
 
         return count_tokens("teste") > 0
     except Exception:  # model not in the local HF cache
@@ -33,8 +33,8 @@ pytestmark = pytest.mark.skipif(not _tokenizer_available(),
 
 @lru_cache(maxsize=None)
 def _run(name: str):
-    from scripts.regulatory_chunking.__main__ import chunk_source
-    from scripts.regulatory_chunking.extract import build_source
+    from src.ontodisco.chunking.__main__ import chunk_source
+    from src.ontodisco.chunking.extract import build_source
 
     data = json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
     pages = data["paginas"]
@@ -134,7 +134,7 @@ def test_c5_metadata_from_the_document_itself():
 
 
 def test_c5_unsuffixed_prodist_file_gets_null_version_with_reason():
-    from scripts.regulatory_chunking.extract import parse_metadata
+    from src.ontodisco.chunking.extract import parse_metadata
 
     data = json.loads((FIXTURES / f"{V14}.json").read_text(encoding="utf-8"))
     meta = parse_metadata(Path("prodist_modulo_8.pdf"), [p["raw"] for p in data["paginas"]])
@@ -177,7 +177,7 @@ def test_c6_status_reaches_the_descendants_of_a_superseded_device():
 
 
 def test_c6b_audit_flags_current_chunk_under_superseded_device():
-    from scripts.regulatory_chunking.audit import audit_after
+    from src.ontodisco.chunking.audit import audit_after
 
     rows = [c.to_dict() for c in chunks(REN1000)]
     assert audit_after(rows)["violacoes_por_criterio"]["C6b"] == 0
@@ -216,7 +216,7 @@ def test_c6_superseded_section_title():
 # ── C7: size ───────────────────────────────────────────────────────────────
 
 def test_c7_token_counts_are_measured_and_bounded():
-    from scripts.regulatory_chunking.extract import EMBEDDING_MAX_TOKENS, count_tokens
+    from src.ontodisco.chunking.extract import EMBEDDING_MAX_TOKENS, count_tokens
 
     for name in ALL:
         for c in chunks(name):
@@ -262,7 +262,7 @@ def test_c10_relative_reference_resolved_to_absolute():
 
 
 def test_c10_audit_reports_no_violation_on_fixtures():
-    from scripts.regulatory_chunking.audit import audit_after
+    from src.ontodisco.chunking.audit import audit_after
 
     rows = [c.to_dict() for name in ALL for c in chunks(name)]
     nulls = {name: _run(name)[0].meta.nulos for name in ALL}
@@ -272,7 +272,7 @@ def test_c10_audit_reports_no_violation_on_fixtures():
 
 
 def test_c10_chunk_ids_unique_and_stable():
-    from scripts.regulatory_chunking.__main__ import chunk_source
+    from src.ontodisco.chunking.__main__ import chunk_source
 
     for name in ALL:
         ids = [c.chunk_id for c in chunks(name)]
@@ -304,7 +304,7 @@ def test_article_label_without_punctuation_before_it():
 
 
 def test_quoted_refs_resolve_to_the_amended_act():
-    from scripts.regulatory_chunking.chunker import remissoes
+    from src.ontodisco.chunking.chunker import remissoes
 
     meta = _run(REN1000)[0].meta
     texto = ('Art. 673. A Resolução Normativa nº 583, de 22 de outubro de 2013, passa a vigorar com as seguintes '
@@ -321,8 +321,8 @@ def test_quoted_refs_resolve_to_the_amended_act():
 
 def test_runaway_quote_does_not_swallow_the_next_articles():
     """REN 1.137 Art. 5º opens a quote it never closes; Arts. 6º-8º must still be articles."""
-    from scripts.regulatory_chunking.__main__ import chunk_source
-    from scripts.regulatory_chunking.extract import build_source
+    from src.ontodisco.chunking.__main__ import chunk_source
+    from src.ontodisco.chunking.extract import build_source
 
     page = ("RESOLUÇÃO NORMATIVA ANEEL Nº 9.999, DE 1 DE JANEIRO DE 2025\n"
             "Art. 1º Esta Resolução altera regras.\n"
@@ -353,7 +353,7 @@ def test_page_without_text_is_reported_not_chunked():
 
 @pytest.mark.parametrize("name", ALL)
 def test_fidelity_sequence_identical(name):
-    from scripts.regulatory_chunking.fidelity import check
+    from src.ontodisco.chunking.fidelity import check
 
     src, parsed, cks = _run(name)
     result = check(parsed, cks)
@@ -363,7 +363,7 @@ def test_fidelity_sequence_identical(name):
 # ── schema ─────────────────────────────────────────────────────────────────
 
 def test_schema_rejects_invalid_values_and_round_trips():
-    from scripts.regulatory_chunking.schema import RegulatoryChunk
+    from src.ontodisco.chunking.schema import RegulatoryChunk
 
     c = by_disp(REN1000, "Art. 42")[0]
     assert RegulatoryChunk.from_dict(c.to_dict()) == c
@@ -386,8 +386,8 @@ def test_b4_paragraph_after_citation_ending_in_paragraph_label():
 
 # ── Fidelity diagnostics (laudo pt_aneel_rag, crítica 5) ──────────────────────
 
-from scripts.regulatory_chunking.fidelity import _classify, _reconstruct_indexed
-from scripts.regulatory_chunking.schema import RegulatoryChunk as _Chunk
+from src.ontodisco.chunking.fidelity import _classify, _reconstruct_indexed
+from src.ontodisco.chunking.schema import RegulatoryChunk as _Chunk
 
 
 def _ck(cid, hier, texto):
@@ -412,7 +412,7 @@ def test_repeated_heading_under_same_parent_is_classified_harmless():
 def test_lost_body_text_equal_to_a_heading_is_not_harmless():
     """Laudo §6.1: a lost passage that merely equals some heading of the
     document, away from a chunk boundary that repeats it, is real loss."""
-    from scripts.regulatory_chunking.fidelity import _boundary_headings
+    from src.ontodisco.chunking.fidelity import _boundary_headings
 
     chunks = [_ck("c1", ["Anexo", "Entidades relacionadas:"], "UCBT; UCMT"),
               _ck("c2", ["Anexo", "Entidades relacionadas:"], "EQSE; UNTRD")]

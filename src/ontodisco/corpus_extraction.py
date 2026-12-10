@@ -81,7 +81,7 @@ def validate_windows(doc: Document) -> None:
 
 def windows_from_json(text: str, raw: list[dict]) -> tuple[Window, ...]:
     """``[{start, end, context?, meta?}, ...]`` (as written by
-    ``scripts.regulatory_chunking.to_corpus``) -> Windows over ``text``."""
+    ``src.ontodisco.chunking.to_corpus``) -> Windows over ``text``."""
     windows = []
     for n, w in enumerate(raw):
         try:

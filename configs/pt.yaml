@@ -6,7 +6,7 @@
 # llm.model and llm.base_url to use another OpenAI-compatible provider.
 #
 # Candidate thresholds from calibration-pool HDBSCAN pair metrics:
-#   python -m scripts.calibrate_embedding_thresholds --config configs/pt.yaml
+#   python -m scripts.tools.calibrate_embedding_thresholds --config configs/pt.yaml
 # Relations/types: maximize micro candidate-pair F1 (0.90 / 0.80).
 # Entities: maximize gold-pair recall on calibration, ties by fewer candidate
 # pairs; freeze before holdout. Holdout recovers 8/8 gold pairs (110

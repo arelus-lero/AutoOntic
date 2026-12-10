@@ -1,5 +1,5 @@
 """
-Tests for scripts/webapp/lib/sandbox.py -- the pure-Python diff/reparent
+Tests for apps/webapp/lib/sandbox.py -- the pure-Python diff/reparent
 logic behind the Reparent Lab demo page. No Streamlit, no real LLM/embedder
 calls; mirrors tests/unit/test_entity_dedup.py's synthetic-hierarchy fixture
 style.
@@ -13,8 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import pickle
 
-from scripts.webapp.lib.data import RunBundle
-from scripts.webapp.lib.sandbox import (
+from apps.webapp.lib.data import RunBundle
+from apps.webapp.lib.sandbox import (
     affected_type_ids, demo_delete_subtree, demo_reparent, diff_affected_constraints,
     diff_delete_impact, diff_merge_candidates, save_sandbox_as_run,
 )

@@ -1,7 +1,7 @@
 """Corpus scope (only the latest revision) and the pilot checklist (laudo pt_aneel_rag, itens 1 e 2)."""
 
-from scripts.pilot_checklist import log_clusters
-from scripts.regulatory_chunking.to_corpus import latest_revision_ids
+from scripts.tools.pilot_checklist import log_clusters
+from src.ontodisco.chunking.to_corpus import latest_revision_ids
 
 
 def test_latest_revision_per_document_handles_retifications_and_rens():
@@ -33,7 +33,7 @@ def test_log_clusters_counts_oversized_and_skipped_stitching(tmp_path):
 import pickle
 from types import SimpleNamespace as _NS
 
-from scripts.pilot_checklist import main as pilot_main
+from scripts.tools.pilot_checklist import main as pilot_main
 
 
 def _write_run(run, type_labels, edges, roots, seed_yaml, seed_text):

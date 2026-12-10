@@ -7,7 +7,7 @@
 #
 # Routes through OpenRouter (OPENROUTER_KEY) rather than api.openai.com
 # directly, since only OPENROUTER_KEY is set in this environment -- same
-# gateway scripts/mine_benchmark/run_all.sh already uses for the judge model.
+# gateway scripts/benchmarks/mine/run_all.sh already uses for the judge model.
 
 corpus_id: "my_corpus"
 input_path: "./data/musique_initial_triplets.jsonl"   # JSONL file, one raw triplet dict per line

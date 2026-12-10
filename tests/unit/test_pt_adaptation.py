@@ -23,8 +23,8 @@ from src.ontodisco.utils.openai_utils import (
     PROMPT_FOLDER,
     resolve_system_prompt_paths_for_language,
 )
-from scripts.export_kg_formats import render_cypher, render_turtle
-from scripts.pt_eval.score_gold import score_gold
+from scripts.export.export_kg_formats import render_cypher, render_turtle
+from scripts.eval.score_gold import score_gold
 
 ROOT = Path(__file__).resolve().parents[2]
 REQUIRED_PROMPT_TOKENS = {

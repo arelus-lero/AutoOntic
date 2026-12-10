@@ -1,6 +1,6 @@
 """D05: provisional derived vigência on Expressions. No model."""
 
-from scripts.export_kg_formats import _Graph, revogacoes, vigencia_derivada
+from scripts.export.export_kg_formats import _Graph, revogacoes, vigencia_derivada
 
 
 def _st(rel, obj, doc="REN_1000_2021-12-07"):

@@ -10,7 +10,7 @@ from antlr4_cypher.CypherParser import CypherParser
 from rdflib import Graph, Literal, Namespace
 from rdflib.namespace import OWL, RDF, RDFS, XSD
 
-from scripts import export_kg_formats as export
+from scripts.export import export_kg_formats as export
 from src.ontodisco.entity_dedup import CanonicalEntity, EntityDeduplicationResult
 from src.ontodisco.literals import TypedLiteral, parse_literal
 from src.ontodisco.relation_dedup import CanonicalRelation, RelationDeduplicationResult

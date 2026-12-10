@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from scripts.bie_benchmark import extract_triplets as bie
-from scripts.mine_benchmark import extract_triplets as mine
+from scripts.benchmarks.bie import extract_triplets as bie
+from scripts.benchmarks.mine import extract_triplets as mine
 from src.ontodisco import corpus_extraction as corpus
 from src.ontodisco.text_chunk import chunk_text, iter_chunks
 

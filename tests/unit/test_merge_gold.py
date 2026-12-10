@@ -4,8 +4,8 @@ import json
 
 import numpy as np
 
-from scripts.pt_eval.sample_merge_gold import build_sample, jaccard, merged_pairs, split_form
-from scripts.pt_eval.score_merge_gold import score, wilson
+from scripts.eval.sample_merge_gold import build_sample, jaccard, merged_pairs, split_form
+from scripts.eval.score_merge_gold import score, wilson
 from src.ontodisco.entity_dedup import CanonicalEntity
 
 

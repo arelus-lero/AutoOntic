@@ -6,7 +6,7 @@ import json
 import pickle
 from pathlib import Path
 
-from scripts.webapp.lib import data, graph, sandbox
+from apps.webapp.lib import data, graph, sandbox
 from src.ontodisco.constraints import ConstraintStrength, RelationConstraint
 from src.ontodisco.entity_dedup import CanonicalEntity, EntityDeduplicationResult
 from src.ontodisco.hierarchy_induction import (
@@ -123,7 +123,7 @@ def test_viewer_surfaces_load_edit_and_preserve_source(tmp_path, monkeypatch):
     assert {p.name: p.read_bytes() for p in source.glob("*.pkl")} == before
 
     # The five Streamlit surfaces are present; they execute UI code on import.
-    webapp = Path(__file__).resolve().parents[2] / "scripts" / "webapp"
+    webapp = Path(__file__).resolve().parents[2] / "apps" / "webapp"
     assert (webapp / "app.py").is_file() and (webapp / "Statistics.py").is_file()
     for name in ("1_Hierarchy.py", "2_Constraints.py", "3_Graph.py", "4_Ontology_Lab.py"):
         assert (webapp / "pages" / name).is_file()

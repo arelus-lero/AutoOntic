@@ -304,7 +304,7 @@ def test_stale_known_entries_are_reclassified():
 
 def test_webapp_bundle_reads_run_constraint_config(tmp_path):
     import json
-    from scripts.webapp.lib.data import _constraint_config_for
+    from apps.webapp.lib.data import _constraint_config_for
 
     assert _constraint_config_for(tmp_path) == ConstraintConfig()
     (tmp_path / "run_metadata.json").write_text(json.dumps(

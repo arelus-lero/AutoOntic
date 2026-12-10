@@ -9,10 +9,10 @@
 # Provenance (CLAUDE.md §15.3 / §15.5): roots are the 9 direct P279 children
 # of Wikidata's `entity` (Q35120) marked "accept": true by hand in
 # output/seed_roots/wikidata_tree.json's `root_candidates` (produced by
-# scripts/seed_roots/wikidata_roots.py). Each root's own children were then
+# scripts/tools/seed_roots/wikidata_roots.py). Each root's own children were then
 # fetched independently -- not via the shared-budget collect_seed_tree() BFS,
 # which only ever reaches a couple of these before running out of budget, but
-# via scripts/seed_roots/expand_accepted_roots.py, one dedicated query per
+# via scripts/tools/seed_roots/expand_accepted_roots.py, one dedicated query per
 # accepted root -- keeping up to the top 10 of each root's own direct P279
 # subclasses, ranked by subclass count.
 #

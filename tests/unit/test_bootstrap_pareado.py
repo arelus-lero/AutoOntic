@@ -2,8 +2,8 @@
 
 import json
 
-from scripts.pt_eval import bootstrap_pareado as bp
-from scripts.pt_eval.amostra_dispositivos import amostrar, vigentes
+from scripts.eval import bootstrap_pareado as bp
+from scripts.eval.amostra_dispositivos import amostrar, vigentes
 
 # SINTÉTICO: not annotated text, only exercises the arithmetic.
 GOLD = [{"dispositivo": f"d{i}", "estrato": "REN/texto" if i < 4 else "PRORET/texto", "sintetico": True,
