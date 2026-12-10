@@ -1,7 +1,7 @@
 # Laudo técnico — execução `pt_aneel_rag` do AutoOntic
 
 **Período:** 5/12/2026 21:26 → 8/12/2026 09:52 (`constraints` e export refeitos com o código novo)
-**Situação na emissão (7/12, 23:45; revisão 4; estado das correções na §6, revisão 5):** execução concluída. O pipeline terminou às 22:50 e o export
+**Situação na emissão (7/12, 23:45; revisão 4; estado das correções na §6, revisão 5; revisão 6 e piloto de 9/12 nas §6.2 e §6.3):** execução concluída. O pipeline terminou às 22:50 e o export
 com `--typed-literals` às 23:27. Tempo de relógio total: **~50 h**. A avaliação da qualidade final está na §5;
 ela é por amostragem e leitura, não por gold set anotado.
 **Fontes:** `data/rag_chunks.log`, `rag_extract.log`, `rag_extract_retry.log`, `rag_filter_run1.log`,
@@ -516,6 +516,64 @@ fica enterrada); um rótulo usado como raiz e como filho na semente ainda causa 
 | Achado lateral do M10 | Corrigido | O `.md` não dá nível aos títulos sem número (todos nível 9), então "Entidades relacionadas:" substituía a entidade na `hierarquia`. Nos anexos da BDGD: grupo (Entidades Geográficas / Não Geográficas) > entidade > subtítulo. Num documento com blocos da BDGD, todo título sem número é entidade (ou entrada do dicionário do Anexo II) e fica no mesmo nível que os outros; "Entidades relacionadas:" fica um nível abaixo do título anterior. A linha curta antes de "Designação da Entidade:" ("Subestação") vira título. Na revisão, a 1ª versão aninhava cada entrada do Anexo II sob a anterior (`TARE > TGRUTEN`); corrigido, com teste. No M10 r00, os breadcrumbs com "Entidades relacionadas" passam de 2 para 23, nenhuma entrada fica sob outra, e M10 r00 e M06 r06 ficam com sequência idêntica. Exige refazer os chunks e o corpus. Resta um título falso no `.md` ("## UCBT; UCMT; UCAT; PIP", lista formatada como título), que é da fonte | `structure.py` |
 | Modelo por etapa | Feito | `llm.stage_models` fixa o modelo de `relation_dedup`, `type_dedup`, `hierarchy_induction`, `entity_dedup`, `constraints`, `extraction` e `grounding_filter`. Chave desconhecida é erro. O pipeline cria um cliente por modelo. O `run_metadata.json` e o `llm_stamp.json` gravam o modelo de cada etapa, e o `--resume` avisa a etapa que mudou, inclusive num run antigo sem `stage_models` (todas as etapas no `model`). A chave de cache do filtro e do estado da extração usa o modelo da etapa | `pipeline.py`, `llm_client.py`, `corpus_extraction.py`, `filter_grounded_triplets.py` |
 | Gold set | Ferramentas e amostras prontas; anotação pendente | `sample_merge_gold.py` sorteia fusões fáceis, fusões difíceis (Jaccard < 0,34) e entidades separadas vizinhas por embedding; `score_merge_gold.py` dá precisão e duplicatas perdidas por estrato, com IC de Wilson e estimativa sobre a população. Amostras em `data/gold/` (fora do git): passagens do corpus vigente para triplas e pares de fusão do run de dez/2026 | `scripts/pt_eval/` |
-| Piloto | Refeito do início | A 1ª tentativa foi parada durante a extração, porque usava os chunks com o aninhamento errado do Anexo II. Ver §6.3 | `configs/pt_aneel_rag_pilot.yaml` |
+| Piloto | Concluído; **reprovado** no checklist | A 1ª tentativa foi parada durante a extração, porque usava os chunks com o aninhamento errado do Anexo II. A 2ª terminou, com dois itens reprovados na fusão de entidades. Ver §6.3 | `configs/pt_aneel_rag_pilot.yaml` |
 
 A suíte passa (460 testes).
+
+### 6.3 Piloto (9/12/2026)
+
+**Escopo:** 10 documentos vigentes (REN 1000 e 1137; PRODIST M05, M06, M09 e M10; PRORET 2.1, 2.3, 6.1 e 8.1),
+395 janelas, chunks refeitos com as correções da §6.2. Extração com `claude-sonnet-5-5`; filtro e pipeline com
+`claude-haiku-5-5` (`configs/pt_aneel_rag_pilot.yaml`). Checkpoints em `output/pt_aneel_rag_pilot/checkpoints/run_1/`;
+logs, checklist e diagnóstico em `data/pilot/` (fora do git).
+
+**Linha do tempo:**
+
+| Etapa | Início → fim | Observação |
+|---|---|---|
+| Extração | 10:12 → 10:51 | 395 janelas, 25.440 triplas; custo nominal US$ 29,84 |
+| Filtro de ancoragem | 10:51 → 11:12 | 23.908 aceitas, 1.532 rejeitadas (56 enumerações sem chamada ao juiz); US$ 1,31 |
+| Relações e tipos | 11:12 → 11:27 | |
+| Hierarquia | 11:27 → 15:03 | Interrompida às 14:18 por reinício do Windows Update (evento 1074, 14:23); retomada às 14:33 com `--resume` a partir do snapshot (faixa 8, lote 7 de 11). O snapshot e a impressão da semente funcionaram como esperado |
+| Fusão de entidades | 15:03 → 21:08 | ~6 h de relógio, das quais 53 min com o notebook em espera (17:43 → 18:36; a chamada em curso estourou o tempo limite ao acordar e foi repetida) |
+| Restrições | 21:08 → 21:17 | 370 chamadas para a direção das relações |
+
+**Resultado:**
+
+| Medida | Valor |
+|---|---|
+| Relações | 2.598 → 1.861 canônicas (redução de 28,4%) |
+| Tipos | 991 canônicos, 188 sintetizados; 4 raízes da semente no topo |
+| Hierarquia | 1.125 arestas (203 da semente, 658 de checagem de filhos, 264 de reagrupamento), 41 raízes, 21 órfãos (1,8%), profundidade média 4,6, máxima 18 |
+| Entidades | 22.162 → 20.202 (redução de 8,8%); 803 valores tipados fora da fusão |
+| Restrições | 1.730 (280 fortes, 1.192 fracas, 258 indicações); 21,7% com domínio ou imagem genéricos |
+| LLM do pipeline | 5.071 chamadas ao Haiku, mediana 15 s, p95 28 s; nenhuma pausa por limite de uso; 57 reperguntas de cluster, 48 consertadas |
+
+O `step_durations_seconds` e o custo por etapa do `run_metadata.json` cobrem só a parte retomada: a hierarquia
+aparece com 30 min e US$ 0,33, quando levou ~3 h 20 min de execução (11:27 → 14:18 e 14:33 → 15:03).
+
+**Checklist (`scripts/pilot_checklist.py`): não aprovado.**
+
+| Item | Resultado |
+|---|---|
+| Raízes da semente no topo | Passou |
+| Maior raiz da hierarquia de tipos | Passou: Endurante com 39,8% dos tipos (448) |
+| Maior componente do estágio C | **Reprovou:** 50,2% das 20.202 entidades sob Endurante. A costura dessa raiz foi um bloco único de 10.618 entidades: duas rodadas de ~28 min cada, a parte mais lenta do run |
+| Clusters acima de `max_cluster_size` | **Reprovou:** 256 clusters cortados em sub-lotes, 249 sem costura entre eles. Duplicatas que caíram em sub-lotes diferentes não são fundidas, então a redução de 8,8% subestima as fusões possíveis |
+| Menções compostas ou só número | Passou: 15 enumerações e 305 só número (1,6%) |
+
+**Leitura:**
+
+- A fusão de entidades é o gargalo: ~5 h efetivas em 10 documentos, contra ~3 h da hierarquia e 9 min das
+  restrições. No fim ela anda devagar porque restam muitos grupos pequenos (2 a 20 entidades), cada um com
+  pelo menos uma chamada de 5 a 15 s. No corpus completo, a costura sob Endurante cresce com o número de
+  entidades e precisa ser particionada antes da execução completa (por exemplo, pelos filhos diretos de
+  Endurante, em vez da raiz).
+- Os dois itens reprovados têm a mesma origem: um nível com muitas entidades e o limite de 40 por cluster.
+  Ficam como pendência para a próxima revisão; a execução completa não deve começar antes.
+- Robustez: o reinício e a espera do notebook não corromperam nada. A execução completa deve rodar com a
+  máquina na tomada, sem suspensão e com as atualizações do Windows adiadas.
+- Uma frase em prosa de uma resposta do LLM ("Ao analisar, vou tratar…") saiu no `pipeline.log` (linha 4900).
+  Não afeta o resultado.
+- O `run_metadata.json` registra o branch `feat/triplas-normativas` (commit `09df7db`, 13 arquivos alterados):
+  o branch foi trocado durante o piloto. O código das §6.2 vale para esse estado da árvore.
