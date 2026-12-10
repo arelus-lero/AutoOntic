@@ -1110,10 +1110,14 @@ def _write_run_metadata(
 if __name__ == "__main__":
     import argparse
 
+    from src.ontodisco.logging_config import add_log_argument, configure_logging, log_path
+
     parser = argparse.ArgumentParser(description="Run the ontology discovery pipeline")
     parser.add_argument("--config", required=True, help="Path to a pipeline YAML config")
     parser.add_argument("--resume", action="store_true", help="Skip steps with an existing checkpoint")
+    add_log_argument(parser, "pipeline")
     args = parser.parse_args()
 
     pipeline_config = load_config(args.config)
+    configure_logging(log_file=log_path(args.log, pipeline_config.corpus_id, "pipeline"))
     run_pipeline(pipeline_config, resume=args.resume)

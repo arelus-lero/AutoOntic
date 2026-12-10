@@ -6,6 +6,12 @@ so DEBUG on your code does not flood the console with pymongo/urllib3 noise.
 
 To debug a library, set ``ONTODISCO_LIB_LOG_LEVEL=DEBUG`` (applies to the
 known noisy loggers listed in ``_QUIET_LOGGER_NAMES``).
+
+Importing a module does NOT configure logging: ``get_logger`` only caps the noisy
+third-party loggers, so a CLI's own ``logging.basicConfig`` still takes effect.
+Entry points call :func:`configure_logging` (stderr handler + levels) and may pass
+``log_file`` to also append to a file -- by convention ``logs/<corpus>/<step>.log``
+(``paths.log_file``), via the ``--log`` option of :func:`add_log_argument`.
 """
 
 from __future__ import annotations
@@ -13,6 +19,7 @@ from __future__ import annotations
 import logging
 import os
 import sys
+from pathlib import Path
 from typing import Iterable, Iterator, Optional, TypeVar
 
 ENV_VAR = "ONTODISCO_LOG_LEVEL"
@@ -38,7 +45,12 @@ _QUIET_LOGGER_NAMES = (
     "charset_normalizer",
 )
 
+LOG_FORMAT = "%(asctime)s %(levelname)-8s %(name)s — %(message)s"
+DATE_FORMAT = "%H:%M:%S"
+
 _configured = False
+_quieted = False
+_file_handlers: dict[Path, logging.Handler] = {}
 
 
 def resolve_log_level_name(level_name: Optional[str] = None) -> str:
@@ -59,32 +71,70 @@ def _resolve_lib_log_level() -> int:
     return logging.WARNING
 
 
-def configure_logging(level_name: Optional[str] = None, *, force: bool = False) -> None:
-    """Provide CLI defaults if needed; force reapplies logger levels, not handlers."""
-    global _configured
-    if _configured and not force:
+def quiet_libraries(*, force: bool = False) -> None:
+    """Cap the noisy third-party loggers. Installs no handler."""
+    global _quieted
+    if _quieted and not force:
         return
-
-    app_level = get_log_level(level_name)
     lib_level = _resolve_lib_log_level()
-
-    logging.basicConfig(
-        level=app_level,
-        format="%(asctime)s %(levelname)-8s %(name)s — %(message)s",
-        datefmt="%H:%M:%S",
-    )
-
-    logging.getLogger(APP_LOGGER_ROOT).setLevel(app_level)
-
     for name in _QUIET_LOGGER_NAMES:
         logging.getLogger(name).setLevel(lib_level)
+    _quieted = True
 
-    _configured = True
+
+def configure_logging(level_name: Optional[str] = None, *, log_file: str | Path | None = None,
+                      force: bool = False) -> None:
+    """CLI defaults: a stderr handler (if the root has none) and the levels; force
+    reapplies the levels, not the handlers. ``log_file`` also appends to that file."""
+    global _configured
+    if not _configured or force:
+        app_level = get_log_level(level_name)
+        logging.basicConfig(level=app_level, format=LOG_FORMAT, datefmt=DATE_FORMAT)
+        logging.getLogger(APP_LOGGER_ROOT).setLevel(app_level)
+        quiet_libraries(force=True)
+        _configured = True
+    if log_file is not None:
+        add_log_file(log_file)
+
+
+def add_log_file(path: str | Path) -> Path:
+    """Also append every record to ``path`` (UTF-8, parents created), formatted like
+    the console handler already installed -- the file reads as a ``> log 2>&1`` would."""
+    path = Path(path).resolve()
+    if path in _file_handlers:
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    root = logging.getLogger()
+    handler = logging.FileHandler(path, mode="a", encoding="utf-8")
+    console = next((h.formatter for h in root.handlers if h.formatter is not None), None)
+    handler.setFormatter(console or logging.Formatter(LOG_FORMAT, datefmt=DATE_FORMAT))
+    root.addHandler(handler)
+    _file_handlers[path] = handler
+    return path
+
+
+AUTO_LOG = "auto"
+
+
+def add_log_argument(parser, step: str) -> None:
+    """``--log [PATH]``: absent = console only; bare ``--log`` = ``logs/<corpus>/<step>.log``."""
+    parser.add_argument("--log", nargs="?", const=AUTO_LOG, default=None, metavar="PATH",
+                        help=f"also append the log to PATH (bare --log: logs/<corpus>/{step}.log)")
+
+
+def log_path(value: Optional[str], corpus: str, step: str) -> Optional[Path]:
+    """The file an ``add_log_argument`` value names, or None."""
+    if not value:
+        return None
+    if value == AUTO_LOG:
+        from src.ontodisco.paths import log_file
+        return log_file(corpus, step)
+    return Path(value)
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Return a logger under the ``src.ontodisco`` namespace."""
-    configure_logging()
+    """Return a logger under the ``src.ontodisco`` namespace (configures no handler)."""
+    quiet_libraries()
     if name.startswith(f"{APP_LOGGER_ROOT}.") or name == APP_LOGGER_ROOT:
         return logging.getLogger(name)
     return logging.getLogger(f"{APP_LOGGER_ROOT}.{name}")

@@ -1,19 +1,21 @@
 """Build the fixtures of tests/regression from real pipeline outputs (no LLM).
 
-    python -m scripts.eval.build_regression_fixtures
+    python -m scripts.eval.build_regression_fixtures [--out-dir tests/fixtures/regressao]
 
-Writes tests/fixtures/regressao/:
+Writes to --out-dir (default output/eval/regression_fixtures; pass tests/fixtures/regressao to update
+the versioned fixtures on purpose, as with resources/):
 * ``chunks_casos.jsonl``: every chunk of the dev windows (configs/eval/janelas_dev.yaml) and of
-  the windows of the lines cited by the evaluation report, verbatim from data/pilot/chunks.jsonl.
+  the windows of the lines cited by the evaluation report, verbatim from data/interim/pilot/chunks.jsonl.
 * ``extracao_legacy.jsonl``: the legacy triples of those windows, verbatim from
-  data/pilot/triplets.jsonl, plus ``_fixture_linha`` (1-based line in that file).
+  data/processed/pilot/triplets.jsonl, plus ``_fixture_linha`` (1-based line in that file).
 * ``grupos_relacoes.json`` / ``grupos_entidades.json``: for the surface forms the report cites,
-  the canonical item of output/pt_aneel_rag/checkpoints/run_1 that holds them (``{form: id}``).
+  the canonical item of output/runs/pt_aneel_rag/checkpoints/run_1 that holds them (``{form: id}``).
 * ``ORIGEM.json``: sources, date and the list of cited lines.
 """
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import json
 import pickle
@@ -21,17 +23,16 @@ import sys
 from pathlib import Path
 
 import yaml
-from src.ontodisco.paths import CONFIGS_DIR, interim, processed, run_dir
+from src.ontodisco.paths import CONFIGS_DIR, EVAL_DIR, REPO_ROOT, interim, processed, run_dir
 
-ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "tests/fixtures/regressao"
+ROOT = REPO_ROOT
 TRIPLES = processed("pilot")
 CHUNKS = interim("pilot", "chunks.jsonl")
 CKPT = run_dir("pt_aneel_rag") / "checkpoints/run_1"
 CKPT_PILOT = run_dir("pt_aneel_rag_pilot") / "checkpoints/run_1"
 DEV = CONFIGS_DIR / "eval/janelas_dev.yaml"
 
-# lines of data/pilot/triplets.jsonl cited by the report (§1.2, §1.3)
+# lines of data/processed/pilot/triplets.jsonl cited by the report (§1.2, §1.3)
 CITED = [13, 52, 507, 3876, 17106, 17107, 17108, 17814, 17904, 17951, 18076, 18456, 18490, 18541,
          18604, 19437, 21342, 22956]
 
@@ -60,7 +61,19 @@ def _dump_jsonl(path: Path, rows) -> None:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
-def main() -> int:
+def _rel(path: Path) -> str:
+    """``path`` relative to the repo root when it is inside it (ORIGEM.json stays machine-independent)."""
+    try:
+        return path.resolve().relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--out-dir", type=Path, default=EVAL_DIR / "regression_fixtures",
+                    help="destination (tests/fixtures/regressao updates the versioned fixtures)")
+    OUT = ap.parse_args(argv).out_dir
     sys.path.insert(0, str(ROOT))
     OUT.mkdir(parents=True, exist_ok=True)
     dev = [w["id"] for w in yaml.safe_load(DEV.read_text(encoding="utf-8"))["janelas"]]
@@ -93,8 +106,8 @@ def main() -> int:
                                                encoding="utf-8")
     (OUT / "ORIGEM.json").write_text(json.dumps({
         "gerado_em": dt.date.today().isoformat(), "modo": "legacy (run piloto de dezembro/2026)",
-        "triplas": "data/pilot/triplets.jsonl", "chunks": "data/pilot/chunks.jsonl",
-        "grupos": "output/pt_aneel_rag/checkpoints/run_1 (run completo); limite mínimo/máximo de output/pt_aneel_rag_pilot/checkpoints/run_1", "janelas": windows,
+        "triplas": _rel(TRIPLES), "chunks": _rel(CHUNKS),
+        "grupos": f"{_rel(CKPT)} (run completo); limite mínimo/máximo de {_rel(CKPT_PILOT)}", "janelas": windows,
         "linhas_citadas": CITED,
     }, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(triples)} triplas, {len(chunks)} chunks, {len(windows)} janelas, "
@@ -103,4 +116,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    from src.ontodisco.logging_config import configure_logging
+    configure_logging()
     raise SystemExit(main())

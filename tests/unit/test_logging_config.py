@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import subprocess
+from pathlib import Path
 import sys
 
 import pytest
@@ -77,3 +78,38 @@ def test_fresh_cli_writes_once_to_stderr():
                "get_logger('cli').info('cli sentinel')")
     result = subprocess.run([sys.executable, "-c", program], capture_output=True, check=True, text=True)
     assert result.stderr.count("cli sentinel") == 1
+
+
+def _run(program: str, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-c", program, *args], capture_output=True, check=True, text=True)
+
+
+def test_importing_a_module_installs_no_handler_but_quiets_libraries():
+    result = _run("import logging, src.ontodisco.llm.openai_utils; "
+                  "print(len(logging.getLogger().handlers), logging.getLogger('httpx').level)")
+    assert result.stdout.split() == ["0", str(logging.WARNING)]
+
+
+def test_a_cli_basicconfig_takes_effect_after_imports():
+    result = _run("import logging, src.ontodisco.llm.openai_utils; "
+                  "logging.basicConfig(level=logging.INFO, format='CLI %(message)s'); "
+                  "from src.ontodisco.logging_config import get_logger; get_logger('x').info('sentinel')")
+    assert "CLI sentinel" in result.stderr
+
+
+def test_log_file_gets_each_record_once_in_the_console_format(tmp_path):
+    log = tmp_path / "logs" / "pilot" / "pipeline.log"
+    result = _run("import sys; from src.ontodisco.logging_config import configure_logging, get_logger; "
+                  "configure_logging(log_file=sys.argv[1]); configure_logging(log_file=sys.argv[1]); "
+                  "get_logger('cli').info('file sentinel')", str(log))
+    assert result.stderr.count("file sentinel") == 1
+    lines = log.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1 and "INFO" in lines[0] and "src.ontodisco.cli — file sentinel" in lines[0]
+
+
+def test_log_path_resolves_the_log_option():
+    from src.ontodisco import paths
+
+    assert lc.log_path(None, "pilot", "pipeline") is None
+    assert lc.log_path(lc.AUTO_LOG, "pilot", "pipeline") == paths.LOG_DIR / "pilot/pipeline.log"
+    assert lc.log_path("x/y.log", "pilot", "pipeline") == Path("x/y.log")

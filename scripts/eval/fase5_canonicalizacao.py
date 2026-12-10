@@ -3,7 +3,8 @@
     python -m scripts.eval.fase5_canonicalizacao --out output/eval/fase5.json [--definicoes --amostra 300]
 
 * veto + regência over the December relation_dedup checkpoints (full run and pilot), no LLM; writes
-  tests/fixtures/regressao/grupos_relacoes_v2.json for the forms the regression cases cite;
+  grupos_relacoes_v2.json for the forms the regression cases cite to --fixtures-dir (default
+  output/eval/regression_fixtures; pass tests/fixtures/regressao to update the versioned fixture);
 * closed-vocabulary mapping of the qualifier labels of the pilot's legacy triples, no LLM;
 * with --definicoes: LLM definitions (relation_dedup stage model of --config) for the forms of the
   fused groups cited by the report plus a seeded random sample of pilot forms, and the cosine similarity
@@ -18,11 +19,12 @@ import json
 import pickle
 import random
 from pathlib import Path
-from src.ontodisco.paths import CONFIGS_DIR, EVAL_DIR, processed, run_dir
+from src.ontodisco.paths import CONFIGS_DIR, EVAL_DIR, REPO_ROOT, processed, run_dir
 
 FULL = run_dir("pt_aneel_rag") / "checkpoints/run_1/relation_dedup.pkl"
 PILOT = run_dir("pt_aneel_rag_pilot") / "checkpoints/run_1/relation_dedup.pkl"
-FIX = Path("tests/fixtures/regressao")
+# versioned regression fixtures: read here; written only when --fixtures-dir points at them
+FIX = REPO_ROOT / "tests/fixtures/regressao"
 BAD_PAIRS = [("obrigatório", "obrigação"), ("observação", "deve observar"),
              ("pode suspender fornecimento com aviso prévio", "pode suspender fornecimento sem aviso prévio"),
              ("faturamento quando não atingido o limite mínimo", "faturamento quando ultrapassado o limite máximo"),
@@ -34,7 +36,7 @@ GOOD_PAIRS = [("deve atender", "deve atender a"), ("deve atender a", "deve ser a
               ("obrigatório", "obrigatório para")]
 
 
-def _veto(out: dict) -> None:
+def _veto(out: dict, fixtures_dir: Path) -> None:
     from src.ontodisco.normative.veto_canonico import canonicalizar_relacoes
 
     v1 = json.loads((FIX / "grupos_relacoes.json").read_text(encoding="utf-8"))
@@ -52,7 +54,8 @@ def _veto(out: dict) -> None:
         for f, gid in v1.items():
             if gid.startswith("piloto:") == bool(prefix) and f in res.surface_to_id:
                 v2[f] = prefix + res.surface_to_id[f]
-    (FIX / "grupos_relacoes_v2.json").write_text(json.dumps(v2, ensure_ascii=False, indent=1, sort_keys=True),
+    fixtures_dir.mkdir(parents=True, exist_ok=True)
+    (fixtures_dir / "grupos_relacoes_v2.json").write_text(json.dumps(v2, ensure_ascii=False, indent=1, sort_keys=True),
                                                  encoding="utf-8")
 
 
@@ -139,12 +142,14 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", type=Path, default=EVAL_DIR / "fase5.json")
     ap.add_argument("--config", default=str(CONFIGS_DIR / "pt_aneel/pt_aneel_rag_pilot.yaml"))
+    ap.add_argument("--fixtures-dir", type=Path, default=EVAL_DIR / "regression_fixtures",
+                    help="where grupos_relacoes_v2.json goes (tests/fixtures/regressao updates the fixture)")
     ap.add_argument("--definicoes", action="store_true")
     ap.add_argument("--amostra", type=int, default=300)
     ap.add_argument("--seed", type=int, default=20261209)
     args = ap.parse_args(argv)
     out = json.loads(args.out.read_text(encoding="utf-8")) if args.out.exists() else {}
-    _veto(out)
+    _veto(out, args.fixtures_dir)
     _qualificadores(out)
     if args.definicoes:
         _definicoes(out, args.config, args.amostra, args.seed)
@@ -155,4 +160,6 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    from src.ontodisco.logging_config import configure_logging
+    configure_logging()
     raise SystemExit(main())

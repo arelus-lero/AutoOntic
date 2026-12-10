@@ -374,3 +374,18 @@ def test_bdgd_entity_name_enters_hierarquia():
     assert testr[-1] == "Tipo de Estrutura (TESTR)" and "Tipo de Grupo Tarifário (TGRUTAR)" not in testr
     assert indicadores[-1] == "Indicadores Gerenciais" and "Unidade Transformadora de Distribuição" not in indicadores
     assert check(parsed, chunks)["sequencia_identica"]
+
+
+def test_cli_writes_audit_reports_to_audit_dir_with_stem_prefix(tmp_path):
+    """The 4 audit reports go to --audit-dir, prefixed with the --output stem, never beside the chunks."""
+    from src.ontodisco.chunking.__main__ import main
+
+    source = tmp_path / "PRODIST_M01_r09_2016-03-31.md"
+    source.write_text(PRODIST_MD, encoding="utf-8")
+    out = tmp_path / "interim/pilot/chunks.jsonl"
+    audit = tmp_path / "audit/pilot"
+    assert main(["--input", str(source), "--output", str(out), "--audit-dir", str(audit)]) == 0
+    assert out.read_text(encoding="utf-8").strip()
+    assert sorted(p.name for p in audit.iterdir()) == [
+        "chunks.campos_nulos.json", "chunks.fidelidade.json", "chunks.paginas_sem_ocr.json", "chunks.tabelas.json"]
+    assert sorted(p.name for p in out.parent.iterdir()) == ["chunks.jsonl"]

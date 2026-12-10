@@ -168,4 +168,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    from src.ontodisco.logging_config import configure_logging
+    configure_logging()
     sys.exit(main())

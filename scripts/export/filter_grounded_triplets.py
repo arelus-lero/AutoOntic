@@ -41,6 +41,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from src.ontodisco.llm.usage_gate import UsageLimitError
+from src.ontodisco.logging_config import add_log_argument, add_log_file, log_path
 
 logger = logging.getLogger(__name__)
 
@@ -360,8 +361,12 @@ def main(argv=None) -> int:
                         "qualificador_faltante, and those devices go to --fila-reextracao (§4.2 step 7). "
                         "Default: off, output unchanged.")
     parser.add_argument("--fila-reextracao", help="Default: <output dir>/fila_reextracao.jsonl")
+    add_log_argument(parser, "filter")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    log = log_path(args.log, Path(args.output).resolve().parent.name, "filter")
+    if log:
+        add_log_file(log)
 
     from src.ontodisco.core.pipeline import load_config
 

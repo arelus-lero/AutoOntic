@@ -411,4 +411,6 @@ def _embedding_text(r: dict) -> str:
 
 
 if __name__ == "__main__":
+    from src.ontodisco.logging_config import configure_logging
+    configure_logging()
     sys.exit(main())

@@ -1,17 +1,19 @@
 """Phase 6 (§4.2 step 6) measurements, no LLM, on the December checkpoints.
 
 * seed anchors (configs/seeds/aneel_rag_pt_v2.yaml) applied to entity_dedup of the full run; writes
-  tests/fixtures/regressao/grupos_entidades_v2.json for the forms the regression cases cite, and checks
-  that every alias exists in the corpus;
+  grupos_entidades_v2.json for the forms the regression cases cite to --fixtures-dir (default
+  output/eval/regression_fixtures; pass tests/fixtures/regressao to update the versioned fixture), and
+  checks that every alias exists in the corpus;
 * constraints.enforce: validate_constraints over each run's input triples, with a sample of misaligned ones.
 
 Writes output/eval/fase6.json.
 
-    python -m scripts.eval.fase6_restricoes
+    python -m scripts.eval.fase6_restricoes [--fixtures-dir tests/fixtures/regressao]
 """
 
 from __future__ import annotations
 
+import argparse
 import collections
 import json
 import pickle
@@ -21,10 +23,11 @@ from pathlib import Path
 from src.ontodisco.normative.ancoras import _FORM, _fold, aplicar_ancoras, carregar_ancoras
 from src.ontodisco.hierarchy.constraints import ConstraintStrength, validate_constraints
 from src.ontodisco.core.pipeline import _merge_synthesized_types_into_vocab
-from src.ontodisco.paths import CONFIGS_DIR, EVAL_DIR, processed, run_dir
+from src.ontodisco.paths import CONFIGS_DIR, EVAL_DIR, REPO_ROOT, processed, run_dir
 
 SEED = CONFIGS_DIR / "seeds/aneel_rag_pt_v2.yaml"
-FIX = Path("tests/fixtures/regressao")
+# versioned regression fixtures: read here; written only when --fixtures-dir points at them
+FIX = REPO_ROOT / "tests/fixtures/regressao"
 RUNS = {"run_completo": (run_dir("pt_aneel_rag") / "checkpoints/run_1", processed("pt_aneel_rag")),
         "piloto": (run_dir("pt_aneel_rag_pilot") / "checkpoints/run_1", processed("pilot"))}
 
@@ -33,7 +36,7 @@ def _load(run: Path, name: str):
     return pickle.load((run / f"{name}.pkl").open("rb"))
 
 
-def _ancoras(out: dict) -> None:
+def _ancoras(out: dict, fixtures_dir: Path) -> None:
     ancoras = carregar_ancoras(SEED)
     run = RUNS["run_completo"][0]
     ent = _load(run, "entity_dedup")
@@ -44,7 +47,8 @@ def _ancoras(out: dict) -> None:
     res, log = aplicar_ancoras(ent, ancoras)
     v1 = json.loads((FIX / "grupos_entidades.json").read_text(encoding="utf-8"))
     v2 = {f: res.surface_to_id[f] for f in v1 if f in res.surface_to_id}
-    (FIX / "grupos_entidades_v2.json").write_text(json.dumps(v2, ensure_ascii=False, indent=1, sort_keys=True),
+    fixtures_dir.mkdir(parents=True, exist_ok=True)
+    (fixtures_dir / "grupos_entidades_v2.json").write_text(json.dumps(v2, ensure_ascii=False, indent=1, sort_keys=True),
                                                   encoding="utf-8")
     out["ancoras"] = {
         "entidades_antes": len(ent.items), "entidades_depois": len(res.items),
@@ -79,9 +83,13 @@ def _enforce(out: dict) -> None:
             "amostra": amostra}
 
 
-def main() -> None:
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--fixtures-dir", type=Path, default=EVAL_DIR / "regression_fixtures",
+                    help="where grupos_entidades_v2.json goes (tests/fixtures/regressao updates the fixture)")
+    args = ap.parse_args(argv)
     out: dict = {"schema_version": "fase6.v1"}
-    _ancoras(out)
+    _ancoras(out, args.fixtures_dir)
     _enforce(out)
     EVAL_DIR.mkdir(parents=True, exist_ok=True)
     (EVAL_DIR / "fase6.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -91,4 +99,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from src.ontodisco.logging_config import configure_logging
+    configure_logging()
     main()

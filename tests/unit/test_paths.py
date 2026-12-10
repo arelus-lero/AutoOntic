@@ -52,3 +52,11 @@ def test_helpers():
     assert paths.log_file("pilot", "extract") == paths.LOG_DIR / "pilot/extract.log"
     assert paths.log_file("pilot", "extract.log") == paths.LOG_DIR / "pilot/extract.log"
     assert paths.raw("mine", "essays.json") == paths.RAW_DIR / "mine/essays.json"
+
+
+def test_chunking_audit_reports_default_to_output_audit_corpus():
+    from src.ontodisco.chunking.__main__ import default_audit_dir
+
+    assert default_audit_dir(paths.interim("pilot", "chunks.jsonl")) == paths.AUDIT_DIR / "pilot"
+    assert default_audit_dir(paths.AUDIT_DIR / "rag_md/chunks_md.jsonl") == paths.AUDIT_DIR / "rag_md"
+    assert default_audit_dir(paths.AUDIT_DIR / "chunks_depois.jsonl") == paths.AUDIT_DIR

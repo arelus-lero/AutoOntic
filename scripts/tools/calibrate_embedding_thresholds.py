@@ -275,4 +275,6 @@ def main() -> None:
     print(json.dumps(results[0] if len(results) == 1 else results, indent=2, allow_nan=False))
 
 if __name__ == "__main__":
+    from src.ontodisco.logging_config import configure_logging
+    configure_logging()
     main()

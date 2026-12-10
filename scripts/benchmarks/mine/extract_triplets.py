@@ -22,8 +22,10 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+from pathlib import Path
 
 from src.ontodisco.corpus.corpus_extraction import Document, add_extraction_options, run_driver, windows_from_json
+from src.ontodisco.logging_config import add_log_argument, add_log_file, log_path
 from src.ontodisco.paths import CONFIGS_DIR, DATA_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -45,7 +47,11 @@ def main(argv=None) -> int:
                          help="Pipeline YAML config to read the LLM client settings from "
                               "(model / api_key_env / base_url / language / extraction).")
     add_extraction_options(parser)
+    add_log_argument(parser, "extract")
     args = parser.parse_args(argv)
+    log = log_path(args.log, Path(args.output).resolve().parent.name, "extract")
+    if log:
+        add_log_file(log)
 
     with open(args.essays, "r", encoding="utf-8") as f:
         essays = json.load(f)
