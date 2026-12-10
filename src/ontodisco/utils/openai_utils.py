@@ -162,6 +162,8 @@ DEFAULT_SYSTEM_PROMPT_PATHS = {
     "triplet_extraction_dispositivo": "dispositivo_rules.txt",
     # Appended when the Context lists the chunker's resolved remissões (§4.2 step 2).
     "triplet_extraction_remissoes": "remissoes_rules.txt",
+    # extraction.mode: normativo (§4.2 step 3) replaces triplet_extraction with this prompt.
+    "triplet_extraction_normativo": "prompt_normativo.txt",
     "cluster_entity_types": "cluster_entity_types.txt",
     "cluster_entity_names": "cluster_entity_names.txt",
     "cluster_relations": "cluster_relations.txt",

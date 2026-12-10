@@ -13,7 +13,8 @@ bate com o repositório.
 | — | 0 linha de base | feito | métricas-proxy, suíte de regressão, pré-registro |
 | 1 proveniência por dispositivo | 1 | feito | 100% das triplas das janelas dev com 1 dispositivo, todas atribuídas pelo LLM |
 | 2 remissões | 2 | feito | C5 passa; referências nuas nas janelas dev: 73 → 23; 2.061 triplas `remete a` no piloto |
-| 3 vigência e versões | 3 | feito | Obra/Expressão no export (flag); 100% das ocorrências do piloto ligadas; C14 passa no teste, mas a fusão de entidades entre revisões continua (ver texto) |
+| 3 esquema normativo | 4 | feito | `extraction.mode: normativo`; cobertura de gatilhos nas janelas dev 46,8% (legacy) → 78,0%; 0% de qualificadores fora do vocabulário; C1 e C2 passam, C3 e C4 pendentes de decisão humana |
+| 4 vigência e versões | 3 | feito | Obra/Expressão no export (flag); 100% das ocorrências do piloto ligadas; C14 passa no teste, mas a fusão de entidades entre revisões continua (ver texto) |
 
 ## Fase 0 — linha de base e suíte de regressão
 
@@ -130,7 +131,10 @@ referência e recebe `object_remissao`. "suspender os prazos do art. 89" é um f
 o § 6º" não está em `remissoes`. O LLM resolveu esse caso corretamente pelo Context hierárquico. Não alterei o chunker,
 porque o §1.3 manda mantê-lo; fica como pendência.
 
-## Fase 3 — vigência e versões (§4.2, passo 3)
+## Fase 3 — vigência e versões (§4.2, passo 4)
+
+> Correção: o commit `4e3c901` cita "§4.2 passo 3", mas a vigência é o **passo 4** do relatório. O esquema
+> normativo, que é o passo 3, foi implementado na Fase 4, seguindo a ordem de fases do prompt.
 
 - `scripts/export_kg_formats.py`:
   - `obra_expressao(doc_id)` → (Obra, Expressão). A Obra é o ato ou módulo; a Expressão é uma versão datada:
@@ -172,16 +176,71 @@ determinístico), se o critério de ganho pedir.
   reconhece 153 de 153 doc_ids: 55 Obras, 27 com mais de uma Expressão, 125 Expressões nessas 27.
 - Esta fase não chamou o LLM.
 
+## Fase 4 — esquema normativo (§4.2, passo 3)
+
+- `src/ontodisco/normativo.py`: os 7 tipos de enunciado, o vocabulário fechado de 10 qualificadores e um JSON Schema
+  (draft 2020-12, `jsonschema`). `validar_normativo` recusa uma saída fora do esquema, que volta ao laço de reparo do
+  extrator. Um qualificador fora do vocabulário é mantido e marcado `fora_vocabulario: true`, e a grafia de um rótulo
+  do vocabulário é normalizada.
+- `prompts/pt/prompt_normativo.txt`: tipos, vocabulário, regra obrigatória dos gatilhos, definições como
+  `definido como`, alterações com `nova redação de`.
+- Quatro exemplos de texto literal do acervo, com origem e sha256 do chunk em
+  `prompts/pt/prompt_normativo.origem.json`: REN 1.000 arts. 129 e 12, PRORET 12.4 item 3 (prefixo: caput +
+  inciso I) e REN 1.095 art. 4º. Um teste confere que cada `Text` é o texto gravado e que o chunk em
+  `data/pilot/chunks.jsonl` tem o mesmo sha256.
+- `extraction.mode` (padrão `legacy`). No modo `normativo`, o driver troca o prompt de extração e usa o validador
+  normativo antes de `parse_response`. O modo entra na assinatura do checkpoint, mas só quando não é `legacy`, e assim
+  os checkpoints antigos continuam retomáveis.
+- `configs/eval/pt_aneel_rag_pilot_normativo.yaml`: o piloto com `mode: normativo`, marcadores e remissões. É a
+  configuração da rodada comparativa, que depende de autorização.
+
+**[Divergência] Os exemplos não usam os arts. 25, 104 e 565 da REN 1.000 nem a REN 1.137, como o relatório sugere.**
+Esses são os dispositivos dos casos C1–C4 e das janelas dev. Com eles no few-shot, os testes mediriam memorização.
+Usei dispositivos do mesmo tipo fora desse conjunto, e um teste garante a exclusão.
+
+**[Decisão] O destinatário é o sujeito, e a ação vai no infinitivo, sem o modal** ("distribuidora | fornecer | cópia
+do CUSD", `tipo_enunciado: obrigação`). A modalidade fica no tipo, não na relação. Isso deve reduzir as variantes de
+relação ("deve fornecer", "fornecer", "tem de fornecer") na Fase 5.
+
+**[Decisão] Um qualificador fora do vocabulário não é recusado.** Recusar mandaria a janela inteira de volta ao
+reparo, com custo, por um fato que de resto está certo. A canonicalização dos rótulos é a Fase 5.
+
+**Verificação (rodada real, as mesmas 12 janelas dev da Fase 2, modo normativo + marcadores + remissões):**
+- 267 triplas, todas com 1 dispositivo (llm 100%). Tipos: obrigação 116, fato 63, permissão 35, proibição 32,
+  definição 11, alteração 7, revogação 3.
+- 365 qualificadores, nenhum fora do vocabulário. Rótulos: condição 181, exceção 44, modalidade 32, base normativa 28,
+  destinatário 24, início do prazo 21, prazo 20, nova redação de 14, vigência início 1.
+- **Cobertura de gatilhos: 78,0% (39/50)**, contra 46,8% (22/47) do legacy nas mesmas janelas e 56,4% na Fase 2. Por
+  tipo: condição 76,5%, exceção 88,9%, prazo 72,2%, início 83,3%.
+- Custo: 91.042 / 50.039 tokens, US$ 0,70. Saída por janela: p50 4.644, p90 7.675, máx. 9.103 tokens. Com 12 janelas,
+  o p99 é o máximo. O máximo subiu de 5.778 (Fase 1) para 9.103: o risco de truncamento do §4.4 existe, mas segue
+  abaixo do limite de 16k.
+- Regressão: C1, C1-controle, C2 e C2-controle passam a passar (as quatro falhavam no legacy ou na Fase 1). N1–N4
+  continuam passando.
+- **C3 e C4 continuam falhando, com saída que parece correta e predicado que não casa:**
+  - C3: o prazo de 30 dias está ligado a "distribuidora | providenciar | alteração para a modalidade de faturamento
+    convencional" (prazo "até 30 dias", início "solicitação"). O predicado pede "retorno" no objeto.
+  - C4: há "art. 2º da REN 1.137/2025 | altera | item 134-A do Anexo I da REN 956/2021", e o fato do novo texto leva
+    "nova redação de: item 134-A do Anexo I da REN 956/2021". O predicado exige tudo numa só tripla.
+  - Não afrouxei os predicados pré-registrados. Ficam como `pendente` para decisão humana.
+- **Atenção, recall:** 267 triplas contra 478 (Fase 2) e 678 (legacy) nas mesmas janelas. Parte da queda é esperada:
+  a modalidade não gera mais tripla à parte, e o prazo e a condição viram qualificadores. Sem gold, não sei quanto é
+  perda de fato. Essa é a pergunta central da rodada comparativa e do critério 1 do pré-registro (ΔF1 > −1 pp).
+- Leitura informal de 12 qualificadores "condição" (seed 11): uns 10 são condições de fato; 2 são finalidade ou
+  contexto ("equipamento com objetivo de permitir manobras"). Não é uma medida de precisão.
+
 ## Métricas-proxy
 
-| Métrica | Linha de base (piloto) | Janelas dev, legacy | Janelas dev, fase 1 | Janelas dev, fase 2 |
-|---|---|---|---|---|
-| Triplas | 23.908 | 678 | 449 | 478 |
-| Triplas com 1 dispositivo | 0,24% | 0,0% | 100% (llm 100%, heurística 0%) | 100% (llm 100%) |
-| Offsets só de janela | 100% | 100% | 0% | 0% |
-| Cobertura de gatilhos (pares cobertos/pares) | 55,8% (134/240) | 46,8% (22/47) | 39,1% (18/46) | 56,4% (22/39) |
-| — condição / exceção / prazo / início | 43,8 / 60,0 / 72,7 / 44,0% | 53,3 / 75,0 / 58,8 / 9,1% | 33,3 / 33,3 / 63,2 / 0% | 36,4 / 75,0 / 64,7 / 57,1% |
-| Referências nuas em sujeito/objeto | 1.022 | — | 73 | 23 |
+| Métrica | Linha de base (piloto) | Janelas dev, legacy | Janelas dev, fase 1 | Janelas dev, fase 2 | Janelas dev, fase 4 |
+|---|---|---|---|---|---|
+| Triplas | 23.908 | 678 | 449 | 478 | 267 |
+| Triplas com 1 dispositivo | 0,24% | 0,0% | 100% (llm 100%, heurística 0%) | 100% (llm 100%) | 100% (llm 100%) |
+| Offsets só de janela | 100% | 100% | 0% | 0% | 0% |
+| Cobertura de gatilhos (pares cobertos/pares) | 55,8% (134/240) | 46,8% (22/47) | 39,1% (18/46) | 56,4% (22/39) | 78,0% (39/50) |
+| — condição / exceção / prazo / início | 43,8 / 60,0 / 72,7 / 44,0% | 53,3 / 75,0 / 58,8 / 9,1% | 33,3 / 33,3 / 63,2 / 0% | 36,4 / 75,0 / 64,7 / 57,1% | 76,5 / 88,9 / 72,2 / 83,3% |
+| Referências nuas em sujeito/objeto | 1.022 | — | 73 | 23 | — |
+| Qualificadores fora do vocabulário | — | — | — | — | 0% (0/365) |
+| Tokens de saída por janela (máx.) | — | — | 5.778 | — | 9.103 |
 
 As janelas dev têm uma rodada por configuração. As variações de cobertura de gatilhos entre fases (39 → 56%) estão dentro
 do que uma única rodada não permite separar de variância do modelo, com 39 a 47 pares. A comparação que vale é a do
@@ -195,6 +254,7 @@ piloto, com o critério pré-registrado.
 | 1 | 10 janelas (+ reparos) | 63.258 / 47.168 | 0,61 |
 | 2 | 12 janelas (+ reparos) | 74.830 / 54.038 | 0,69 |
 | 3 | 0 | — | 0 |
+| 4 | 12 janelas (+ reparos) | 91.042 / 50.039 | 0,70 |
 
 ## Status dos casos de regressão
 
@@ -205,4 +265,6 @@ Estado após a Fase 0: 8 passam (C1-controle, C3-controle, N1, N2, N3, N4 × 3) 
 - Anotação do gold de 600 dispositivos e guia de anotação (§4.3).
 - Leitura manual do PDF do NORKE (KGCW 2026), que não foi verificado no relatório.
 - Fonte da vigência: `status_vigencia` é "vigente" em todos os 153 documentos, inclusive revisões substituídas (Fase 3).
+- C3 e C4 (Fase 4): decidir se a saída do modo normativo está certa e o predicado pré-registrado é estreito demais,
+  ou o contrário. Se o predicado mudar, a mudança deve ser versionada como um novo pré-registro, não como edição.
 - Remissão a parágrafo irmão ("o § 6º", dentro do art. 96) não é capturada por `chunker.remissoes()` (Fase 2).

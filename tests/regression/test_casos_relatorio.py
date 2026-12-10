@@ -44,6 +44,12 @@ def xfail(fase: int, motivo: str):
     return pytest.mark.xfail(strict=True, reason=f"corrigido na fase {fase}: {motivo}")
 
 
+def pendente(motivo: str):
+    """The phase ran and the predicate still fails; whether the output or the predicate is wrong is a
+    human call (docs/IMPLEMENTACAO_MELHORIAS_TRIPLAS.md, pendências). The predicate is not relaxed."""
+    return pytest.mark.xfail(strict=True, reason=f"pendente de decisão humana: {motivo}")
+
+
 def dispositivo_de(t: dict) -> str | None:
     if t.get("dispositivo"):
         return t["dispositivo"]
@@ -70,30 +76,26 @@ def linha(n: int) -> dict:
 
 # ───────────────────────── C1-C4: qualifiers on the main triple ─────────────────────────
 
-@xfail(4, "condição 'desde que' do art. 104 não vira qualificador (linha 18490)")
 def test_c1_condicao_art104():
     assert any(tem(t["object"], "conexão gratuita") and "condição" in qualifier_kinds(t)
                for t in no(REN + "art-104-caput-a-2o::1"))
 
 
-@xfail(4, "passava no legacy; perdeu a condição na rodada marcada da fase 1 (1 rodada: variância ou efeito dos marcadores)")
 def test_c1_controle_art45():
     assert any(tem(t["subject"] + " " + t["object"], "compartilhamento") and "condição" in qualifier_kinds(t)
                for t in no(REN + "art-45-caput-a-3o::1"))
 
 
-@xfail(4, "exceção 'exceto se tratar de' do art. 25 não vira qualificador (linha 17814)")
 def test_c2_excecao_art25():
     assert any(tem(t["object"], "via pública") and "exceção" in qualifier_kinds(t)
                for t in no(REN + "art-25-caput-a-inciso-vii::1"))
 
 
-@xfail(4, "controle de C2 fora do few-shot (art. 63, 'exceto se')")
 def test_c2_controle_art63():
     assert any("exceção" in qualifier_kinds(t) for t in no(REN + "art-63::1"))
 
 
-@xfail(4, "prazo de 30 dias do art. 565 fica em tripla à parte (linhas 21342 e 19437)")
+@pendente("fase 4 liga o prazo de 30 dias a 'distribuidora providenciar alteração para a modalidade de faturamento convencional'; o predicado pede 'retorno' no objeto")
 def test_c3_prazo_art565():
     assert any(tem(t["object"], "retorno", "convencional") and qual(t, "prazo", "30")
                for t in no(REN + "art-565::1"))
@@ -110,12 +112,12 @@ def _alteracao(rows: list[dict], anexo: str) -> bool:
                for t in rows)
 
 
-@xfail(4, "alteração da REN 956 sem nova redação nem dispositivo alterado (linha 22956)")
+@pendente("fase 4 traz o dispositivo alterado (item 134-A do Anexo I da REN 956) e a nova redação, mas em duas triplas; o predicado exige uma só")
 def test_c4_alteracao_ren1137_art2():
     assert _alteracao(no("REN_1137_2025-10-21::art-2o::1"), "anexo i")
 
 
-@xfail(4, "controle de C4 fora do few-shot (art. 3º, Anexo IV)")
+@pendente("mesma estrutura do C4: 'altera' sem qualificador + fatos do novo texto com 'nova redação de'")
 def test_c4_controle_ren1137_art3():
     assert _alteracao(no("REN_1137_2025-10-21::art-3o-parte-1-4::1"), "anexo iv")
 

@@ -133,7 +133,7 @@ def parse_response(result) -> list[dict]:
     return rows
 
 
-def extract_window(extractor, chunk: TextChunk):
+def extract_window(extractor, chunk: TextChunk, validate=None):
     """One window through the extractor's format-repair loop: a malformed
     answer is re-asked with the parse error instead of failing the window.
     The "Context" rules come from the language's ``context_rules.txt``; a body with
@@ -148,7 +148,7 @@ def extract_window(extractor, chunk: TextChunk):
     extra = "\n".join(r for r in rules if r) or None
     kwargs = {"extra_rules": extra} if extra else {}
     return extractor.extract_triplets_from_text(chunk.body, context=chunk.context or None,
-                                                validate=parse_response, **kwargs)
+                                                validate=validate or parse_response, **kwargs)
 
 
 def _doc_key(source_id) -> str:
@@ -362,6 +362,15 @@ def run_driver(args, documents, source_field) -> int:
     from src.ontodisco.utils.openai_utils import LLMTripletExtractor
 
     config = load_config(args.config)
+    mode = getattr(config.extraction, "mode", "legacy") or "legacy"
+    if mode not in ("legacy", "normativo"):
+        raise ValueError(f"extraction.mode must be 'legacy' or 'normativo', got {mode!r}")
+    validate = None
+    if mode == "normativo":
+        from src.ontodisco.normativo import validar_normativo
+
+        def validate(result):  # schema first, then the legacy checks every consumer relies on
+            return parse_response(validar_normativo(result))
     extractor = None
     lock = threading.Lock()
     window_out: list[int] = []  # completion tokens per window, all attempts included
@@ -382,9 +391,15 @@ def run_driver(args, documents, source_field) -> int:
                     raise _ClientSetupError("Could not initialize the extraction client") from error
                 if not (built.prompts.get("triplet_extraction_context") or "").strip():
                     raise _ClientSetupError("Empty triplet_extraction_context prompt (context_rules.txt)")
+                if mode == "normativo":
+                    normativo = (built.prompts.get("triplet_extraction_normativo") or "").strip()
+                    if not normativo:
+                        raise _ClientSetupError("extraction.mode=normativo but prompt_normativo.txt is missing "
+                                                f"for language {config.language!r}")
+                    built.prompts["triplet_extraction"] = normativo
                 extractor = built
         try:
-            return extract_window(extractor, chunk)
+            return extract_window(extractor, chunk, validate)
         finally:
             usage = getattr(extractor, "window_usage", None)
             if usage is not None:
@@ -397,6 +412,8 @@ def run_driver(args, documents, source_field) -> int:
         workers = getattr(config.extraction, "max_parallel_workers", 1)
     effort = getattr(config.llm, "effort", None)
     settings = (config.language, _extraction_model(config), config.llm.base_url)
+    if mode != "legacy":  # legacy checkpoints keep their signature and stay resumable
+        settings += (f"mode={mode}",)
     if effort:  # only when set: checkpoints written without it stay resumable
         settings += (f"effort={effort}",)
 
