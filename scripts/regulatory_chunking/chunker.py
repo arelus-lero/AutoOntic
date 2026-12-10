@@ -634,6 +634,9 @@ _EXT_ACT = re.compile(
     re.IGNORECASE)
 _ART_REF = re.compile(r"\b[Aa]rts?\.\s*(\d+[º°]?(?:-[A-Z])?)((?:\s*(?:,|e|a)\s*\d+[º°]?(?:-[A-Z])?)*)")
 _PAR_REF = re.compile(r"§\s*(\d+)\s*[º°]?\s+(?:do|deste)\s+(?:art\.\s*(\d+[º°]?(?:-[A-Z])?)|(artigo))")
+# D14: "o § 6º" with no article -- a sibling paragraph of the same article. Not a "§ N do/deste art(igo)"
+# (_PAR_REF), not a list ("§§"), not followed by another device's article ("§ 2º da Lei…").
+_PAR_IRMAO = re.compile(r"(?<![§\w])§\s*(\d+)\s*[º°]?(?![\d\w])(?!\s+(?:do|deste|desta|da|d[ao]s)\s)")
 _INC_REF = re.compile(r"\bincisos?\s+([IVXLC]+(?:\s*(?:,|e|a)\s*[IVXLC]+)*)\s+do\s+caput(?:\s+do\s+art\.\s*(\d+[º°]?))?")
 _REL = [
     (re.compile(r"\bdeste artigo\b", re.I), "artigo"),
@@ -709,6 +712,24 @@ def remissoes(texto: str, meta, ctx: dict) -> list[str]:
             add(f"não resolvida: {m.group(0)}")
         elif art:
             add(f"{doc}, art. {art}, § {m.group(1)}º")
+    for m in _PAR_IRMAO.finditer(texto):
+        line_start = texto.rfind("\n", 0, m.start()) + 1
+        before = texto[line_start:m.start()]
+        if not before.strip():
+            continue  # a paragraph's own label ("§ 7º A obrigação…"), not a reference
+        if re.search(r"[.:;]\s*$", before) and re.match(r"\s+[A-ZÀ-Ý]", texto[m.end():]):
+            continue  # an inline label after a sentence ("…compartilham. § 4º O rateio…")
+        if re.search(r"\barts?\.?\s*\d+[º°]?(?:-[A-Z])?\s*,\s*(?:§\s*\d+[º°]?\s*(?:,|e)\s*)*$", before):
+            continue  # "art. 179, §1º e §2º": a paragraph of the article just named
+        if re.match(r"(?:\s*(?:,|e)\s*§\s*\d+[º°]?)*\s+(?:do|deste|da)\s+(?:art|lei|resolu)", texto[m.end():],
+                    re.IGNORECASE):
+            continue  # "nos § 5º e § 6º do Art. 162": a list that names its article (or act) at the end
+        if quoted(m.start()):
+            in_amended(m.start(), f", § {m.group(1)}º", m.group(0))
+        elif ctx.get("artigo"):
+            add(f"{doc}, {ctx['artigo'].replace('Art.', 'art.')}, § {m.group(1)}º")
+        else:
+            add(f"não resolvida: {m.group(0)}")
     for m in _ART_REF.finditer(texto):
         if not texto[:m.start()].strip():
             continue  # the chunk's own label ("Art. 42. …"), not a reference
