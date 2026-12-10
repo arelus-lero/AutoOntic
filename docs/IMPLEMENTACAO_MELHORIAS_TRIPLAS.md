@@ -18,6 +18,7 @@ bate com o repositório.
 | 5 canonicalização sensível ao sentido normativo | 5 | feito (veto); definições medidas e deixadas desligadas | C7–C11 passam; run completo 3.856 → 4.011 relações; definições EDC não separam pares ruins de bons com mcontriever |
 | 6 restrições e semente | 6 | feito | C12 e C13 passam; 3,0% das triplas verificadas marcadas `ontology_misaligned` no run completo (nenhuma descartada) |
 | 7 qualificador faltante | 7 | feito | piloto legacy: 458 das 2.193 triplas normativas marcadas, 158 dispositivos na fila; casos 18490 e 21342 marcados, 17814 fora do escopo |
+| 8 ferramental de avaliação | §4.3 | feito | amostra de 600 dispositivos de 55 Obras vigentes gerada; bootstrap pareado testado com gold sintético |
 
 ## Fase 0 — linha de base e suíte de regressão
 
@@ -382,6 +383,42 @@ hierarquia.
 - A precisão não foi medida. 30 marcadas (seed 7) estão em `fase7.json` → `amostra_para_anotacao`, para anotação
   humana.
 
+## Fase 8 — ferramental de avaliação (§4.3)
+
+- `scripts/pt_eval/amostra_dispositivos.py`: amostra estratificada de dispositivos, com semente 20261209, tirada da
+  última Expressão de cada Obra (55 Obras vigentes). Os estratos e tamanhos são os do relatório: REN texto 200, com
+  100 dispositivos com pista ("desde que", "exceto", prazo, "nova redação"); PRODIST texto 130 e tabela 70; PRORET
+  texto 130 e tabela 70. O script grava o modelo de anotação (`output/eval/gold_dispositivos_template.jsonl`, um
+  dispositivo por linha, com `fatos: []` para preencher) e o manifesto.
+- `scripts/pt_eval/bootstrap_pareado.py`: placar por dispositivo e bootstrap pareado estratificado, com 10.000
+  reamostras. Aplica os critérios de `configs/eval/criterio_ganho_v1.yaml`, que não foram editados.
+  - Critério que precisa de dado ausente (gold de merge no 4, custos no 5) sai `nao_avaliado` e nunca conta como
+    aprovado. `substitui` só fica `true` com os 5 critérios aprovados.
+  - A saída marca `gold_sintetico` quando o gold tem esse marcador.
+- Testes: `tests/unit/test_bootstrap_pareado.py`, com um gold **sintético**, marcado assim no próprio dado.
+- **[Divergência]** O `score_gold.py` já existia e casa fatos por ensaio, sem qualificadores. Ficou intacto. O placar
+  por dispositivo com acurácia de qualificador, que o §4.3 pede, está no `bootstrap_pareado.py`.
+- **[Decisão]** A acurácia de qualificadores conta só fatos gold casados, conforme o §4.3. Um teste pegou a
+  primeira versão, que contava todos.
+- **[Decisão]** O casamento é estrito (texto normalizado, com `--mapa` opcional de canonicalização). O juiz LLM e a
+  variante parcial do §4.3 ficam para quando houver gold; o `score_gold.py --semantic` já tem o juiz.
+- Custo: US$ 0.
+
+## Rodada comparativa no piloto — aguardando autorização
+
+Estimativa feita com o custo medido por janela nas janelas dev:
+- legacy com marcadores: US$ 0,061 por janela (fase 1);
+- normativo: US$ 0,058 por janela (fase 4).
+
+| Braço | Janelas | US$ estimado |
+|---|---|---|
+| Normativo (`configs/eval/pt_aneel_rag_pilot_normativo.yaml`) | 395 | ~23 |
+| Legacy com marcadores (a extração legacy do piloto é anterior à Fase 1 e não tem `dispositivo`) | 395 | ~24 |
+| **Total da extração** | 790 | **~47** |
+
+O custo da canonicalização a jusante (dedup e restrições) não está incluído. Sem o gold, a rodada só dá
+métricas-proxy e os critérios 3 e 5; os critérios 1, 2 e 4 precisam da anotação.
+
 ## Métricas-proxy
 
 | Métrica | Linha de base (piloto) | Janelas dev, legacy | Janelas dev, fase 1 | Janelas dev, fase 2 | Janelas dev, fase 4 |
@@ -409,10 +446,27 @@ piloto, com o critério pré-registrado.
 | 3 | 0 | — | 0 |
 | 4 | 12 janelas (+ reparos) | 91.042 / 50.039 | 0,70 |
 | 5 | 9 lotes de definições (Haiku) | 26.216 / 49.337 | 0,03 |
+| 6, 7, 8 | 0 | — | 0 |
+| **Total** | | | **2,03** |
 
 ## Status dos casos de regressão
 
 Estado após a Fase 0: 8 passam (C1-controle, C3-controle, N1, N2, N3, N4 × 3) e 21 estão em `xfail` (C1–C14).
+
+Estado após a Fase 8: 26 passam e 3 estão em `xfail` (pendentes de decisão humana).
+
+| Caso | Status | Fase |
+|---|---|---|
+| C1, C1c, C2, C2c | passa | 4 |
+| C3 (art. 565) | xfail, pendente humano | 4 |
+| C3-controle | passa | — |
+| C4, C4-controle | xfail, pendente humano | 4 |
+| C5 | passa | 2 |
+| C6 | passa | 1 |
+| C7–C11 | passam | 5 |
+| C12, C13 (×3) | passam | 6 |
+| C14 | passa (parcial: o dedup ainda funde entidades entre revisões) | 3 |
+| N1–N4 | passam | — |
 
 ## Pendências humanas
 
