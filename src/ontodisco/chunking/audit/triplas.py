@@ -4,8 +4,8 @@ Read-only audit tool: it never writes to the triples, the corpus or the chunks.
 
     python -m src.ontodisco.chunking.audit.triplas \
         --triplas data/processed/pt_aneel/triplets.jsonl --corpus data/interim/pt_aneel/docs.json \
-        --chunks output/audit/chunks_depois.jsonl --out output/audit/impacto_triplas.json \
-        --anotadas output/audit/triplas_anotadas.jsonl [--rotulos resources/gold/triplas_rotulos.jsonl] \
+        --chunks output/audit/pt_aneel/chunks_depois.jsonl --out output/audit/pt_aneel/impacto_triplas.json \
+        --anotadas output/audit/pt_aneel/triplas_anotadas.jsonl [--rotulos resources/gold/triplas_rotulos.jsonl] \
         [--amostra <file to label>]
 
 Method (see docs/reports/RELATORIO_CHUNKING.md, "Impacto nas triplas"):
@@ -41,7 +41,7 @@ from pathlib import Path
 
 from src.ontodisco.chunking.structure import find_quotes
 from src.ontodisco.normative.dispositivos import Entity, Text, fold, present, tokens
-from src.ontodisco.paths import RESOURCES_DIR, AUDIT_DIR, interim, processed
+from src.ontodisco.paths import RESOURCES_DIR, audit_dir, interim, processed
 
 SEED = 20261205
 SAMPLE_PER_STRATUM = 15
@@ -672,9 +672,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--triplas", type=Path, default=processed("pt_aneel"))
     ap.add_argument("--corpus", type=Path, default=interim("pt_aneel", "docs.json"))
-    ap.add_argument("--chunks", type=Path, default=AUDIT_DIR / "chunks_depois.jsonl")
-    ap.add_argument("--out", type=Path, default=AUDIT_DIR / "impacto_triplas.json")
-    ap.add_argument("--anotadas", type=Path, default=AUDIT_DIR / "triplas_anotadas.jsonl")
+    ap.add_argument("--chunks", type=Path, default=audit_dir("pt_aneel") / "chunks_depois.jsonl")
+    ap.add_argument("--out", type=Path, default=audit_dir("pt_aneel") / "impacto_triplas.json")
+    ap.add_argument("--anotadas", type=Path, default=audit_dir("pt_aneel") / "triplas_anotadas.jsonl")
     ap.add_argument("--rotulos", type=Path, default=RESOURCES_DIR / "gold" / "triplas_rotulos.jsonl")
     ap.add_argument("--amostra", type=Path, help="write the items to label (exhaustive or stratified sample)")
     args = ap.parse_args(argv)
@@ -686,6 +686,8 @@ def main(argv=None) -> int:
     report = {"entradas": {str(p).replace("\\", "/"): sha256(p) for p in (args.triplas, args.corpus, args.chunks)},
               "escopo": "triplas aceitas pelo filtro de groundedness; rejeitadas e o probe de 3.500 caracteres ficam fora",
               **report}
+    for p in (args.out, args.anotadas):
+        p.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     with open(args.anotadas, "w", encoding="utf-8", newline="\n") as f:
         for t, c in zip(triples, cites):

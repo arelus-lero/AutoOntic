@@ -6,7 +6,7 @@ model: ``pdf_to_corpus.build_corpus`` (all versions) and
 the ANEEL preset, with the provenance tags it attaches to each window.
 
     python -m src.ontodisco.chunking.audit.baseline --input data/raw \
-        --config configs/pt_aneel/pt_aneel.yaml --output output/audit/chunks_antes.jsonl
+        --config configs/pt_aneel/pt_aneel.yaml --output output/audit/pt_aneel/chunks_antes.jsonl
 """
 
 from __future__ import annotations
