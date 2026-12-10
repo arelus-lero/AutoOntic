@@ -115,6 +115,33 @@ cython_debug/
 .DS_Store
 Thumbs.db
 
-# ── Project-specific ──────────────────────────────────────────────────────────
-data/
-output/
+
+# ── Project-specific ──
+# Dados e artefatos gerados (versiona-se só o esqueleto)
+/data/**
+!/data/README.md
+!/data/**/
+!/data/**/.gitkeep
+/output/
+/outputs/
+/logs/
+/onto_artifacts/
+*.log
+
+# Caches de pipeline/modelos
+/.cache/
+*.groundedness-cache.jsonl
+
+# Saídas de pytest capturadas
+*_saida.txt
+
+# LaTeX build
+*.aux
+*.bbl
+*.blg
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Streamlit
+.streamlit/secrets.toml
