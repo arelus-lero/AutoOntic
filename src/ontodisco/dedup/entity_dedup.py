@@ -473,7 +473,7 @@ def collect_entity_surface_forms(
     "create sense of urgency" and are better left out.
 
     Note this changes the entity VOCABULARY only, not graph topology --
-    build_kg_graph folds qualifier values into the enriched predicate string
+    graph.kg_graph folds qualifier values into the enriched predicate string
     either way, so no new nodes appear in the exported graph.
 
     Returns (all_compound_labels, type_id_by_normalized_compound): the

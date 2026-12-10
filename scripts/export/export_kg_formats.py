@@ -30,7 +30,7 @@ import re
 from pathlib import Path
 
 from scripts.export.export_refined_triplets import _entity_block
-from scripts.benchmarks.mine.build_kg_graph import _entity_label, _resolve_relation_id
+from src.ontodisco.graph.kg_graph import entity_label, resolve_relation_id
 from src.ontodisco.dedup.entity_dedup import _parse_compound
 from src.ontodisco.core.literals import TypedLiteral, parse_literal
 from src.ontodisco.core import checkpoints
@@ -290,7 +290,7 @@ def resolve_statements(triplets, type_vocab, relation_vocab, entity_vocab,
     dropped = 0
     for row in triplets:
         raw_relation = _text(row, "relation")
-        rid = _resolve_relation_id(raw_relation, relation_vocab)
+        rid = resolve_relation_id(raw_relation, relation_vocab)
         sid, oid = (
             _entity_block(_text(row, role), _text(row, role + "_type"), type_vocab, entity_vocab)["entity_id"]
             for role in ("subject", "object")
@@ -310,7 +310,7 @@ def resolve_statements(triplets, type_vocab, relation_vocab, entity_vocab,
             qr = q if isinstance(q, dict) else {}
             obj = _entity_block(_text(qr, "object"), _text(qr, "object_type"), type_vocab, entity_vocab)
             qualifiers.append({
-                "raw": q, "relation_id": _resolve_relation_id(_text(qr, "relation"), relation_vocab),
+                "raw": q, "relation_id": resolve_relation_id(_text(qr, "relation"), relation_vocab),
                 "object_id": obj["entity_id"], "type_id": obj["type_id"],
             })
         digest = _digest(row)
@@ -381,7 +381,7 @@ def literal_entities(entity_vocab, statements, class_labels=None) -> dict[str, T
             continue
         type_ids = set(entity.type_ids or ()) | ({entity.primary_type_id} if entity.primary_type_id else set())
         type_text = " ".join((class_labels or {}).get(t, "") for t in sorted(type_ids))
-        literal = parse_literal(_entity_label(key, entity_vocab), type_text)
+        literal = parse_literal(entity_label(key, entity_vocab), type_text)
         if literal is not None:
             found[key] = literal
     return found
@@ -460,7 +460,7 @@ def _build_full(type_vocab, relation_vocab, hierarchy_result, entity_vocab, cons
     for key, e in sorted(entity_vocab.items.items()) if entity_vocab else ():
         if key in literals:
             continue
-        ent = g.node("Entity", key, name=_entity_label(key, entity_vocab))
+        ent = g.node("Entity", key, name=entity_label(key, entity_vocab))
         types = set(e.type_ids or ())
         if e.primary_type_id:
             types.add(e.primary_type_id)

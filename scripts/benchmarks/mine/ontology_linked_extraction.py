@@ -287,7 +287,7 @@ class _EssayEntityRegistry:
 def _fold_qualifiers(triplet: dict, relation_label: str, linker: "OntologyLinker") -> str:
     """Fold a triplet's qualifiers into an enriched edge label, e.g.
     "molts (frequency: several times)" -- same convention as
-    build_kg_graph.py's _qualifier_enriched_relation, and for the same
+    graph/kg_graph.py's qualifier_enriched_relation, and for the same
     reason documented there: a reified qualifier node is rarely reached by
     kg-gen's retrieval walk (measured on an AutoOntic MINE graph: ~11% of
     entities, ~32% of triples were pure bookkeeping that almost never
@@ -296,7 +296,7 @@ def _fold_qualifiers(triplet: dict, relation_label: str, linker: "OntologyLinker
 
     Qualifier relations are resolved via a plain exact-match lookup against
     the pre-built relation vocabulary -- no LLM call, no embedding search --
-    matching build_kg_graph.py's own weight for qualifiers (lighter than
+    matching graph/kg_graph.py's own weight for qualifiers (lighter than
     main-triplet linking, since a qualifier has no (subject, object) pair
     of its own to give an LLM call real context to adjudicate against).
     The qualifier's object is kept as its raw extracted value; unlike a
@@ -336,7 +336,7 @@ def _link_and_dedup_triplets(
 
     Returns (graph_dict, stats). graph_dict is kg-gen's {"entities": [...],
     "edges": [...], "relations": [[s, r, o], ...]} schema (see
-    build_kg_graph.py's own docstring/schema note).
+    graph/kg_graph.py's own docstring/schema note).
 
     Performance: every unique raw type/relation/entity-mention text in this
     essay is embedded ONCE, up front, in a single batched call -- mirrors

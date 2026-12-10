@@ -12,7 +12,7 @@ labels instead of surface forms:
 plus every ``source_*`` / ``*_id`` field the extractor attached to the triplet,
 so each exported row still points back at the document it came from.
 
-This deliberately reuses build_kg_graph.py's resolvers rather than
+This deliberately reuses src/ontodisco/graph/kg_graph.py's resolvers rather than
 reimplementing the lookup, so the export and the MINE graph can never disagree
 about what a triplet resolves to. That module documents the lookup chain and
 the compound-label reconstruction in detail; the short version is that entity
@@ -41,12 +41,7 @@ from pathlib import Path
 
 from src.ontodisco.core import checkpoints
 from src.ontodisco.core.pipeline import load_triplets
-from scripts.benchmarks.mine.build_kg_graph import (
-    _entity_label,
-    _resolve_entity_id,
-    _resolve_relation_id,
-    _resolve_type_id,
-)
+from src.ontodisco.graph.kg_graph import entity_label, resolve_entity_id, resolve_relation_id, resolve_type_id
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -69,18 +64,18 @@ def _entity_block(raw_name, raw_type, type_vocab, entity_vocab, hierarchy=None) 
     block = {"name": raw_name, "raw_type": raw_type,
              "entity_id": None, "canonical_name": None,
              "type_id": None, "type_label": None, "type_ids": None, "primary_type_id": None}
-    type_id = _resolve_type_id(raw_type, type_vocab) if raw_type else None
+    type_id = resolve_type_id(raw_type, type_vocab) if raw_type else None
     if type_id is None:
         return block
     type_label = type_vocab.types[type_id].canonical_label
     block["type_id"], block["type_label"] = type_id, type_label
 
-    entity_id = _resolve_entity_id(raw_name, type_label, entity_vocab)
+    entity_id = resolve_entity_id(raw_name, type_label, entity_vocab)
     if entity_id is None:
         return block
     entity = entity_vocab.entities[entity_id]
     block["entity_id"] = entity_id
-    block["canonical_name"] = _entity_label(entity_id, entity_vocab)
+    block["canonical_name"] = entity_label(entity_id, entity_vocab)
     # The authoritative class assignment is the SET of types across every
     # mention merged into this entity (CLAUDE.md sec.7) -- primary_type_id is a
     # convenience LCA over that set, and is None when the set spans
@@ -96,7 +91,7 @@ def _resolve_qualifiers(triplet, type_vocab, relation_vocab, entity_vocab) -> li
         if not isinstance(q, dict):
             continue
         q_rel = str(q.get("relation", "")).strip()
-        rel_id = _resolve_relation_id(q_rel, relation_vocab) if q_rel else None
+        rel_id = resolve_relation_id(q_rel, relation_vocab) if q_rel else None
         row = {
             "raw_relation": q_rel,
             "relation_id": rel_id,
@@ -117,7 +112,7 @@ def export(triplets, type_vocab, relation_vocab, entity_vocab, out_path: Path,
         for triplet in triplets:
             stats["total"] += 1
             raw_relation = str(triplet.get("relation", "")).strip()
-            relation_id = _resolve_relation_id(raw_relation, relation_vocab) if raw_relation else None
+            relation_id = resolve_relation_id(raw_relation, relation_vocab) if raw_relation else None
 
             subject = _entity_block(str(triplet.get("subject", "")).strip(),
                                     str(triplet.get("subject_type", "")).strip() or None,

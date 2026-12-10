@@ -7,12 +7,7 @@ from typing import Optional
 
 import networkx as nx
 
-from scripts.benchmarks.mine.build_kg_graph import (
-    _entity_label,
-    _resolve_entity_id,
-    _resolve_relation_id,
-    _resolve_type_id,
-)
+from src.ontodisco.graph.kg_graph import entity_label, resolve_entity_id, resolve_relation_id, resolve_type_id
 from src.ontodisco.hierarchy.hierarchy_induction import ancestor_path
 
 
@@ -40,7 +35,7 @@ def build_graph(type_vocab, relation_vocab, entity_vocab, triplets_path: str,
             type_label = type_vocab.items[type_id].canonical_label
         g.add_node(
             entity_id,
-            label=_entity_label(entity_id, entity_vocab),
+            label=entity_label(entity_id, entity_vocab),
             type_id=type_id,
             type_label=type_label,
         )
@@ -55,16 +50,16 @@ def build_graph(type_vocab, relation_vocab, entity_vocab, triplets_path: str,
         if not (raw_subject and raw_object and raw_relation and raw_subject_type and raw_object_type):
             continue
 
-        subject_type_id = _resolve_type_id(raw_subject_type, type_vocab)
-        object_type_id = _resolve_type_id(raw_object_type, type_vocab)
-        relation_id = _resolve_relation_id(raw_relation, relation_vocab)
+        subject_type_id = resolve_type_id(raw_subject_type, type_vocab)
+        object_type_id = resolve_type_id(raw_object_type, type_vocab)
+        relation_id = resolve_relation_id(raw_relation, relation_vocab)
         if not (subject_type_id and object_type_id and relation_id):
             continue
 
         subject_label = type_vocab.types[subject_type_id].canonical_label
         object_label = type_vocab.types[object_type_id].canonical_label
-        subject_id = _resolve_entity_id(raw_subject, subject_label, entity_vocab)
-        object_id = _resolve_entity_id(raw_object, object_label, entity_vocab)
+        subject_id = resolve_entity_id(raw_subject, subject_label, entity_vocab)
+        object_id = resolve_entity_id(raw_object, object_label, entity_vocab)
         if not (subject_id and object_id):
             continue
 
@@ -73,7 +68,7 @@ def build_graph(type_vocab, relation_vocab, entity_vocab, triplets_path: str,
             (object_id, object_type_id, object_label),
         ):
             if node_id not in g:
-                g.add_node(node_id, label=_entity_label(node_id, entity_vocab),
+                g.add_node(node_id, label=entity_label(node_id, entity_vocab),
                            type_id=type_id, type_label=type_label)
             else:
                 g.nodes[node_id].setdefault("type_id", type_id)
